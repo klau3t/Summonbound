@@ -1,0 +1,64 @@
+{
+  "name": "CyberHeaven",
+  "tree": {
+    "$className": "DataModel",
+
+    "ReplicatedStorage": {
+      "$className": "ReplicatedStorage",
+      "$path": "ReplicatedStorage",
+
+      "MenuRemotes": {
+        "$className": "Folder",
+        "SummonUnit":          { "$className": "RemoteEvent" },
+        "SummonResult":        { "$className": "RemoteEvent" },
+        "InventoryUpdate":     { "$className": "RemoteEvent" },
+        "EquippedSlotsUpdate": { "$className": "RemoteEvent" },
+        "EquipUnitToSlot":     { "$className": "RemoteEvent" },
+        "UnequipUnit":         { "$className": "RemoteEvent" },
+        "FeedUnit":            { "$className": "RemoteEvent" },
+        "SellUnit":            { "$className": "RemoteEvent" },
+        "ToggleFavorite":      { "$className": "RemoteEvent" },
+        "EvolveUnit":          { "$className": "RemoteEvent" },
+        "EvolveResult":        { "$className": "RemoteEvent" },
+        "InventoryAction":     { "$className": "RemoteEvent" },
+        "RollPassives":        { "$className": "RemoteEvent" },
+        "PassiveRollResult":   { "$className": "RemoteEvent" },
+        "UpgradeUnitCapacity": { "$className": "RemoteEvent" },
+        "OpenInventory":       { "$className": "RemoteEvent" },
+        "SelectUnit":          { "$className": "RemoteEvent" },
+        "SummonPadTouched":    { "$className": "RemoteEvent" },
+        "UnitAction":          { "$className": "RemoteEvent" },
+        "PlayLevel":           { "$className": "RemoteEvent" },
+        "PartyInvite":         { "$className": "RemoteEvent" },
+        "PartyKick":           { "$className": "RemoteEvent" },
+        "PartyLeave":          { "$className": "RemoteEvent" },
+        "PartyReady":          { "$className": "RemoteEvent" },
+        "Teleport":            { "$className": "RemoteEvent" },
+        "ClaimQuest":          { "$className": "RemoteEvent" },
+        "ClaimDaily":          { "$className": "RemoteEvent" }
+      }
+    },
+
+    "ServerStorage": {
+      "$className": "ServerStorage",
+      "$path": "ServerStorage",
+
+      "UnitModels": {
+        "$className": "Folder"
+      }
+    },
+
+    "ServerScriptService": {
+      "$className": "ServerScriptService",
+      "$path": "ServerScriptService"
+    },
+
+    "StarterPlayer": {
+      "$className": "StarterPlayer",
+      "StarterPlayerScripts": {
+        "$className": "StarterPlayerScripts",
+        "$path": "StarterPlayer/StarterPlayerScripts"
+      }
+    }
+  }
+}
