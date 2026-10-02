@@ -28,15 +28,7 @@ Run `rojo serve` and connect from Studio, or `rojo build -o CyberHeaven.rbxlx`.
 
 ## Not in the repo yet (source was never shared)
 
-The game errors on startup until these exist. Add them at these paths:
-
-- `ReplicatedStorage/SummonRotation.lua`
-- `ReplicatedStorage/GrassWind.lua`
-- `ServerStorage/ItemServer.lua`
-- `StarterPlayer/StarterPlayerScripts/GameMenus/Menus/TeleportMenu.lua`
-- `StarterPlayer/StarterPlayerScripts/GrassController.client.lua`
-
-`ReplicatedStorage/XPCurve.lua` was reconstructed from a snippet; compare it with your real copy.
+- `StarterPlayer/StarterPlayerScripts/GrassController.client.lua` (starts `GrassWind` on the client and hooks `workspace.DescendantAdded` / `DescendantRemoving`). Part-based grass won't sway until it exists.
 
 ## Other setup
 
