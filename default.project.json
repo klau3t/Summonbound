@@ -35,7 +35,10 @@
         "PartyReady":          { "$className": "RemoteEvent" },
         "Teleport":            { "$className": "RemoteEvent" },
         "ClaimQuest":          { "$className": "RemoteEvent" },
-        "ClaimDaily":          { "$className": "RemoteEvent" }
+        "ClaimDaily":          { "$className": "RemoteEvent" },
+        "QuestTalk":           { "$className": "RemoteEvent" },
+        "QuestAction":         { "$className": "RemoteEvent" },
+        "QuestUpdate":         { "$className": "RemoteEvent" }
       }
     },
 

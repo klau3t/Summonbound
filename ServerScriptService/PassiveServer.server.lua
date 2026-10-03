@@ -38,6 +38,7 @@ local PlayerDataStore = require(ServerStorage:WaitForChild("PlayerDataStore"))
 local RateLimiter     = require(ServerStorage:WaitForChild("RateLimiter"))
 local DataPusher      = require(ServerStorage:WaitForChild("DataPusher"))
 local UnitMorphServer = require(ServerStorage:WaitForChild("UnitMorphServer"))
+local QuestService    = require(ServerStorage:WaitForChild("QuestService"))
 
 local PassiveConfig   = require(ReplicatedStorage:WaitForChild("PassiveConfig"))
 local PassiveStats    = require(ReplicatedStorage:WaitForChild("PassiveStats"))
@@ -199,4 +200,5 @@ rollRemote.OnServerEvent:Connect(function(player, unitId, lockedList)
 	end
 	resultRemote:FireClient(player, true, "ok", results)
 	DataPusher.push(player)
+	QuestService.report(player, "RollTraits", #toRoll)
 end)

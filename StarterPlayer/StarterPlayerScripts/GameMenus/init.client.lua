@@ -441,6 +441,7 @@ buildMenu("DailyMenu")
 buildMenu("InventoryMenu")
 buildMenu("SummonMenu")
 buildMenu("PassiveMenu")
+buildMenu("NpcQuestMenu")
 
 ------------------------------------------------------------------
 -- WORLD PADS  (walk onto a Part -> opens a menu, walk off -> closes it)

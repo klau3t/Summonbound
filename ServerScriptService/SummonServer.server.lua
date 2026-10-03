@@ -22,6 +22,7 @@ local PlayerDataStore = require(ServerStorage:WaitForChild("PlayerDataStore"))
 local RateLimiter     = require(ServerStorage:WaitForChild("RateLimiter"))
 local ItemSchemas     = require(ServerStorage:WaitForChild("ItemSchemas"))
 local DataPusher      = require(ServerStorage:WaitForChild("DataPusher"))
+local QuestService    = require(ServerStorage:WaitForChild("QuestService"))
 
 ------------------------------------------------------------------
 -- UTIL
@@ -117,4 +118,9 @@ summonUnit.OnServerEvent:Connect(function(player, tabKey, rolls)
 
 	summonResult:FireClient(player, templates)
 	DataPusher.push(player)
+
+	QuestService.report(player, "Summon", #templates, { Tab = tabKey })
+	for _, t in ipairs(templates) do
+		QuestService.report(player, "Obtain", 1, { Name = t.Name, Rarity = t.Rarity, Element = t.Element })
+	end
 end)

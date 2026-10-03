@@ -25,6 +25,7 @@ local inventoryAction   = MenuRemotes:WaitForChild("InventoryAction")
 local PlayerDataStore = require(ServerStorage:WaitForChild("PlayerDataStore"))
 local RateLimiter     = require(ServerStorage:WaitForChild("RateLimiter"))
 local DataPusher      = require(ServerStorage:WaitForChild("DataPusher"))
+local QuestService    = require(ServerStorage:WaitForChild("QuestService"))
 
 local XPCurve         = require(ReplicatedStorage:WaitForChild("XPCurve"))
 local UnitDatabase    = require(ReplicatedStorage:WaitForChild("UnitDatabase"))
@@ -231,6 +232,7 @@ feedRemote.OnServerEvent:Connect(function(player, targetId, fodderIds)
 
 	PlayerDataStore.markDirty(player)
 	DataPusher.push(player)
+	QuestService.report(player, "Feed", #toRemove)
 end)
 
 ------------------------------------------------------------------
@@ -249,6 +251,7 @@ sellRemote.OnServerEvent:Connect(function(player, unitId)
 	if unit.Favorite == true then return end
 
 	local price = computeSellPrice(unit)
+	local soldName, soldRarity = unit.Name, unit.Rarity
 
 	table.remove(data.Inventory.Units, idx)
 
@@ -263,6 +266,7 @@ sellRemote.OnServerEvent:Connect(function(player, unitId)
 
 	PlayerDataStore.markDirty(player)
 	DataPusher.push(player)
+	QuestService.report(player, "Sell", 1, { Name = soldName, Rarity = soldRarity })
 end)
 
 ------------------------------------------------------------------
@@ -443,6 +447,7 @@ evolveRemote.OnServerEvent:Connect(function(player, unitId)
 	DataPusher.push(player)
 
 	evolveResult:FireClient(player, true, "ok", unit.Name)
+	QuestService.report(player, "Evolve", 1, { Name = unit.Name, Rarity = unit.Rarity })
 end)
 
 ------------------------------------------------------------------

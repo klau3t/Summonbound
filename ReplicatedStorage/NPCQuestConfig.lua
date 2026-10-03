@@ -1,0 +1,108 @@
+--[[
+	NPCQuestConfig  -  ModuleScript  (ReplicatedStorage)
+
+	Everything about NPC quest givers. Edit this file; no other script needs to change.
+
+	NPCS
+	  Each entry key is an id you choose. Fields:
+	    Model            name of the NPC in Workspace (a Model or a Part; searched
+	                     anywhere under Workspace). A "Talk" prompt is added to it.
+	    Title            name shown at the top of the quest window
+	    Greeting         line shown when the window opens
+	    IdleLine         shown when the NPC has nothing available (optional)
+	    Quests           array of quest ids this NPC gives (order = list order)
+	    PromptDistance   how close the player must be to see the prompt (default 10)
+
+	QUESTS
+	  Each entry key is the quest id. Fields:
+	    Name, Description
+	    Objectives   array of { Type, Goal, Text?, <filters> }  (see below)
+	    Rewards      { Gems=, Coins=, Tickets=,
+	                   Items = { {Name="XP Crystal", Count=2} },
+	                   Units = { "Ember Rookie" },
+	                   Cosmetics = { "Neon Visor" } }
+	    Requires     array of quest ids that must have been completed first (optional)
+	    Repeatable   true to allow doing it again (default false)
+	    CooldownSeconds  wait before a repeatable quest is available again (default 0)
+	    Dialogue     { Offer=, Progress=, Complete= } (all optional)
+
+	OBJECTIVE TYPES  (counted from the moment the quest is accepted)
+	  Summon      units summoned. Filter: Tab = "Gems" | "Coins"
+	  Obtain      units obtained from a summon. Filters: Name, Rarity, Element
+	  Feed        units / items fed into a unit
+	  Evolve      evolutions. Filter: Name (the NEW form)
+	  Sell        units sold. Filters: Name, Rarity
+	  RollTraits  trait slots rolled at the altar
+	  Talk        talking to an NPC. Filter: Npc = "<npc id>"  (e.g. a delivery quest)
+	  Kill        reserved for combat: call QuestService.report(player, "Kill", 1, {Name=...})
+	  Custom      anything: call QuestService.report(player, "Custom", n, {Name="whatever"})
+	  -- live types, checked against what you own right now (not consumed):
+	  Own         own at least Goal units. Filters: Name, Rarity, Element
+	  Level       own a unit of at least level Goal. Filters: Name, Rarity, Element
+]]
+
+local NPCQuestConfig = {}
+
+NPCQuestConfig.MaxActive        = 10   -- quests a player can have active at once
+NPCQuestConfig.MaxTalkDistance  = 25   -- studs; server rejects quest actions from farther away
+NPCQuestConfig.TalkCooldown     = 0.6  -- seconds between prompt uses
+
+------------------------------------------------------------------
+-- NPCS  (rename "Elder" etc. to the names of your NPCs in Workspace)
+------------------------------------------------------------------
+NPCQuestConfig.NPCs = {
+	Elder = {
+		Model = "Elder",
+		Title = "Village Elder",
+		Greeting = "Ah, a new summoner. I have a few tasks for you.",
+		IdleLine = "Nothing more for now. Come back later.",
+		Quests = { "first_summon", "feed_the_flame", "first_legend" },
+		PromptDistance = 10,
+	},
+}
+
+------------------------------------------------------------------
+-- QUESTS
+------------------------------------------------------------------
+NPCQuestConfig.Quests = {
+	first_summon = {
+		Name = "First Steps",
+		Description = "Try your luck at the summon pad.",
+		Objectives = {
+			{ Type = "Summon", Goal = 1, Text = "Summon a unit" },
+		},
+		Rewards = { Gems = 100, Coins = 500 },
+		Dialogue = {
+			Offer = "Step on the summon pad and call forth your first unit.",
+			Progress = "Have you tried the summon pad yet?",
+			Complete = "Wonderful! Take this for your trouble.",
+		},
+	},
+
+	feed_the_flame = {
+		Name = "Feed the Flame",
+		Description = "Strengthen a unit by feeding it others.",
+		Requires = { "first_summon" },
+		Objectives = {
+			{ Type = "Feed", Goal = 3, Text = "Feed 3 units or items to a unit" },
+		},
+		Rewards = { Coins = 1000, Items = { { Name = "XP Crystal", Count = 2 } } },
+		Dialogue = {
+			Offer = "Spare units can power up your best one. Feed three.",
+			Complete = "Stronger already. Well done.",
+		},
+	},
+
+	first_legend = {
+		Name = "A Legend Awakens",
+		Description = "Show me a Legendary unit.",
+		Requires = { "first_summon" },
+		Objectives = {
+			{ Type = "Own", Goal = 1, Rarity = "Legendary", Text = "Own a Legendary unit" },
+		},
+		Rewards = { Gems = 500, Tickets = 3 },
+		Repeatable = false,
+	},
+}
+
+return NPCQuestConfig
