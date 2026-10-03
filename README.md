@@ -36,3 +36,4 @@ Run `rojo serve` and connect from Studio, or `rojo build -o CyberHeaven.rbxlx`.
 - Rigged R15 models in `ServerStorage/UnitModels`, named exactly like each unit, each with an `Animate` LocalScript in its Humanoid.
 - To save in Studio: enable *Game Settings > Security > Enable Studio Access to API Services* and publish the place.
 - `ServerScriptService/TempCurrencyPad.server.lua` is temporary; delete before shipping.
+- Summon reveal shows each unit's model: `UnitPreviewServer` copies `ServerStorage/UnitModels` into `ReplicatedStorage/UnitPreviews` (scripts stripped). Per-rarity reveal sounds are in `ReplicatedStorage/SummonSoundConfig.lua`.
