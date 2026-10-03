@@ -24,8 +24,12 @@
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
+local RunService = game:GetService("RunService")
+local SoundService = game:GetService("SoundService")
+local Debris = game:GetService("Debris")
 
 local RarityFX = require(script.Parent.Parent:WaitForChild("RarityFX"))
+local SoundConfig = require(ReplicatedStorage:WaitForChild("SummonSoundConfig"))
 
 local PassiveMenu = {}
 
@@ -594,8 +598,89 @@ function PassiveMenu.build(ctx)
 		return PassiveConfig.Grades[math.random(#PassiveConfig.Grades)].Name
 	end
 
+	-- Reel sounds: a tick as cells pass, and a rarity-specific sound on landing
+	-- (same SummonSoundConfig as the summon reveal; a higher grade adds pitch).
+	local RANK = { Common = 1, Uncommon = 2, Rare = 3, Epic = 4, Legendary = 5, Mythical = 6, Mythic = 6 }
+	local GRADE_PITCH = { D = 1, C = 1.04, B = 1.08, A = 1.14, S = 1.22 }
+	local lastTick = 0
+
+	local function playSound(id, volume, pitch)
+		if type(id) ~= "string" or id == "" then return end
+		local s = Instance.new("Sound")
+		s.SoundId = id
+		s.Volume = volume or 0.5
+		s.PlaybackSpeed = pitch or 1
+		s.Parent = SoundService
+		s:Play()
+		s.Ended:Connect(function() s:Destroy() end)
+		Debris:AddItem(s, 6)
+	end
+
+	local function playTick()
+		local now = os.clock()
+		if now - lastTick < 0.05 then return end
+		lastTick = now
+		local t = SoundConfig.Tick
+		playSound(t.Id, t.Volume, (t.Pitch or 1) * (0.95 + math.random() * 0.1))
+	end
+
+	local function playLandSound(rarity, grade)
+		local def = SoundConfig.Default
+		local cfg = SoundConfig.Reveal[rarity] or {}
+		local layers = cfg.Layers or def.Layers
+		local step = cfg.Step or def.Step
+		local pitch = (cfg.Pitch or def.Pitch) * (GRADE_PITCH[grade] or 1)
+		for i = 1, layers do
+			task.delay((i - 1) * 0.07, function()
+				playSound(cfg.Id or def.Id, cfg.Volume or def.Volume, pitch * (step ^ (i - 1)))
+			end)
+		end
+	end
+
+	-- expanding ring around a slot
+	local function ring(frame, color, delay, thickness)
+		task.delay(delay, function()
+			if not frame.Parent then return end
+			local f = theme.new("Frame", {
+				BackgroundTransparency = 1,
+				AnchorPoint = Vector2.new(0.5, 0.5),
+				Position = UDim2.fromScale(0.5, 0.5),
+				Size = UDim2.fromScale(1, 1),
+				ZIndex = 8,
+				Active = false,
+			}, frame)
+			theme.new("UICorner", { CornerRadius = UDim.new(0, 8) }, f)
+			local st = theme.new("UIStroke", {
+				Color = color, Thickness = thickness, Transparency = 0.1,
+				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+			}, f)
+			local tw = TweenService:Create(f, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+				{ Size = UDim2.fromScale(1.6, 1.35) })
+			TweenService:Create(st, TweenInfo.new(0.5), { Transparency = 1, Thickness = 1 }):Play()
+			tw.Completed:Connect(function() f:Destroy() end)
+			tw:Play()
+		end)
+	end
+
+	-- Returns the cell's UIScale so the reactive loop can grow it near the center.
 	local function fillCell(cell, def, gradeName)
 		local col = ctx.rarityColor(def.Rarity) or C.SubText
+
+		-- rarity-tinted backdrop
+		local bg = theme.new("Frame", {
+			BackgroundColor3 = Color3.new(1, 1, 1),
+			BackgroundTransparency = 0.55,
+			BorderSizePixel = 0,
+			Size = UDim2.fromScale(1, 1),
+			ZIndex = 3,
+			Active = false,
+		}, cell)
+		theme.new("UIGradient", {
+			Rotation = 90,
+			Color = ColorSequence.new(col:Lerp(C.Panel2, 0.6), C.Panel2),
+		}, bg)
+		local cellScale = theme.new("UIScale", { Scale = 1 }, cell)
+
 		theme.label(cell, string.upper(def.Rarity), {
 			Position = UDim2.fromScale(0.06, 0.038),
 			Size = UDim2.fromScale(0.88, 0.17),
@@ -616,6 +701,7 @@ function PassiveMenu.build(ctx)
 			TextColor3 = C.Hot,
 			Font = Enum.Font.GothamBold,
 		}, 13)
+		return cellScale
 	end
 
 	local function popScale(gui, from, time)
@@ -686,6 +772,7 @@ function PassiveMenu.build(ctx)
 			Position = UDim2.fromScale(0, -(n - 1)),
 			ZIndex = 3,
 		}, window)
+		local records = {}
 		for i = 1, n do
 			local cell = theme.new("Frame", {
 				BackgroundTransparency = 1,
@@ -693,13 +780,63 @@ function PassiveMenu.build(ctx)
 				Size = UDim2.fromScale(1, 1 / n),
 				ZIndex = 3,
 			}, strip)
-			if i == 1 then
-				fillCell(cell, finalDef, finalGrade)
-			else
-				local def = PassiveConfig.Passives[math.random(#PassiveConfig.Passives)]
-				fillCell(cell, def, randomGradeName())
+			local def = finalDef
+			local gradeName = finalGrade
+			if i ~= 1 then
+				def = PassiveConfig.Passives[math.random(#PassiveConfig.Passives)]
+				gradeName = randomGradeName()
 			end
+			records[i] = {
+				scale = fillCell(cell, def, gradeName),
+				color = ctx.rarityColor(def.Rarity) or C.SubText,
+			}
 		end
+
+		-- tinted glow behind the reel that follows the passive in the middle
+		local glow = theme.new("Frame", {
+			BackgroundColor3 = C.Accent,
+			BackgroundTransparency = 0.8,
+			BorderSizePixel = 0,
+			Size = UDim2.fromScale(1, 1),
+			ZIndex = 2,
+			Active = false,
+		}, window)
+
+		-- side pointers marking the focus line
+		for _, side in ipairs({ { "▶", 0 }, { "◀", 1 } }) do
+			theme.label(window, side[1], {
+				AnchorPoint = Vector2.new(side[2], 0.5),
+				Position = UDim2.fromScale(side[2], 0.5),
+				Size = UDim2.fromOffset(14, 18),
+				TextColor3 = C.Hot,
+				ZIndex = 5,
+			}, 14)
+		end
+
+		-- Reactive: cells near the middle grow and brighten, the glow and
+		-- outline take the color of the passive in focus, and a tick plays as
+		-- each one passes. Purely visual / audio.
+		local nearest = 0
+		local reactive = RunService.RenderStepped:Connect(function()
+			if not window.Parent then return end
+			local cellH = window.AbsoluteSize.Y
+			if cellH <= 0 then return end
+			local centerY = window.AbsolutePosition.Y + cellH / 2
+			local stripY = strip.AbsolutePosition.Y
+			local bestI, bestD = 1, math.huge
+			for i, r in ipairs(records) do
+				local d = math.abs(stripY + (i - 0.5) * cellH - centerY) / cellH
+				if d < bestD then bestI, bestD = i, d end
+				r.scale.Scale = 0.86 + 0.14 * math.clamp(1 - d, 0, 1)
+			end
+			if bestI ~= nearest then
+				nearest = bestI
+				playTick()
+			end
+			local col = records[nearest].color
+			glow.BackgroundColor3 = glow.BackgroundColor3:Lerp(col, 0.3)
+			glow.BackgroundTransparency = 0.85 - 0.2 * math.clamp(1 - bestD, 0, 1)
+		end)
 
 		-- Grade letter flickers while spinning
 		local spinning = true
@@ -727,6 +864,7 @@ function PassiveMenu.build(ctx)
 
 			settle.Completed:Connect(function()
 				spinning = false
+				reactive:Disconnect()
 
 				local rarityCol = ctx.rarityColor(finalDef.Rarity) or C.SubText
 				local gradeInfo = PassiveConfig.GradeByName[finalGrade]
@@ -756,6 +894,29 @@ function PassiveMenu.build(ctx)
 					{ Thickness = 3 }):Play()
 				flash(ref.frame, isBig and (gradeInfo and gradeInfo.Color or C.Gold) or Color3.new(1, 1, 1),
 					isBig and 0.1 or 0.45)
+
+				-- rarity sound, rings and a shake (more for rarer / higher grades)
+				local rank = RANK[finalDef.Rarity] or 1
+				playLandSound(finalDef.Rarity, finalGrade)
+				if rank >= 3 or isBig then
+					ring(ref.frame, rarityCol, 0, 5)
+					if rank >= 5 or isBig then
+						ring(ref.frame, rarityCol:Lerp(Color3.new(1, 1, 1), 0.5), 0.12, 3)
+					end
+					if finalGrade == "S" then ring(ref.frame, gradeInfo and gradeInfo.Color or C.Gold, 0.24, 6) end
+				end
+				if rank >= 4 or isBig then
+					task.spawn(function()
+						local amp = math.min(rank, 6) * 0.5 + (isBig and 1.5 or 0)
+						local t0 = os.clock()
+						while os.clock() - t0 < 0.3 and ref.frame.Parent do
+							local fall = 1 - (os.clock() - t0) / 0.3
+							ref.frame.Rotation = (math.random() - 0.5) * 2 * amp * fall
+							task.wait()
+						end
+						if ref.frame.Parent then ref.frame.Rotation = 0 end
+					end)
+				end
 
 				onLanded(isBig)
 			end)
