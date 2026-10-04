@@ -17,14 +17,24 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage     = game:GetService("ServerStorage")
 local Workspace         = game:GetService("Workspace")
 
-local Config       = require(ReplicatedStorage:WaitForChild("NPCQuestConfig"))
-local QuestService = require(ServerStorage:WaitForChild("QuestService"))
+local okSvc, QuestService = pcall(function()
+	return require(ServerStorage:WaitForChild("QuestService", 10))
+end)
+if not okSvc then
+	warn("[QuestServer] Quests disabled: " .. tostring(QuestService))
+	return
+end
+local Config = require(ReplicatedStorage:WaitForChild("NPCQuestConfig", 10))
 local RateLimiter  = require(ServerStorage:WaitForChild("RateLimiter"))
 local PlayerDataStore = require(ServerStorage:WaitForChild("PlayerDataStore"))
 
 local MenuRemotes  = ReplicatedStorage:WaitForChild("MenuRemotes")
-local questTalk    = MenuRemotes:WaitForChild("QuestTalk")
-local questAction  = MenuRemotes:WaitForChild("QuestAction")
+local questTalk    = MenuRemotes:WaitForChild("QuestTalk", 10)
+local questAction  = MenuRemotes:WaitForChild("QuestAction", 10)
+if not (questTalk and questAction) then
+	warn("[QuestServer] Quests disabled: RemoteEvents QuestTalk / QuestAction missing in ReplicatedStorage/MenuRemotes.")
+	return
+end
 
 ------------------------------------------------------------------
 -- CONFIG CHECK

@@ -20,14 +20,22 @@ local ServerStorage     = game:GetService("ServerStorage")
 local HttpService       = game:GetService("HttpService")
 local Players           = game:GetService("Players")
 
-local Config          = require(ReplicatedStorage:WaitForChild("NPCQuestConfig"))
+local function need(parent, name, what)
+	local inst = parent:WaitForChild(name, 10)
+	if not inst then
+		error(string.format("[QuestService] %s '%s' not found. Create it (see README) or quests stay disabled.", what, name), 0)
+	end
+	return inst
+end
+
+local Config          = require(need(ReplicatedStorage, "NPCQuestConfig", "ModuleScript ReplicatedStorage/"))
 local UnitDatabase    = require(ReplicatedStorage:WaitForChild("UnitDatabase"))
 local PlayerDataStore = require(ServerStorage:WaitForChild("PlayerDataStore"))
 local DataPusher      = require(ServerStorage:WaitForChild("DataPusher"))
 local ItemServer      = require(ServerStorage:WaitForChild("ItemServer"))
 
-local MenuRemotes = ReplicatedStorage:WaitForChild("MenuRemotes")
-local questUpdate = MenuRemotes:WaitForChild("QuestUpdate")
+local MenuRemotes = need(ReplicatedStorage, "MenuRemotes", "Folder ReplicatedStorage/")
+local questUpdate = need(MenuRemotes, "QuestUpdate", "RemoteEvent MenuRemotes/")
 
 local QuestService = {}
 

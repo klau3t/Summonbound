@@ -25,7 +25,14 @@ local inventoryAction   = MenuRemotes:WaitForChild("InventoryAction")
 local PlayerDataStore = require(ServerStorage:WaitForChild("PlayerDataStore"))
 local RateLimiter     = require(ServerStorage:WaitForChild("RateLimiter"))
 local DataPusher      = require(ServerStorage:WaitForChild("DataPusher"))
-local QuestService    = require(ServerStorage:WaitForChild("QuestService"))
+local QuestService = (function()
+	local mod = ServerStorage:WaitForChild("QuestService", 5)
+	local ok, res = false, nil
+	if mod then ok, res = pcall(require, mod) end
+	if ok and res then return res end
+	warn("[InventoryServer] QuestService unavailable, quest tracking disabled: " .. tostring(res))
+	return { report = function() end }
+end)()
 
 local XPCurve         = require(ReplicatedStorage:WaitForChild("XPCurve"))
 local UnitDatabase    = require(ReplicatedStorage:WaitForChild("UnitDatabase"))
