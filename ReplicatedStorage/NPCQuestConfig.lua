@@ -12,6 +12,8 @@
 	    IdleLine         shown when the NPC has nothing available (optional)
 	    Quests           array of quest ids this NPC gives (order = list order)
 	    PromptDistance   how close the player must be to see the prompt (default 10)
+	    Portrait         optional image id ("rbxassetid://...") for the dialogue box;
+	                     without it the box shows a live picture of the NPC's model
 
 	QUESTS
 	  Each entry key is the quest id. Fields:

@@ -1,22 +1,32 @@
 --[[
 	NpcQuestMenu  -  ModuleScript  (GameMenus/Menus)
 
-	Two things, both driven entirely by what the server sends:
+	1. NPC DIALOGUE BOX  (opens when you use an NPC's "Talk" prompt)
+	   A see-through, video-game style dialogue box at the bottom of the screen.
+	   It does NOT blur or dim the world and you can keep moving.
+	     * name tag with the NPC's title above the box
+	     * the NPC's picture on the right (a live ViewportFrame of the NPC's model,
+	       or an image if the NPC has Portrait = "rbxassetid://..." in NPCQuestConfig)
+	     * the dialogue typed out letter by letter (click it to show it all)
+	     * choices along the bottom: the NPC's quests, then ACCEPT / TURN IN /
+	       ABANDON / BACK / GOODBYE
+	   It closes by itself if you walk away from the NPC.
+	   Everything shown comes from the server; buttons only send QuestAction requests.
 
-	1. The quest window that opens when you use an NPC's "Talk" prompt
-	   (QuestTalk remote): the NPC's quests on the left, details on the right
-	   with ACCEPT / TURN IN / ABANDON. Buttons only send QuestAction requests.
-
-	2. A small quest tracker in the top-right corner listing your active quests
-	   and their progress (QuestUpdate remote). It also shows toast messages.
+	2. QUEST TRACKER  (top-right corner)
+	   Active quests and their progress, plus toast messages (QuestUpdate remote).
 
 	Quests and NPCs are configured in ReplicatedStorage/NPCQuestConfig.
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local Workspace = game:GetService("Workspace")
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+
 local NpcQuestMenu = {}
 
 local STATE_STYLE = {
-	-- prefix, which color in theme.Colors
 	available = { "!  ", "Gold" },
 	active    = { "…  ", "Cyan" },
 	ready     = { "?  ", "Green" },
@@ -25,99 +35,307 @@ local STATE_STYLE = {
 	locked    = { "✕  ", "SubText" },
 }
 
+local BOX_H = 220
+local PORTRAIT_W, PORTRAIT_H = 250, 320
+local SHOWN_POS  = UDim2.new(0.5, 0, 1, -22)
+local HIDDEN_POS = UDim2.new(0.5, 0, 1, BOX_H + 60)
+
 function NpcQuestMenu.build(ctx)
 	local theme = ctx.theme
 	local C = theme.Colors
+	local player = ctx.player
 
-	local content = ctx.manager.createMenu(ctx.screen, theme, "NpcQuest", "QUESTS", 1.45)
-	local header = content.Parent:FindFirstChild("Header")
-	local titleLabel = header and header:FindFirstChild("Title")
+	local QuestConfig = require(ReplicatedStorage:WaitForChild("NPCQuestConfig"))
 
+	------------------------------------------------------------------
+	-- STATE
+	------------------------------------------------------------------
 	local payload = nil
+	local mode = "menu"          -- "menu" (list of quests) | "quest" (one quest)
 	local selectedId = nil
+	local opened = false
+	local lastText = nil
+	local typeToken = 0
+	local portraitNpc = nil
+	local npcPart = nil          -- used to close the box when you walk away
 
 	------------------------------------------------------------------
-	-- LEFT: greeting + quest list
+	-- THE BOX
 	------------------------------------------------------------------
-	local greeting = theme.label(content, "", {
-		Position = UDim2.fromScale(0, 0),
-		Size = UDim2.fromScale(0.42, 0.2),
-		TextWrapped = true,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextYAlignment = Enum.TextYAlignment.Top,
-		TextColor3 = C.SubText,
+	local box = theme.new("Frame", {
+		Name = "NpcDialogue",
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = HIDDEN_POS,
+		Size = UDim2.new(0.62, 0, 0, BOX_H),
+		BackgroundColor3 = Color3.fromRGB(12, 8, 20),
+		BackgroundTransparency = 0.3,
+		BorderSizePixel = 0,
+		Visible = false,
+		ZIndex = 40,
+	}, ctx.screen)
+	theme.new("UICorner", { CornerRadius = UDim.new(0, 12) }, box)
+	theme.new("UISizeConstraint", { MinSize = Vector2.new(560, BOX_H), MaxSize = Vector2.new(1100, BOX_H) }, box)
+	theme.new("UIStroke", {
+		Color = C.Hot, Thickness = 2, Transparency = 0.45,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+	}, box)
+	-- soft fade so the right side (behind the portrait) is a touch clearer
+	theme.new("UIGradient", {
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0),
+			NumberSequenceKeypoint.new(1, 0.25),
+		}),
+	}, box)
+
+	-- name tag above the box
+	local nameTag = theme.new("Frame", {
+		AnchorPoint = Vector2.new(0, 1),
+		Position = UDim2.new(0, 22, 0, 4),
+		Size = UDim2.new(0, 0, 0, 36),
+		AutomaticSize = Enum.AutomaticSize.X,
+		BackgroundColor3 = Color3.fromRGB(12, 8, 20),
+		BackgroundTransparency = 0.15,
+		BorderSizePixel = 0,
+		ZIndex = 41,
+	}, box)
+	theme.new("UICorner", { CornerRadius = UDim.new(0, 8) }, nameTag)
+	theme.stroke(nameTag, C.Hot, 2, 0.35)
+	local nameLabel = theme.new("TextLabel", {
+		BackgroundTransparency = 1,
+		Size = UDim2.new(0, 0, 1, 0),
+		AutomaticSize = Enum.AutomaticSize.X,
+		Text = "",
+		TextColor3 = C.Hot,
+		Font = Enum.Font.GothamBlack,
+		TextSize = 21,
+		ZIndex = 42,
+	}, nameTag)
+	theme.new("UIPadding", { PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16) }, nameLabel)
+
+	-- text area (left ~70%)
+	local textArea = theme.new("Frame", {
+		BackgroundTransparency = 1,
+		Position = UDim2.new(0, 22, 0, 16),
+		Size = UDim2.new(0.7, 0, 0, 132),
+		ZIndex = 41,
+	}, box)
+
+	local dialogue = theme.new("TextButton", {
+		AutoButtonColor = false,
+		BackgroundTransparency = 1,
+		Position = UDim2.new(0, 0, 0, 0),
+		Size = UDim2.new(1, -40, 0, 72),
+		Text = "",
+		TextColor3 = C.Text,
 		Font = Enum.Font.GothamMedium,
-	}, 16)
-
-	local list = theme.scroller(content, {
-		Position = UDim2.fromScale(0, 0.22),
-		Size = UDim2.fromScale(0.42, 0.78),
-	})
-
-	------------------------------------------------------------------
-	-- RIGHT: details
-	------------------------------------------------------------------
-	local panel = theme.panel(content, {
-		Position = UDim2.fromScale(0.44, 0),
-		Size = UDim2.fromScale(0.56, 1),
-	})
-	panel.BackgroundColor3 = C.Panel
-
-	local qName = theme.label(panel, "", {
-		Position = UDim2.fromScale(0.05, 0.03), Size = UDim2.fromScale(0.9, 0.1),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = C.Hot, Font = Enum.Font.GothamBlack,
-	}, 26)
-
-	local qText = theme.label(panel, "", {
-		Position = UDim2.fromScale(0.05, 0.14), Size = UDim2.fromScale(0.9, 0.2),
+		TextSize = 21,
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextYAlignment = Enum.TextYAlignment.Top,
-		TextColor3 = C.Text, Font = Enum.Font.GothamMedium,
-	}, 16)
+		ZIndex = 42,
+	}, textArea)
 
-	theme.label(panel, "OBJECTIVES", {
-		Position = UDim2.fromScale(0.05, 0.35), Size = UDim2.fromScale(0.9, 0.05),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = C.SubText, Font = Enum.Font.GothamBold,
-	}, 13)
-
-	local objLabel = theme.label(panel, "", {
-		Position = UDim2.fromScale(0.05, 0.41), Size = UDim2.fromScale(0.9, 0.2),
-		TextWrapped = true, RichText = true,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextYAlignment = Enum.TextYAlignment.Top,
-		TextColor3 = C.Text, Font = Enum.Font.GothamBold,
-	}, 16)
-
-	theme.label(panel, "REWARDS", {
-		Position = UDim2.fromScale(0.05, 0.62), Size = UDim2.fromScale(0.9, 0.05),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = C.Gold, Font = Enum.Font.GothamBold,
-	}, 13)
-
-	local rewardLabel = theme.label(panel, "", {
-		Position = UDim2.fromScale(0.05, 0.68), Size = UDim2.fromScale(0.9, 0.14),
+	local detail = theme.new("TextLabel", {
+		BackgroundTransparency = 1,
+		Position = UDim2.new(0, 0, 0, 76),
+		Size = UDim2.new(1, -10, 0, 56),
+		Text = "",
+		RichText = true,
+		TextColor3 = C.SubText,
+		Font = Enum.Font.GothamBold,
+		TextSize = 15,
 		TextWrapped = true,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		TextYAlignment = Enum.TextYAlignment.Top,
-		TextColor3 = C.Hot, Font = Enum.Font.GothamBold,
-	}, 15)
+		ZIndex = 42,
+	}, textArea)
 
-	local actionBtn = theme.button(panel, "ACCEPT", {
-		Position = UDim2.fromScale(0.05, 0.84), Size = UDim2.fromScale(0.58, 0.12),
-		BackgroundColor3 = C.Green, TextColor3 = C.Bg,
-	}, 20)
-	local abandonBtn = theme.button(panel, "ABANDON", {
-		Position = UDim2.fromScale(0.66, 0.84), Size = UDim2.fromScale(0.29, 0.12),
-		BackgroundColor3 = C.Panel2, TextColor3 = C.Red,
-	}, 15)
+	local closeBtn = theme.new("TextButton", {
+		AutoButtonColor = false,
+		AnchorPoint = Vector2.new(1, 0),
+		Position = UDim2.new(1, 0, 0, 0),
+		Size = UDim2.fromOffset(28, 28),
+		BackgroundColor3 = C.Red,
+		BackgroundTransparency = 0.2,
+		BorderSizePixel = 0,
+		Text = "✕",
+		TextColor3 = C.Text,
+		Font = Enum.Font.GothamBlack,
+		TextSize = 16,
+		ZIndex = 43,
+	}, textArea)
+	theme.new("UICorner", { CornerRadius = UDim.new(0, 6) }, closeBtn)
+	theme.makeReactive(closeBtn, { hoverScale = 1.12, ripple = false })
 
-	local emptyLabel = theme.label(panel, "Select a quest.", {
-		Position = UDim2.fromScale(0.1, 0.4), Size = UDim2.fromScale(0.8, 0.2),
-		TextColor3 = C.SubText, Font = Enum.Font.GothamBold,
-	}, 18)
+	-- choices row (scrolls sideways if there are many)
+	local choices = theme.new("ScrollingFrame", {
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Position = UDim2.new(0, 22, 1, -60),
+		Size = UDim2.new(0.7, 0, 0, 44),
+		CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.X,
+		ScrollingDirection = Enum.ScrollingDirection.X,
+		ScrollBarThickness = 3,
+		ScrollBarImageColor3 = C.Accent,
+		ZIndex = 41,
+	}, box)
+	theme.new("UIListLayout", {
+		FillDirection = Enum.FillDirection.Horizontal,
+		Padding = UDim.new(0, 8),
+		SortOrder = Enum.SortOrder.LayoutOrder,
+		VerticalAlignment = Enum.VerticalAlignment.Center,
+	}, choices)
+
+	-- portrait (right side, sticks up above the box)
+	local portrait = theme.new("Frame", {
+		Name = "Portrait",
+		AnchorPoint = Vector2.new(1, 1),
+		Position = UDim2.new(1, -14, 1, 0),
+		Size = UDim2.fromOffset(PORTRAIT_W, PORTRAIT_H),
+		BackgroundTransparency = 1,
+		ZIndex = 41,
+	}, box)
+
+	------------------------------------------------------------------
+	-- PORTRAIT
+	------------------------------------------------------------------
+	local function findNpcModel(cfg)
+		if not (cfg and cfg.Model) then return nil end
+		return Workspace:FindFirstChild(cfg.Model, true)
+	end
+
+	local function buildPortrait(npcId)
+		if portraitNpc == npcId then return end
+		portraitNpc = npcId
+		npcPart = nil
+		for _, c in ipairs(portrait:GetChildren()) do c:Destroy() end
+
+		local cfg = QuestConfig.NPCs[npcId]
+		local model = findNpcModel(cfg)
+		if model then
+			npcPart = model:IsA("BasePart") and model
+				or (model:IsA("Model") and (model.PrimaryPart
+					or model:FindFirstChild("HumanoidRootPart", true)
+					or model:FindFirstChildWhichIsA("BasePart", true)))
+		end
+
+		-- an explicit image wins
+		if cfg and type(cfg.Portrait) == "string" and cfg.Portrait ~= "" then
+			theme.new("ImageLabel", {
+				BackgroundTransparency = 1,
+				Image = cfg.Portrait,
+				ScaleType = Enum.ScaleType.Fit,
+				Size = UDim2.fromScale(1, 1),
+				ZIndex = 42,
+			}, portrait)
+			return
+		end
+
+		if not (model and model:IsA("Model")) then return end
+		local ok, clone = pcall(function() return model:Clone() end)
+		if not (ok and clone) then return end
+
+		for _, d in ipairs(clone:GetDescendants()) do
+			if d:IsA("BasePart") then
+				d.Anchored = true
+			elseif d:IsA("Humanoid") or d:IsA("BaseScript") then
+				d:Destroy()
+			end
+		end
+
+		local vp = theme.new("ViewportFrame", {
+			BackgroundTransparency = 1,
+			Size = UDim2.fromScale(1, 1),
+			Ambient = Color3.fromRGB(190, 190, 200),
+			LightColor = Color3.new(1, 1, 1),
+			LightDirection = Vector3.new(-0.5, -1, -0.8),
+			ZIndex = 42,
+		}, portrait)
+		local cam = Instance.new("Camera")
+		cam.FieldOfView = 30
+		vp.CurrentCamera = cam
+		cam.Parent = vp
+		clone.Parent = vp
+
+		-- frame head and shoulders
+		local cf, size = clone:GetBoundingBox()
+		local hrp = clone:FindFirstChild("HumanoidRootPart")
+		local front = (hrp and hrp.CFrame or cf).LookVector
+		local topY = cf.Position.Y + size.Y / 2
+		local focus = Vector3.new(cf.Position.X, topY - size.Y * 0.2, cf.Position.Z)
+		local halfView = size.Y * 0.3
+		local dist = halfView / math.tan(math.rad(cam.FieldOfView / 2)) + size.Z / 2
+		cam.CFrame = CFrame.lookAt(focus + front * dist, focus)
+	end
+
+	------------------------------------------------------------------
+	-- TEXT
+	------------------------------------------------------------------
+	local function typeText(text)
+		typeToken += 1
+		local my = typeToken
+		dialogue.Text = text
+		dialogue.MaxVisibleGraphemes = 0
+		local n = utf8.len(text) or #text
+		task.spawn(function()
+			for i = 1, n do
+				if typeToken ~= my then return end
+				dialogue.MaxVisibleGraphemes = i
+				task.wait(0.017)
+			end
+			dialogue.MaxVisibleGraphemes = -1
+		end)
+	end
+
+	dialogue.Activated:Connect(function()
+		typeToken += 1 -- stop the typing and show everything
+		dialogue.MaxVisibleGraphemes = -1
+	end)
+
+	------------------------------------------------------------------
+	-- OPEN / CLOSE
+	------------------------------------------------------------------
+	local function openBox()
+		if opened then return end
+		opened = true
+		box.Position = HIDDEN_POS
+		box.Visible = true
+		TweenService:Create(box, TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
+			{ Position = SHOWN_POS }):Play()
+	end
+
+	local function closeBox()
+		if not opened then return end
+		opened = false
+		typeToken += 1
+		local tw = TweenService:Create(box, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
+			{ Position = HIDDEN_POS })
+		tw.Completed:Connect(function()
+			if not opened then box.Visible = false end
+		end)
+		tw:Play()
+		lastText = nil
+		mode = "menu"
+		selectedId = nil
+		payload = nil
+		portraitNpc = nil
+	end
+	closeBtn.Activated:Connect(closeBox)
+
+	-- close when the player walks away from the NPC
+	task.spawn(function()
+		while ctx.screen.Parent do
+			task.wait(0.5)
+			if opened and npcPart and npcPart.Parent then
+				local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+				local limit = (QuestConfig.MaxTalkDistance or 25) + 10
+				if root and (root.Position - npcPart.Position).Magnitude > limit then
+					closeBox()
+				end
+			end
+		end
+	end)
 
 	------------------------------------------------------------------
 	-- RENDER
@@ -135,124 +353,116 @@ function NpcQuestMenu.build(ctx)
 		return C[style[2]] or C.Text
 	end
 
-	local actionState = nil -- what the main button currently does
+	local order = 0
+	local function addChoice(text, color, onClick, fill)
+		order += 1
+		local width = math.clamp(#text * 11 + 40, 110, 320)
+		local b = theme.button(choices, text, {
+			Size = UDim2.new(0, width, 1, -4),
+			LayoutOrder = order,
+			BackgroundColor3 = fill or C.Panel2,
+			BackgroundTransparency = 0.1,
+			TextColor3 = color or C.Text,
+			ZIndex = 42,
+			NoRipple = true,
+		}, 16)
+		b.Activated:Connect(onClick)
+		return b
+	end
 
-	local function renderDetails()
-		local q = currentQuest()
-		emptyLabel.Visible = q == nil
-		for _, o in ipairs({ qName, qText, objLabel, rewardLabel, actionBtn, abandonBtn }) do
-			o.Visible = q ~= nil
-		end
-		if not q then return end
-
-		qName.Text = q.name
-		qText.Text = q.dialogue
-
-		local lines = {}
-		for _, o in ipairs(q.objectives) do
-			local done = o.progress >= o.goal
-			table.insert(lines, string.format('<font color="#%s">• %s   %d / %d</font>',
-				(done and C.Green or C.Text):ToHex(), o.text, o.progress, o.goal))
-		end
-		objLabel.Text = table.concat(lines, "\n")
-		rewardLabel.Text = #q.rewards > 0 and table.concat(q.rewards, "   •   ") or "—"
-
-		abandonBtn.Visible = (q.state == "active" or q.state == "ready")
-		actionBtn.Size = abandonBtn.Visible and UDim2.fromScale(0.58, 0.12) or UDim2.fromScale(0.9, 0.12)
-
-		actionState = nil
-		if q.state == "available" then
-			actionState = "accept"
-			actionBtn.Text = "ACCEPT"
-			theme.setBase(actionBtn, C.Green); actionBtn.TextColor3 = C.Bg
-		elseif q.state == "ready" then
-			actionState = "turnin"
-			actionBtn.Text = "TURN IN"
-			theme.setBase(actionBtn, C.Accent); actionBtn.TextColor3 = C.Bg
-		elseif q.state == "active" then
-			actionBtn.Text = "IN PROGRESS"
-			theme.setBase(actionBtn, C.Panel2); actionBtn.TextColor3 = C.SubText
-		elseif q.state == "done" then
-			actionBtn.Text = "COMPLETED"
-			theme.setBase(actionBtn, C.Panel2); actionBtn.TextColor3 = C.Green
-		elseif q.state == "cooldown" then
-			actionBtn.Text = "AGAIN IN " .. ctx.formatTime(q.cooldown or 0)
-			theme.setBase(actionBtn, C.Panel2); actionBtn.TextColor3 = C.SubText
-		else
-			actionBtn.Text = "LOCKED"
-			theme.setBase(actionBtn, C.Panel2); actionBtn.TextColor3 = C.SubText
-		end
+	local function sendAction(questId, action)
+		ctx.fireRemote("QuestAction", payload.npcId, questId, action)
 	end
 
 	local function render()
-		theme.clearList(list)
 		if not payload then return end
+		buildPortrait(payload.npcId)
+		nameLabel.Text = payload.title
 
-		if titleLabel then titleLabel.Text = string.upper(payload.title) end
-		greeting.Text = payload.greeting
+		-- what to say
+		local q = (mode == "quest") and currentQuest() or nil
+		if mode == "quest" and not q then mode = "menu" end
 
-		if not currentQuest() then
-			selectedId = nil
-			-- prefer something actionable
-			for _, state in ipairs({ "ready", "available", "active" }) do
-				for _, q in ipairs(payload.quests) do
-					if q.state == state then selectedId = q.id break end
-				end
-				if selectedId then break end
+		local text, detailText
+		if q then
+			text = q.dialogue
+			local lines = {}
+			for _, o in ipairs(q.objectives) do
+				local done = o.progress >= o.goal
+				table.insert(lines, string.format('<font color="#%s">• %s   %d / %d</font>',
+					(done and C.Green or C.Text):ToHex(), o.text, o.progress, o.goal))
 			end
-			selectedId = selectedId or (payload.quests[1] and payload.quests[1].id)
+			if #q.rewards > 0 then
+				table.insert(lines, string.format('<font color="#%s">Reward: %s</font>',
+					C.Gold:ToHex(), table.concat(q.rewards, "  •  ")))
+			end
+			detailText = table.concat(lines, "\n")
+		else
+			text = payload.greeting
+			detailText = ""
 		end
 
-		for i, q in ipairs(payload.quests) do
-			local style = STATE_STYLE[q.state] or STATE_STYLE.locked
-			local b = theme.button(list, style[1] .. q.name, {
-				Size = UDim2.new(1, 0, 0, 48),
-				LayoutOrder = i,
-				TextXAlignment = Enum.TextXAlignment.Left,
-				BackgroundColor3 = q.id == selectedId and C.PanelHot or C.Panel2,
-				TextColor3 = colorOf(q.state),
-			}, 18)
-			b.Activated:Connect(function()
-				selectedId = q.id
+		if text ~= lastText then
+			lastText = text
+			typeText(text)
+		end
+		detail.Text = detailText
+
+		-- choices
+		for _, c in ipairs(choices:GetChildren()) do
+			if c:IsA("GuiObject") then c:Destroy() end
+		end
+		order = 0
+
+		if q then
+			if q.state == "available" then
+				addChoice("ACCEPT", C.Bg, function() sendAction(q.id, "accept") end, C.Green)
+			elseif q.state == "ready" then
+				addChoice("TURN IN", C.Bg, function() sendAction(q.id, "turnin") end, C.Accent)
+			elseif q.state == "active" then
+				addChoice("IN PROGRESS", C.SubText, function() end)
+			elseif q.state == "done" then
+				addChoice("COMPLETED", C.Green, function() end)
+			elseif q.state == "cooldown" then
+				addChoice("AGAIN IN " .. ctx.formatTime(q.cooldown or 0), C.SubText, function() end)
+			else
+				addChoice("LOCKED", C.SubText, function() end)
+			end
+			if q.state == "active" or q.state == "ready" then
+				addChoice("ABANDON", C.Red, function() sendAction(q.id, "abandon") end)
+			end
+			addChoice("◀ BACK", C.Text, function()
+				mode = "menu"
+				selectedId = nil
 				render()
 			end)
+		else
+			for _, quest in ipairs(payload.quests) do
+				local style = STATE_STYLE[quest.state] or STATE_STYLE.locked
+				addChoice(style[1] .. quest.name, colorOf(quest.state), function()
+					mode = "quest"
+					selectedId = quest.id
+					render()
+				end)
+			end
 		end
-		if #payload.quests == 0 then
-			theme.label(list, "No quests", { Size = UDim2.new(1, 0, 0, 30), TextColor3 = C.SubText }, 16)
-		end
-
-		renderDetails()
+		addChoice("GOODBYE", C.SubText, closeBox)
 	end
 
-	actionBtn.Activated:Connect(function()
-		local q = currentQuest()
-		if not (q and payload and actionState) then return end
-		ctx.fireRemote("QuestAction", payload.npcId, q.id, actionState)
-	end)
-
-	abandonBtn.Activated:Connect(function()
-		local q = currentQuest()
-		if not (q and payload) then return end
-		ctx.fireRemote("QuestAction", payload.npcId, q.id, "abandon")
-	end)
-
 	ctx.hookRemote("QuestTalk", function(dialog)
-		print("[NpcQuest] dialog received:", type(dialog) == "table" and dialog.npcId or tostring(dialog))
 		if type(dialog) ~= "table" then return end
-		if not payload or payload.npcId ~= dialog.npcId then selectedId = nil end
+		if not payload or payload.npcId ~= dialog.npcId then
+			mode = "menu"
+			selectedId = nil
+			lastText = nil
+		end
 		payload = dialog
 
 		local ok, err = pcall(render)
 		if not ok then
-			ctx.reportProblem("NpcQuestMenu failed to draw the quest window:\n" .. tostring(err))
+			ctx.reportProblem("NpcQuestMenu failed to draw the dialogue box:\n" .. tostring(err))
 		end
-
-		-- open() is ignored while another menu is mid-transition, so wait it out
-		for _ = 1, 20 do
-			if not ctx.manager.transitioning then break end
-			task.wait(0.1)
-		end
-		ctx.manager.open("NpcQuest")
+		openBox()
 	end)
 
 	------------------------------------------------------------------
