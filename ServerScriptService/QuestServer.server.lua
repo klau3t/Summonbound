@@ -29,10 +29,30 @@ local RateLimiter  = require(ServerStorage:WaitForChild("RateLimiter"))
 local PlayerDataStore = require(ServerStorage:WaitForChild("PlayerDataStore"))
 
 local MenuRemotes  = ReplicatedStorage:WaitForChild("MenuRemotes")
-local questTalk    = MenuRemotes:WaitForChild("QuestTalk", 10)
-local questAction  = MenuRemotes:WaitForChild("QuestAction", 10)
+local function findRemote(name)
+	local inst = MenuRemotes:WaitForChild(name, 10)
+	if not inst then
+		warn(string.format("[QuestServer] '%s' not found in %s. MenuRemotes contains: %s",
+			name, MenuRemotes:GetFullName(), table.concat((function()
+				local names = {}
+				for _, c in ipairs(MenuRemotes:GetChildren()) do
+					table.insert(names, '"' .. c.Name .. '"(' .. c.ClassName .. ")")
+				end
+				return names
+			end)(), ", ")))
+		return nil
+	end
+	if not inst:IsA("RemoteEvent") then
+		warn(string.format("[QuestServer] '%s' exists but is a %s; it must be a RemoteEvent.", name, inst.ClassName))
+		return nil
+	end
+	return inst
+end
+
+local questTalk   = findRemote("QuestTalk")
+local questAction = findRemote("QuestAction")
 if not (questTalk and questAction) then
-	warn("[QuestServer] Quests disabled: RemoteEvents QuestTalk / QuestAction missing in ReplicatedStorage/MenuRemotes.")
+	warn("[QuestServer] Quests disabled (see the message above for which remote is wrong).")
 	return
 end
 
