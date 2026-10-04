@@ -62,6 +62,18 @@ function NpcQuestMenu.build(ctx)
 	------------------------------------------------------------------
 	-- THE BOX
 	------------------------------------------------------------------
+	-- Its own ScreenGui (above the menus) so nothing else in the UI can cover it.
+	local playerGui = player:WaitForChild("PlayerGui")
+	local oldGui = playerGui:FindFirstChild("NpcDialogueGui")
+	if oldGui then oldGui:Destroy() end
+	local dialogueGui = theme.new("ScreenGui", {
+		Name = "NpcDialogueGui",
+		ResetOnSpawn = false,
+		IgnoreGuiInset = true,
+		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
+		DisplayOrder = 60,
+	}, playerGui)
+
 	local box = theme.new("Frame", {
 		Name = "NpcDialogue",
 		AnchorPoint = Vector2.new(0.5, 1),
@@ -72,7 +84,7 @@ function NpcQuestMenu.build(ctx)
 		BorderSizePixel = 0,
 		Visible = false,
 		ZIndex = 40,
-	}, ctx.screen)
+	}, dialogueGui)
 	theme.new("UICorner", { CornerRadius = UDim.new(0, 12) }, box)
 	theme.new("UISizeConstraint", { MinSize = Vector2.new(560, BOX_H), MaxSize = Vector2.new(1100, BOX_H) }, box)
 	theme.new("UIStroke", {
@@ -214,7 +226,9 @@ function NpcQuestMenu.build(ctx)
 		local cfg = QuestConfig.NPCs[npcId]
 		local model = findNpcModel(cfg)
 		if model then
-			npcPart = model:IsA("BasePart") and model
+			local prompt = model:FindFirstChild("QuestPrompt", true)
+			npcPart = (prompt and prompt.Parent:IsA("BasePart") and prompt.Parent)
+				or (model:IsA("BasePart") and model)
 				or (model:IsA("Model") and (model.PrimaryPart
 					or model:FindFirstChild("HumanoidRootPart", true)
 					or model:FindFirstChildWhichIsA("BasePart", true)))
@@ -303,10 +317,18 @@ function NpcQuestMenu.build(ctx)
 		box.Visible = true
 		TweenService:Create(box, TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
 			{ Position = SHOWN_POS }):Play()
+		task.delay(0.5, function()
+			print(string.format("[NpcQuest] box visible=%s opened=%s pos=(%d,%d) size=(%d,%d) screen=(%d,%d)",
+				tostring(box.Visible), tostring(opened),
+				box.AbsolutePosition.X, box.AbsolutePosition.Y,
+				box.AbsoluteSize.X, box.AbsoluteSize.Y,
+				dialogueGui.AbsoluteSize.X, dialogueGui.AbsoluteSize.Y))
+		end)
 	end
 
 	local function closeBox()
 		if not opened then return end
+		print("[NpcQuest] closing dialogue box")
 		opened = false
 		typeToken += 1
 		local tw = TweenService:Create(box, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
@@ -325,14 +347,23 @@ function NpcQuestMenu.build(ctx)
 
 	-- close when the player walks away from the NPC
 	task.spawn(function()
+		local farCount = 0
 		while ctx.screen.Parent do
 			task.wait(0.5)
 			if opened and npcPart and npcPart.Parent then
 				local root = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
 				local limit = (QuestConfig.MaxTalkDistance or 25) + 10
 				if root and (root.Position - npcPart.Position).Magnitude > limit then
-					closeBox()
+					farCount += 1
+					if farCount >= 2 then
+						farCount = 0
+						closeBox()
+					end
+				else
+					farCount = 0
 				end
+			else
+				farCount = 0
 			end
 		end
 	end)
@@ -457,6 +488,7 @@ function NpcQuestMenu.build(ctx)
 			lastText = nil
 		end
 		payload = dialog
+		print("[NpcQuest] drawing dialogue for", dialog.npcId)
 
 		local ok, err = pcall(render)
 		if not ok then
