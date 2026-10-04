@@ -27,18 +27,26 @@ local playerGui = player:WaitForChild("PlayerGui")
 ------------------------------------------------------------------
 -- SHARED MODULES
 ------------------------------------------------------------------
-local Theme          = require(script:WaitForChild("Theme"))
-local MenuManager    = require(script:WaitForChild("MenuManager"))
-local Config         = require(script:WaitForChild("MenuConfig"))
-local UnitSlots      = require(script:WaitForChild("UnitSlots"))
+-- Where Theme / MenuManager / Menus live. With Rojo they are children of this
+-- script; if the files were imported into Studio as plain scripts (this script
+-- named "init.client" inside a GameMenus folder) they are its siblings.
+local root = script
+if not script:FindFirstChild("Theme") and script.Parent and script.Parent:FindFirstChild("Theme") then
+	root = script.Parent
+end
+
+local Theme          = require(root:WaitForChild("Theme"))
+local MenuManager    = require(root:WaitForChild("MenuManager"))
+local Config         = require(root:WaitForChild("MenuConfig"))
+local UnitSlots      = require(root:WaitForChild("UnitSlots"))
 local XPCurve        = require(ReplicatedStorage:WaitForChild("XPCurve"))
 local UnitDatabase   = require(ReplicatedStorage:WaitForChild("UnitDatabase"))
 local SummonRotation = require(ReplicatedStorage:WaitForChild("SummonRotation"))
 local SummonConfig   = require(ReplicatedStorage:WaitForChild("SummonConfig"))
 local PassiveConfig  = require(ReplicatedStorage:WaitForChild("PassiveConfig"))
 local ItemRegistry   = require(ReplicatedStorage:WaitForChild("ItemRegistry"))
-local InspectOverlay = require(script.Menus:WaitForChild("InspectOverlay"))
-local SummonReveal   = require(script.Menus:WaitForChild("SummonReveal"))
+local InspectOverlay = require(root:WaitForChild("Menus"):WaitForChild("InspectOverlay"))
+local SummonReveal   = require(root:WaitForChild("Menus"):WaitForChild("SummonReveal"))
 
 ------------------------------------------------------------------
 -- ERROR REPORTING  (screen overlay + warn)
@@ -405,7 +413,7 @@ end
 ------------------------------------------------------------------
 -- LOAD EACH MENU MODULE AND LET IT BUILD ITSELF
 ------------------------------------------------------------------
-local Menus = script:WaitForChild("Menus")
+local Menus = root:WaitForChild("Menus")
 
 local function buildMenu(name)
 	local module = Menus:FindFirstChild(name)
