@@ -53,13 +53,14 @@ NPCQuestConfig.TalkCooldown     = 0.6  -- seconds between prompt uses
 -- NPCS  (rename "Elder" etc. to the names of your NPCs in Workspace)
 ------------------------------------------------------------------
 NPCQuestConfig.NPCs = {
-	Elder = {
-		Model = "Elder",
-		Title = "Village Elder",
-		Greeting = "Ah, a new summoner. I have a few tasks for you.",
+
+	Pig = {
+		Model = "Big Pig",
+		Title = "Mr. Piggy",
+		Greeting = "Ah hello summoner do you want your daily slop",
 		IdleLine = "Nothing more for now. Come back later.",
-		Quests = { "first_summon", "feed_the_flame", "first_legend" },
-		PromptDistance = 10,
+		Quests = { "daily_slop1" },
+		PromptDistance = 40,
 	},
 }
 
@@ -67,6 +68,72 @@ NPCQuestConfig.NPCs = {
 -- QUESTS
 ------------------------------------------------------------------
 NPCQuestConfig.Quests = {
+	
+	daily_slop1 = {
+		Name = "Daily Slop",
+		Description = "Collect your daily slop",
+		Objectives = {
+			{ Type = "Summon", Goal = 1, Text = "Obtain one epic unit" },
+		},
+		Rewards = { Gems = 250, Coins = 1000 },
+		Dialogue = {
+			Offer = "I have some slop for you.",
+			Progress = "You're already doing well.",
+			Complete = "Well done! Here's your reward.",
+		},
+		Repeatable = true,
+		Cooldown = 24 * 60 * 60, -- 24 hours
+	},
+	
+	daily_slop2 = {
+		Name = "Daily Slop",
+		Description = "Collect your daily slop",
+		Objectives = {
+			{ Type = "Summon", Goal = 1, Text = "Obtain one epic unit" },
+		},
+		Rewards = { Gems = 250, Coins = 1000 },
+		Dialogue = {
+			Offer = "I have some slop for you.",
+			Progress = "You're already doing well.",
+			Complete = "Well done! Here's your reward.",
+		},
+		Repeatable = true,
+		Cooldown = 24 * 60 * 60, -- 24 hours
+	},
+	
+	daily_slop3 = {
+		Name = "Daily Slop",
+		Description = "Collect your daily slop",
+		Objectives = {
+			{ Type = "Summon", Goal = 1, Text = "Obtain one epic unit" },
+		},
+		Rewards = { Gems = 250, Coins = 1000 },
+		Dialogue = {
+			Offer = "I have some slop for you.",
+			Progress = "You're already doing well.",
+			Complete = "Well done! Here's your reward.",
+		},
+		Repeatable = true,
+		Cooldown = 24 * 60 * 60, -- 24 hours
+	},
+	
+	daily_slop4 = {
+		Name = "Daily Slop",
+		Description = "Collect your daily slop",
+		Objectives = {
+			{ Type = "Summon", Goal = 1, Text = "Obtain one epic unit" },
+		},
+		Rewards = { Gems = 250, Coins = 1000 },
+		Dialogue = {
+			Offer = "I have some slop for you.",
+			Progress = "You're already doing well.",
+			Complete = "Well done! Here's your reward.",
+		},
+		Repeatable = true,
+		Cooldown = 24 * 60 * 60, -- 24 hours
+	},
+	
+	
 	first_summon = {
 		Name = "First Steps",
 		Description = "Try your luck at the summon pad.",
