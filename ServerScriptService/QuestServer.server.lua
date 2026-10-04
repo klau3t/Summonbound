@@ -88,10 +88,16 @@ local function findPart(model)
 end
 
 local function openDialog(player, npcId)
-	local dialog = QuestService.buildDialog(player, npcId)
-	if dialog then
-		questTalk:FireClient(player, dialog)
+	local ok, dialog = pcall(QuestService.buildDialog, player, npcId)
+	if not ok then
+		warn("[QuestServer] Could not build the quest window for '" .. tostring(npcId) .. "': " .. tostring(dialog))
+		return
 	end
+	if not dialog then
+		warn("[QuestServer] No dialog for NPC '" .. tostring(npcId) .. "' (is the player's data loaded?)")
+		return
+	end
+	questTalk:FireClient(player, dialog)
 end
 
 local function setupNpc(npcId, npc)

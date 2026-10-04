@@ -237,10 +237,21 @@ function NpcQuestMenu.build(ctx)
 	end)
 
 	ctx.hookRemote("QuestTalk", function(dialog)
+		print("[NpcQuest] dialog received:", type(dialog) == "table" and dialog.npcId or tostring(dialog))
 		if type(dialog) ~= "table" then return end
 		if not payload or payload.npcId ~= dialog.npcId then selectedId = nil end
 		payload = dialog
-		render()
+
+		local ok, err = pcall(render)
+		if not ok then
+			ctx.reportProblem("NpcQuestMenu failed to draw the quest window:\n" .. tostring(err))
+		end
+
+		-- open() is ignored while another menu is mid-transition, so wait it out
+		for _ = 1, 20 do
+			if not ctx.manager.transitioning then break end
+			task.wait(0.1)
+		end
 		ctx.manager.open("NpcQuest")
 	end)
 
