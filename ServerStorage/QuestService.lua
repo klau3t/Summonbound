@@ -121,7 +121,7 @@ local function questState(data, id)
 	local doneAt = q.Done[id]
 	if doneAt then
 		if not def.Repeatable then return "done" end
-		local left = doneAt + (def.CooldownSeconds or 0) - os.time()
+		local left = doneAt + (def.CooldownSeconds or def.Cooldown or 0) - os.time()
 		if left > 0 then return "cooldown", left end
 	end
 

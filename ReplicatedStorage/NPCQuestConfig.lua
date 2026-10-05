@@ -30,7 +30,7 @@
 	                 lists it. Default: AutoGive quests and quests no NPC lists use "menu"
 	    CannotAbandon  true to stop the player abandoning it
 	    Repeatable   true to allow doing it again (default false)
-	    CooldownSeconds  wait before a repeatable quest is available again (default 0)
+	    CooldownSeconds  wait before a repeatable quest is available again (default 0; "Cooldown" also works)
 	    Dialogue     { Offer=, Progress=, Complete= } (all optional)
 
 	OBJECTIVE TYPES  (counted from the moment the quest is accepted)
