@@ -24,6 +24,20 @@ if not okSvc then
 	warn("[QuestServer] Quests disabled: " .. tostring(QuestService))
 	return
 end
+
+-- The ModuleScript in ServerStorage must be the complete, current QuestService.
+local missing = {}
+for _, fn in ipairs({ "registerNpc", "refresh", "report", "buildDialog", "handleAction", "handleMenuAction", "clear" }) do
+	if type(QuestService) ~= "table" or type(QuestService[fn]) ~= "function" then
+		table.insert(missing, fn)
+	end
+end
+if #missing > 0 then
+	warn("[QuestServer] Quests disabled: ServerStorage/QuestService is missing " .. table.concat(missing, ", ")
+		.. ". It is out of date or was pasted incomplete. Replace the ENTIRE contents of that ModuleScript with the latest QuestService.lua.")
+	return
+end
+
 local Config = require(ReplicatedStorage:WaitForChild("NPCQuestConfig", 10))
 local RateLimiter  = require(ServerStorage:WaitForChild("RateLimiter"))
 local PlayerDataStore = require(ServerStorage:WaitForChild("PlayerDataStore"))
