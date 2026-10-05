@@ -1,11 +1,38 @@
 --[[
 	QuestMenu  -  ModuleScript  (GameMenus/Menus)
 
-	Change from the previous version: quest rows are reactive (gentle hover
-	grow, press squish) like every other pressable element.
+	TABS     Daily / Weekly / Event (the tabs in MenuConfig.Quests).
+	         Quests from NPCs and auto-given quests (NPCQuestConfig) are filed by
+	         their Category ("Daily" | "Weekly" | "Event"); a quest whose category has no
+	         tab goes to the first tab. Quests listed in MenuConfig.Quests (client-only)
+	         still show after them.
+
+	DETAILS  Right side: a small REWARDS box (one reward per row, stacked, with an
+	         image of the reward on the right of each row) and a big REQUIREMENTS box
+	         with large bold text.
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
 local QuestMenu = {}
+
+local DEFAULT_EMOJI = { Gems = "💎", Coins = "🪙", Tickets = "🎟️" }
+
+local function safeRequire(name)
+	local m = ReplicatedStorage:FindFirstChild(name)
+	if m and m:IsA("ModuleScript") then
+		local ok, result = pcall(require, m)
+		if ok then return result end
+	end
+	return nil
+end
+
+local function validImage(id)
+	if type(id) ~= "string" then return nil end
+	local n = id:match("^rbxassetid://(%d+)$")
+	if n and tonumber(n) > 0 then return id end
+	return nil
+end
 
 function QuestMenu.build(ctx)
 	local theme = ctx.theme
@@ -13,12 +40,19 @@ function QuestMenu.build(ctx)
 	local player = ctx.player
 	local content = ctx.manager.createMenu(ctx.screen, theme, "Quest", "QUEST LOG", 1.45)
 
-	-- First tab = quests from NPCs / auto-given (server-driven); then the configured tabs.
-	local tabsCfg = { { Name = "Active", Server = true, Quests = {} } }
+	local ItemDatabase     = safeRequire("ItemDatabase")
+	local CosmeticDatabase = safeRequire("CosmeticDatabase")
+
+	-- Tabs come from MenuConfig.Quests (Daily / Weekly / Event); fall back to those three.
+	local tabsCfg = {}
 	for _, t in ipairs(ctx.asTable(ctx.asTable(ctx.config.Quests).Tabs)) do
 		table.insert(tabsCfg, t)
 	end
-	local serverQuests = {}
+	if #tabsCfg == 0 then
+		tabsCfg = { { Name = "Daily", Quests = {} }, { Name = "Weekly", Quests = {} }, { Name = "Event", Quests = {} } }
+	end
+
+	local serverQuests = {}   -- from the server (NPC / auto-given), each has .Category
 	local activeIndex = 1
 	local selectedQuest = nil
 	local claimedLocal = {}
@@ -31,11 +65,27 @@ function QuestMenu.build(ctx)
 		end
 	end
 
-	local function currentQuests()
-		local tab = tabsCfg[activeIndex]
-		if tab and tab.Server then return serverQuests end
-		return tab and ctx.asTable(tab.Quests) or {}
+	-- which tab a server quest belongs in
+	local function tabIndexFor(category)
+		local want = string.lower(tostring(category or ""))
+		for i, tab in ipairs(tabsCfg) do
+			if string.lower(tostring(tab.Name)) == want then return i end
+		end
+		return 1
 	end
+
+	local function currentQuests()
+		local out = {}
+		for _, q in ipairs(serverQuests) do
+			if tabIndexFor(q.Category) == activeIndex then table.insert(out, q) end
+		end
+		local tab = tabsCfg[activeIndex]
+		for _, q in ipairs(ctx.asTable(tab and tab.Quests)) do
+			table.insert(out, q)
+		end
+		return out
+	end
+
 	local function goalOf(q) return math.max(q.Goal or 1, 1) end
 	local function progressOf(q)
 		if q.Server then return q.Progress end
@@ -49,6 +99,9 @@ function QuestMenu.build(ctx)
 			or player:GetAttribute("QuestClaimed_" .. tostring(q.Id)) == true
 	end
 
+	------------------------------------------------------------------
+	-- LAYOUT
+	------------------------------------------------------------------
 	local tabBar = theme.new("Frame", {
 		BackgroundTransparency = 1, Size = UDim2.fromScale(1, 0.1),
 	}, content)
@@ -56,59 +109,207 @@ function QuestMenu.build(ctx)
 		Position = UDim2.fromScale(0, 0.13), Size = UDim2.fromScale(0.6, 0.87),
 	})
 
+	-- REWARDS: small box, rows stacked, picture on the right of each row
 	local rewardPanel = theme.panel(content, {
-		Position = UDim2.fromScale(0.62, 0.13), Size = UDim2.fromScale(0.38, 0.52),
+		Position = UDim2.fromScale(0.62, 0.13), Size = UDim2.fromScale(0.38, 0.27),
 	})
 	rewardPanel.BackgroundColor3 = C.Panel
 	theme.label(rewardPanel, "★  REWARDS", {
-		Position = UDim2.fromScale(0.08, 0.06), Size = UDim2.fromScale(0.84, 0.14),
+		Position = UDim2.fromScale(0.06, 0.04), Size = UDim2.fromScale(0.88, 0.2),
 		TextColor3 = C.Gold,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Font = Enum.Font.GothamBlack,
-	}, 20)
-	local rewardText = theme.label(rewardPanel, "", {
-		Position = UDim2.fromScale(0.08, 0.3), Size = UDim2.fromScale(0.84, 0.55),
-		TextWrapped = true, Font = Enum.Font.GothamBold, TextColor3 = C.Hot,
-	}, 26)
+	}, 17)
 
+	local rewardList = theme.new("ScrollingFrame", {
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Position = UDim2.fromScale(0.05, 0.27),
+		Size = UDim2.fromScale(0.9, 0.7),
+		CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+		ScrollBarThickness = 3,
+		ScrollBarImageColor3 = C.Accent,
+	}, rewardPanel)
+	theme.new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, rewardList)
+
+	-- REQUIREMENTS: big box, big bold text
 	local reqPanel = theme.panel(content, {
-		Position = UDim2.fromScale(0.62, 0.69), Size = UDim2.fromScale(0.38, 0.31),
+		Position = UDim2.fromScale(0.62, 0.43), Size = UDim2.fromScale(0.38, 0.57),
 	})
 	reqPanel.BackgroundColor3 = C.Panel
 	theme.label(reqPanel, "REQUIREMENTS", {
-		Position = UDim2.fromScale(0.08, 0.06), Size = UDim2.fromScale(0.84, 0.2),
+		Position = UDim2.fromScale(0.06, 0.03), Size = UDim2.fromScale(0.88, 0.09),
 		TextColor3 = C.SubText,
 		TextXAlignment = Enum.TextXAlignment.Left,
-		Font = Enum.Font.GothamBold,
-	}, 14)
-	local reqText = theme.label(reqPanel, "", {
-		Position = UDim2.fromScale(0.08, 0.3), Size = UDim2.fromScale(0.84, 0.6),
-		TextWrapped = true,
-		TextYAlignment = Enum.TextYAlignment.Top,
-		Font = Enum.Font.GothamMedium,
-	}, 15)
+		Font = Enum.Font.GothamBlack,
+	}, 18)
 
-	local function updateDetails()
-		if selectedQuest then
-			rewardText.Text = tostring(selectedQuest.Reward or "")
-			if selectedQuest.Server then
-				reqText.Text = tostring(selectedQuest.Requirement or "")
-			else
-				reqText.Text = string.format("%s\n\nProgress:  %d / %d",
-					tostring(selectedQuest.Requirement or ""),
-					math.min(progressOf(selectedQuest), goalOf(selectedQuest)),
-					goalOf(selectedQuest))
+	local reqScroll = theme.new("ScrollingFrame", {
+		BackgroundTransparency = 1,
+		BorderSizePixel = 0,
+		Position = UDim2.fromScale(0.06, 0.14),
+		Size = UDim2.fromScale(0.88, 0.83),
+		CanvasSize = UDim2.new(),
+		AutomaticCanvasSize = Enum.AutomaticSize.Y,
+		ScrollingDirection = Enum.ScrollingDirection.Y,
+		ScrollBarThickness = 4,
+		ScrollBarImageColor3 = C.Accent,
+	}, reqPanel)
+	local reqText = theme.new("TextLabel", {
+		BackgroundTransparency = 1,
+		Size = UDim2.new(1, -6, 0, 0),
+		AutomaticSize = Enum.AutomaticSize.Y,
+		Text = "",
+		TextColor3 = C.Text,
+		Font = Enum.Font.GothamBold,
+		TextSize = 22,
+		TextWrapped = true,
+		TextXAlignment = Enum.TextXAlignment.Left,
+		TextYAlignment = Enum.TextYAlignment.Top,
+	}, reqScroll)
+
+	------------------------------------------------------------------
+	-- REWARD ROWS
+	------------------------------------------------------------------
+	-- entry: { kind = "Currency"|"Item"|"Cosmetic"|"Unit"|"Text", name, count, text }
+	local function iconFor(entry)
+		if entry.kind == "Currency" then
+			for _, c in ipairs(ctx.asTable(ctx.config.Currencies)) do
+				if c.Name == entry.name then
+					local img = validImage(c.Icon)
+					if img then return img, nil end
+					return nil, c.Emoji or DEFAULT_EMOJI[entry.name]
+				end
 			end
-		else
-			rewardText.Text = ""
-			reqText.Text = ""
+			return nil, DEFAULT_EMOJI[entry.name]
+		elseif entry.kind == "Item" then
+			local t = ItemDatabase and ItemDatabase.getByName(entry.name)
+			return t and validImage(t.Icon), nil
+		elseif entry.kind == "Cosmetic" then
+			local t = CosmeticDatabase and CosmeticDatabase.getByName(entry.name)
+			return t and validImage(t.Icon), nil
+		elseif entry.kind == "Unit" then
+			local t = ctx.unitDatabase and ctx.unitDatabase.getTemplateByName(entry.name)
+			return t and validImage(t.Icon), nil
+		elseif entry.kind == "Text" then
+			local lowered = string.lower(entry.text or "")
+			for name, emoji in pairs(DEFAULT_EMOJI) do
+				if lowered:find(string.lower(name), 1, true) then return nil, emoji end
+			end
+		end
+		return nil, nil
+	end
+
+	local function rewardLabel(entry)
+		if entry.kind == "Text" then return entry.text end
+		if entry.kind == "Currency" then return string.format("%s  %s", ctx.commas(entry.count or 0), entry.name) end
+		if (entry.count or 1) > 1 then return string.format("%dx  %s", entry.count, entry.name) end
+		return entry.name
+	end
+
+	local function renderRewards(entries)
+		theme.clearList(rewardList)
+		if not entries or #entries == 0 then
+			theme.label(rewardList, "—", {
+				Size = UDim2.new(1, 0, 0, 30), TextColor3 = C.SubText,
+			}, 18)
+			return
+		end
+
+		for i, entry in ipairs(entries) do
+			local row = theme.new("Frame", {
+				BackgroundColor3 = C.BgAccent,
+				BackgroundTransparency = 0.35,
+				BorderSizePixel = 0,
+				Size = UDim2.new(1, -4, 0, 40),
+				LayoutOrder = i,
+			}, rewardList)
+			theme.sharpCorner(row)
+
+			theme.new("TextLabel", {
+				BackgroundTransparency = 1,
+				Position = UDim2.new(0, 10, 0, 0),
+				Size = UDim2.new(1, -62, 1, 0),
+				Text = rewardLabel(entry),
+				TextColor3 = C.Hot,
+				Font = Enum.Font.GothamBold,
+				TextSize = 18,
+				TextWrapped = true,
+				TextXAlignment = Enum.TextXAlignment.Left,
+			}, row)
+
+			-- picture of the reward on the right
+			local holder = theme.new("Frame", {
+				AnchorPoint = Vector2.new(1, 0.5),
+				Position = UDim2.new(1, -5, 0.5, 0),
+				Size = UDim2.fromOffset(32, 32),
+				BackgroundColor3 = C.Panel2,
+				BorderSizePixel = 0,
+			}, row)
+			theme.sharpCorner(holder)
+
+			local image, emoji = iconFor(entry)
+			if image then
+				theme.new("ImageLabel", {
+					BackgroundTransparency = 1,
+					Image = image,
+					ScaleType = Enum.ScaleType.Fit,
+					Size = UDim2.fromScale(1, 1),
+				}, holder)
+			else
+				theme.label(holder, emoji or string.upper(string.sub(tostring(entry.name or "★"), 1, 1)), {
+					Size = UDim2.fromScale(1, 1),
+					TextColor3 = C.Gold,
+					Font = Enum.Font.GothamBlack,
+				}, 22)
+			end
 		end
 	end
 
+	------------------------------------------------------------------
+	-- DETAILS
+	------------------------------------------------------------------
+	local function updateDetails()
+		local q = selectedQuest
+		if not q then
+			renderRewards(nil)
+			reqText.Text = ""
+			return
+		end
+
+		renderRewards(q.RewardEntries or (q.Reward and q.Reward ~= "" and { { kind = "Text", text = tostring(q.Reward) } }) or nil)
+
+		if q.Server then
+			reqText.Text = tostring(q.Requirement or "")
+		else
+			reqText.Text = string.format("%s\n\nProgress:  %d / %d",
+				tostring(q.Requirement or ""),
+				math.min(progressOf(q), goalOf(q)),
+				goalOf(q))
+		end
+	end
+
+	------------------------------------------------------------------
+	-- QUEST LIST
+	------------------------------------------------------------------
 	renderList = function()
 		local pos = list.CanvasPosition
 		theme.clearList(list)
 		local quests = currentQuests()
+
+		-- keep the selection valid for this tab
+		local stillThere = false
+		for _, q in ipairs(quests) do
+			if selectedQuest and q.Id == selectedQuest.Id and q.Server == selectedQuest.Server then
+				selectedQuest = q
+				stillThere = true
+				break
+			end
+		end
+		if not stillThere then selectedQuest = quests[1] end
+
 		for i, q in ipairs(quests) do
 			local isSel = selectedQuest == q
 			local goal = goalOf(q)
@@ -197,8 +398,7 @@ function QuestMenu.build(ctx)
 			end)
 		end
 		if #quests == 0 then
-			local tabNow = tabsCfg[activeIndex]
-			theme.label(list, (tabNow and tabNow.Server) and "No active quests. Talk to NPCs to get some!" or "No quests configured yet", {
+			theme.label(list, "No quests here yet", {
 				Size = UDim2.new(1, 0, 0, 30),
 				TextColor3 = C.SubText,
 				LayoutOrder = 1,
@@ -210,7 +410,7 @@ function QuestMenu.build(ctx)
 
 	local function setTab(index)
 		activeIndex = index
-		selectedQuest = currentQuests()[1]
+		selectedQuest = nil
 		for i, b in pairs(tabButtons) do
 			theme.setBase(b, i == index and C.Accent2 or C.Panel2)
 			b.TextColor3 = i == index and C.Hot or C.Text
@@ -241,7 +441,9 @@ function QuestMenu.build(ctx)
 		if string.sub(attr, 1, 5) == "Quest" then renderList() end
 	end)
 
-	-- Server quests (accepted from NPCs, or given automatically)
+	------------------------------------------------------------------
+	-- SERVER QUESTS (accepted from NPCs, or given automatically)
+	------------------------------------------------------------------
 	ctx.hookRemote("QuestUpdate", function(trackerList)
 		if type(trackerList) ~= "table" then return end
 		serverQuests = {}
@@ -258,22 +460,14 @@ function QuestMenu.build(ctx)
 			end
 			table.insert(serverQuests, {
 				Id = t.id, Server = true,
+				Category = t.category,
 				Description = t.name,
 				Requirement = text,
+				RewardEntries = t.rewardEntries,
 				Reward = table.concat(t.rewards or {}, ", "),
 				Goal = math.max(goal, 1), Progress = prog,
 				MenuTurnIn = t.menuTurnIn, Giver = t.giver,
 			})
-		end
-
-		if selectedQuest and selectedQuest.Server then
-			local keep = nil
-			for _, q in ipairs(serverQuests) do
-				if q.Id == selectedQuest.Id then keep = q break end
-			end
-			selectedQuest = keep or serverQuests[1]
-		elseif tabsCfg[activeIndex] and tabsCfg[activeIndex].Server and not selectedQuest then
-			selectedQuest = serverQuests[1]
 		end
 		renderList()
 	end)

@@ -151,6 +151,41 @@ local function rewardLines(r)
 	return lines
 end
 
+-- Structured version of the rewards (for the quest log's icons).
+local function rewardEntries(r)
+	local out = {}
+	if not r then return out end
+	for _, cur in ipairs({ "Gems", "Coins", "Tickets" }) do
+		if r[cur] and r[cur] > 0 then
+			table.insert(out, { kind = "Currency", name = cur, count = r[cur] })
+		end
+	end
+	for _, it in ipairs(r.Items or {}) do
+		table.insert(out, { kind = "Item", name = it.Name, count = it.Count or 1 })
+	end
+	for _, name in ipairs(r.Units or {}) do
+		table.insert(out, { kind = "Unit", name = name, count = 1 })
+	end
+	for _, name in ipairs(r.Cosmetics or {}) do
+		table.insert(out, { kind = "Cosmetic", name = name, count = 1 })
+	end
+	return out
+end
+
+-- "Daily" | "Weekly" | "Event". Set Category on a quest, or it's guessed:
+-- repeatable with a cooldown of a day or less = Daily, longer = Weekly, one-off = Event.
+local function categoryOf(def)
+	if type(def.Category) == "string" and def.Category ~= "" then
+		local c = def.Category:lower()
+		return c:sub(1, 1):upper() .. c:sub(2)
+	end
+	if def.Repeatable then
+		local cd = def.CooldownSeconds or def.Cooldown or 0
+		return cd > 24 * 60 * 60 and "Weekly" or "Daily"
+	end
+	return "Event"
+end
+
 local function objectiveList(data, entry, def)
 	local out = {}
 	for i, obj in ipairs(def.Objectives or {}) do
@@ -223,6 +258,8 @@ local function buildTracker(data)
 				name = def.Name or id,
 				description = def.Description or "",
 				rewards = rewardLines(def.Rewards),
+				rewardEntries = rewardEntries(def.Rewards),
+				category = categoryOf(def),
 				giver = giverTitle(id),
 				menuTurnIn = turnInMode(id, def) == "menu",
 				auto = def.AutoGive == true,
