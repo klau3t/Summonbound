@@ -111,11 +111,11 @@ function QuestMenu.build(ctx)
 
 	-- REWARDS: small box, rows stacked, picture on the right of each row
 	local rewardPanel = theme.panel(content, {
-		Position = UDim2.fromScale(0.62, 0.13), Size = UDim2.fromScale(0.38, 0.27),
+		Position = UDim2.fromScale(0.62, 0.13), Size = UDim2.fromScale(0.38, 0.425),
 	})
 	rewardPanel.BackgroundColor3 = C.Panel
 	theme.label(rewardPanel, "★  REWARDS", {
-		Position = UDim2.fromScale(0.06, 0.04), Size = UDim2.fromScale(0.88, 0.2),
+		Position = UDim2.fromScale(0.06, 0.04), Size = UDim2.fromScale(0.88, 0.12),
 		TextColor3 = C.Gold,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Font = Enum.Font.GothamBlack,
@@ -124,8 +124,8 @@ function QuestMenu.build(ctx)
 	local rewardList = theme.new("ScrollingFrame", {
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		Position = UDim2.fromScale(0.05, 0.27),
-		Size = UDim2.fromScale(0.9, 0.7),
+		Position = UDim2.fromScale(0.05, 0.19),
+		Size = UDim2.fromScale(0.9, 0.78),
 		CanvasSize = UDim2.new(),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		ScrollingDirection = Enum.ScrollingDirection.Y,
@@ -136,11 +136,11 @@ function QuestMenu.build(ctx)
 
 	-- REQUIREMENTS: big box, big bold text
 	local reqPanel = theme.panel(content, {
-		Position = UDim2.fromScale(0.62, 0.43), Size = UDim2.fromScale(0.38, 0.57),
+		Position = UDim2.fromScale(0.62, 0.575), Size = UDim2.fromScale(0.38, 0.425),
 	})
 	reqPanel.BackgroundColor3 = C.Panel
 	theme.label(reqPanel, "REQUIREMENTS", {
-		Position = UDim2.fromScale(0.06, 0.03), Size = UDim2.fromScale(0.88, 0.09),
+		Position = UDim2.fromScale(0.06, 0.04), Size = UDim2.fromScale(0.88, 0.12),
 		TextColor3 = C.SubText,
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Font = Enum.Font.GothamBlack,
@@ -149,8 +149,8 @@ function QuestMenu.build(ctx)
 	local reqScroll = theme.new("ScrollingFrame", {
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		Position = UDim2.fromScale(0.06, 0.14),
-		Size = UDim2.fromScale(0.88, 0.83),
+		Position = UDim2.fromScale(0.06, 0.19),
+		Size = UDim2.fromScale(0.88, 0.78),
 		CanvasSize = UDim2.new(),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		ScrollingDirection = Enum.ScrollingDirection.Y,
