@@ -33,6 +33,14 @@ for _, fn in ipairs({ "registerNpc", "refresh", "report", "buildDialog", "handle
 	end
 end
 if #missing > 0 then
+	local keys = {}
+	if type(QuestService) == "table" then
+		for k in pairs(QuestService) do table.insert(keys, tostring(k)) end
+		table.sort(keys)
+	end
+	warn("[QuestServer] require(ServerStorage/QuestService) returned a " .. typeof(QuestService)
+		.. (#keys > 0 and (" with keys: " .. table.concat(keys, ", ")) or " with no keys")
+		.. ". A real QuestService has registerNpc, refresh, report, ...")
 	warn("[QuestServer] Quests disabled: ServerStorage/QuestService is missing " .. table.concat(missing, ", ")
 		.. ". It is out of date or was pasted incomplete. Replace the ENTIRE contents of that ModuleScript with the latest QuestService.lua.")
 	return
