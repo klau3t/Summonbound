@@ -24,6 +24,11 @@
 	                   Units = { "Ember Rookie" },
 	                   Cosmetics = { "Neon Visor" } }
 	    Requires     array of quest ids that must have been completed first (optional)
+	    AutoGive     true = already given to you: appears in the quest log by itself as
+	                 soon as it's available (requirements met / cooldown over), no NPC needed
+	    TurnIn       "menu" = claim it from the quest log, "npc" = turn in at the NPC that
+	                 lists it. Default: AutoGive quests and quests no NPC lists use "menu"
+	    CannotAbandon  true to stop the player abandoning it
 	    Repeatable   true to allow doing it again (default false)
 	    CooldownSeconds  wait before a repeatable quest is available again (default 0)
 	    Dialogue     { Offer=, Progress=, Complete= } (all optional)
@@ -93,6 +98,30 @@ NPCQuestConfig.Quests = {
 			Offer = "Spare units can power up your best one. Feed three.",
 			Complete = "Stronger already. Well done.",
 		},
+	},
+
+	-- ALREADY GIVEN: appears in the quest log from the start (AutoGive), claimed from the log.
+	starter_collector = {
+		Name = "Starter Collection",
+		Description = "Build up your team.",
+		AutoGive = true,
+		Objectives = {
+			{ Type = "Own", Goal = 3, Text = "Own 3 units" },
+		},
+		Rewards = { Coins = 1000 },
+		CannotAbandon = true,
+	},
+
+	daily_summoner = {
+		Name = "Daily Summoner",
+		Description = "Summon 10 units. Comes back every day.",
+		AutoGive = true,
+		Repeatable = true,
+		CooldownSeconds = 24 * 60 * 60,
+		Objectives = {
+			{ Type = "Summon", Goal = 10, Text = "Summon 10 units" },
+		},
+		Rewards = { Gems = 150 },
 	},
 
 	first_legend = {

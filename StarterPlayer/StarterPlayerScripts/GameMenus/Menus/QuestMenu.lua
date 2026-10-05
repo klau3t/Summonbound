@@ -13,7 +13,12 @@ function QuestMenu.build(ctx)
 	local player = ctx.player
 	local content = ctx.manager.createMenu(ctx.screen, theme, "Quest", "QUEST LOG", 1.45)
 
-	local tabsCfg = ctx.asTable(ctx.asTable(ctx.config.Quests).Tabs)
+	-- First tab = quests from NPCs / auto-given (server-driven); then the configured tabs.
+	local tabsCfg = { { Name = "Active", Server = true, Quests = {} } }
+	for _, t in ipairs(ctx.asTable(ctx.asTable(ctx.config.Quests).Tabs)) do
+		table.insert(tabsCfg, t)
+	end
+	local serverQuests = {}
 	local activeIndex = 1
 	local selectedQuest = nil
 	local claimedLocal = {}
@@ -28,15 +33,18 @@ function QuestMenu.build(ctx)
 
 	local function currentQuests()
 		local tab = tabsCfg[activeIndex]
+		if tab and tab.Server then return serverQuests end
 		return tab and ctx.asTable(tab.Quests) or {}
 	end
 	local function goalOf(q) return math.max(q.Goal or 1, 1) end
 	local function progressOf(q)
+		if q.Server then return q.Progress end
 		local a = player:GetAttribute("QuestProgress_" .. tostring(q.Id))
 		if type(a) == "number" then return a end
 		return q.Progress or 0
 	end
 	local function isClaimed(q)
+		if q.Server then return false end
 		return claimedLocal[q.Id] == true
 			or player:GetAttribute("QuestClaimed_" .. tostring(q.Id)) == true
 	end
@@ -83,10 +91,14 @@ function QuestMenu.build(ctx)
 	local function updateDetails()
 		if selectedQuest then
 			rewardText.Text = tostring(selectedQuest.Reward or "")
-			reqText.Text = string.format("%s\n\nProgress:  %d / %d",
-				tostring(selectedQuest.Requirement or ""),
-				math.min(progressOf(selectedQuest), goalOf(selectedQuest)),
-				goalOf(selectedQuest))
+			if selectedQuest.Server then
+				reqText.Text = tostring(selectedQuest.Requirement or "")
+			else
+				reqText.Text = string.format("%s\n\nProgress:  %d / %d",
+					tostring(selectedQuest.Requirement or ""),
+					math.min(progressOf(selectedQuest), goalOf(selectedQuest)),
+					goalOf(selectedQuest))
+			end
 		else
 			rewardText.Text = ""
 			reqText.Text = ""
@@ -139,12 +151,16 @@ function QuestMenu.build(ctx)
 
 			local done = prog >= goal
 			local claimed = isClaimed(q)
-			local claimBtn = theme.button(row, claimed and "CLAIMED" or (done and "⚔ CLAIM" or "LOCKED"), {
+			local claimLabel = claimed and "CLAIMED" or (done and "⚔ CLAIM" or "LOCKED")
+			if q.Server then
+				claimLabel = done and (q.MenuTurnIn and "⚔ CLAIM" or "AT NPC") or "IN PROGRESS"
+			end
+			local claimBtn = theme.button(row, claimLabel, {
 				AnchorPoint = Vector2.new(1, 0.5),
 				Position = UDim2.fromScale(0.97, 0.5),
 				Size = UDim2.fromScale(0.3, 0.66),
 			}, 16)
-			if done and not claimed then
+			if done and not claimed and (not q.Server or q.MenuTurnIn) then
 				theme.setBase(claimBtn, C.Accent2)
 				claimBtn.TextColor3 = C.Hot
 			else
@@ -154,6 +170,17 @@ function QuestMenu.build(ctx)
 
 			claimBtn.Activated:Connect(function()
 				selectedQuest = q
+				if q.Server then
+					if done and q.MenuTurnIn then
+						ctx.fireRemote("QuestAction", "", q.Id, "turnin")
+					elseif done then
+						ctx.notify("Turn this quest in with " .. tostring(q.Giver or "its NPC"))
+					else
+						ctx.notify("Quest not complete yet")
+					end
+					renderList()
+					return
+				end
 				if claimed then ctx.notify("Already claimed")
 				elseif not done then ctx.notify("Quest not complete yet")
 				else
@@ -170,7 +197,8 @@ function QuestMenu.build(ctx)
 			end)
 		end
 		if #quests == 0 then
-			theme.label(list, "No quests configured yet", {
+			local tabNow = tabsCfg[activeIndex]
+			theme.label(list, (tabNow and tabNow.Server) and "No active quests. Talk to NPCs to get some!" or "No quests configured yet", {
 				Size = UDim2.new(1, 0, 0, 30),
 				TextColor3 = C.SubText,
 				LayoutOrder = 1,
@@ -211,6 +239,43 @@ function QuestMenu.build(ctx)
 
 	player.AttributeChanged:Connect(function(attr)
 		if string.sub(attr, 1, 5) == "Quest" then renderList() end
+	end)
+
+	-- Server quests (accepted from NPCs, or given automatically)
+	ctx.hookRemote("QuestUpdate", function(trackerList)
+		if type(trackerList) ~= "table" then return end
+		serverQuests = {}
+		for _, t in ipairs(trackerList) do
+			local goal, prog, lines = 0, 0, {}
+			for _, o in ipairs(t.objectives or {}) do
+				goal += o.goal
+				prog += math.min(o.progress, o.goal)
+				table.insert(lines, string.format("• %s   %d / %d", o.text, o.progress, o.goal))
+			end
+			local text = (t.description ~= "" and (t.description .. "\n\n") or "") .. table.concat(lines, "\n")
+			if not t.menuTurnIn and t.giver then
+				text ..= "\n\nTurn in: " .. t.giver
+			end
+			table.insert(serverQuests, {
+				Id = t.id, Server = true,
+				Description = t.name,
+				Requirement = text,
+				Reward = table.concat(t.rewards or {}, ", "),
+				Goal = math.max(goal, 1), Progress = prog,
+				MenuTurnIn = t.menuTurnIn, Giver = t.giver,
+			})
+		end
+
+		if selectedQuest and selectedQuest.Server then
+			local keep = nil
+			for _, q in ipairs(serverQuests) do
+				if q.Id == selectedQuest.Id then keep = q break end
+			end
+			selectedQuest = keep or serverQuests[1]
+		elseif tabsCfg[activeIndex] and tabsCfg[activeIndex].Server and not selectedQuest then
+			selectedQuest = serverQuests[1]
+		end
+		renderList()
 	end)
 
 	setTab(1)

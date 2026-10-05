@@ -144,6 +144,13 @@ questAction.OnServerEvent:Connect(function(player, npcId, questId, action)
 	if type(npcId) ~= "string" or type(questId) ~= "string" or type(action) ~= "string" then return end
 	if action ~= "accept" and action ~= "turnin" and action ~= "abandon" then return end
 
+	-- from the quest log (no NPC): npcId is ""
+	if npcId == "" then
+		local msg = QuestService.handleMenuAction(player, questId, action)
+		if msg then QuestService.refresh(player, msg) end
+		return
+	end
+
 	local message = QuestService.handleAction(player, npcId, questId, action)
 	if message then
 		QuestService.refresh(player, message)

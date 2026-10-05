@@ -191,6 +191,27 @@ end
 ------------------------------------------------------------------
 -- TRACKER PUSH
 ------------------------------------------------------------------
+-- Titles of the NPCs that give a quest (for "turn in at ...").
+local function giverTitle(id)
+	for npcId, npc in pairs(Config.NPCs) do
+		for _, qid in ipairs(npc.Quests or {}) do
+			if qid == id then return npc.Title or npcId end
+		end
+	end
+	return nil
+end
+
+-- "menu" = claim from the quest log, "npc" = turn in at the NPC.
+local function turnInMode(id, def)
+	if def.TurnIn == "menu" or def.TurnIn == "npc" then return def.TurnIn end
+	if def.AutoGive or not giverTitle(id) then return "menu" end
+	return "npc"
+end
+
+local function canAbandon(def)
+	return def.CannotAbandon ~= true
+end
+
 local function buildTracker(data)
 	local q = store(data)
 	local list = {}
@@ -200,6 +221,11 @@ local function buildTracker(data)
 			table.insert(list, {
 				id = id,
 				name = def.Name or id,
+				description = def.Description or "",
+				rewards = rewardLines(def.Rewards),
+				giver = giverTitle(id),
+				menuTurnIn = turnInMode(id, def) == "menu",
+				auto = def.AutoGive == true,
 				ready = allComplete(data, entry, def),
 				objectives = objectiveList(data, entry, def),
 			})
@@ -209,10 +235,31 @@ local function buildTracker(data)
 	return list
 end
 
+-- Quests flagged AutoGive appear in the quest log by themselves as soon as
+-- they are available (requirements met, cooldown over). Returns the names given.
+local function autoGive(data)
+	local q = store(data)
+	local given = {}
+	for id, def in pairs(Config.Quests) do
+		if def.AutoGive and questState(data, id) == "available" then
+			q.Active[id] = { Accepted = os.time(), Progress = {} }
+			table.insert(given, def.Name or id)
+		end
+	end
+	table.sort(given)
+	return #given > 0 and given or nil
+end
+
 -- Sends the tracker to the client when it changed (or when there's a toast).
 function QuestService.refresh(player, toast)
 	local data = PlayerDataStore.get(player)
 	if not data then return end
+
+	local given = autoGive(data)
+	if given then
+		PlayerDataStore.markDirty(player)
+		toast = toast or ("New quest: " .. table.concat(given, ", "))
+	end
 
 	local tracker = buildTracker(data)
 	local ready = lastReady[player] or {}
@@ -333,6 +380,40 @@ local function grantRewards(player, data, rewards)
 	DataPusher.push(player)
 end
 
+local function completeQuest(player, data, questId, def)
+	local q = store(data)
+	q.Active[questId] = nil
+	q.Done[questId] = os.time()
+	grantRewards(player, data, def.Rewards)
+	PlayerDataStore.markDirty(player)
+	QuestService.refresh(player, "Quest complete: " .. (def.Name or questId) .. "!")
+end
+
+-- Actions from the quest log (no NPC involved). Returns a message for the client or nil.
+function QuestService.handleMenuAction(player, questId, action)
+	local def = Config.Quests[questId]
+	local data = PlayerDataStore.get(player)
+	if not (def and data) then return nil end
+
+	local q = store(data)
+	local state = questState(data, questId)
+
+	if action == "turnin" then
+		if state ~= "ready" then return nil end
+		if turnInMode(questId, def) ~= "menu" then
+			return "Turn this quest in with " .. (giverTitle(questId) or "its NPC") .. "."
+		end
+		completeQuest(player, data, questId, def)
+	elseif action == "abandon" then
+		if state ~= "active" and state ~= "ready" then return nil end
+		if not canAbandon(def) then return "This quest can't be abandoned." end
+		q.Active[questId] = nil
+		PlayerDataStore.markDirty(player)
+		QuestService.refresh(player, "Quest abandoned: " .. (def.Name or questId))
+	end
+	return nil
+end
+
 -- action: "accept" | "turnin" | "abandon". Returns a short message for the client (or nil).
 function QuestService.handleAction(player, npcId, questId, action)
 	local npc = Config.NPCs[npcId]
@@ -364,15 +445,12 @@ function QuestService.handleAction(player, npcId, questId, action)
 
 	elseif action == "turnin" then
 		if state ~= "ready" then return nil end
-		q.Active[questId] = nil
-		q.Done[questId] = os.time()
-		grantRewards(player, data, def.Rewards)
-		PlayerDataStore.markDirty(player)
-		QuestService.refresh(player, "Quest complete: " .. (def.Name or questId) .. "!")
+		completeQuest(player, data, questId, def)
 		return nil
 
 	elseif action == "abandon" then
 		if state ~= "active" and state ~= "ready" then return nil end
+		if not canAbandon(def) then return "This quest can't be abandoned." end
 		q.Active[questId] = nil
 		PlayerDataStore.markDirty(player)
 		QuestService.refresh(player, "Quest abandoned: " .. (def.Name or questId))
