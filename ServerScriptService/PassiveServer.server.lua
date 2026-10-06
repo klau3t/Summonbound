@@ -19,7 +19,7 @@
 	convenience only. The server just does what a valid request asks.
 
 	Failure reasons: cooldown, not_found, too_far, no_slots, all_locked,
-	gems (detail = cost). Success: reason "ok", detail = list of
+	gems (detail = cost), lock_coins (detail = coin cost of keeping the locked traits). Success: reason "ok", detail = list of
 	{ Slot = n, Id = "...", Grade = "S" } for every slot that was rolled.
 ]]
 
@@ -165,14 +165,25 @@ rollRemote.OnServerEvent:Connect(function(player, unitId, lockedList)
 		return fail("all_locked")
 	end
 
-	-- Pay
+	-- Pay: gems for every slot rolled, plus coins for every trait kept (scales with locks)
 	local cost = PassiveConfig.getRollCost(#toRoll)
+	local lockedCount = 0
+	for _ in pairs(locked) do lockedCount += 1 end
+	local lockCost = PassiveConfig.getLockCost(lockedCount)
+
 	local currencies = data.Currencies or {}
 	local currency = PassiveConfig.Currency
+	local lockCurrency = PassiveConfig.LockCurrency
 	if (currencies[currency] or 0) < cost then
 		return fail("gems", cost)
 	end
+	if lockCost > 0 and (currencies[lockCurrency] or 0) < lockCost then
+		return fail("lock_coins", lockCost)
+	end
 	currencies[currency] = (currencies[currency] or 0) - cost
+	if lockCost > 0 then
+		currencies[lockCurrency] = (currencies[lockCurrency] or 0) - lockCost
+	end
 	data.Currencies = currencies
 
 	-- Roll. Every unlocked slot gets filled, so the array stays dense.

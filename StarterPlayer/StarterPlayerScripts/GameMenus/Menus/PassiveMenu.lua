@@ -71,6 +71,12 @@ function PassiveMenu.build(ctx)
 		return nil
 	end
 
+	local function lockCoins()
+		local v = player:GetAttribute(PassiveConfig.LockCurrency)
+		if type(v) ~= "number" then v = 0 end
+		return v
+	end
+
 	local function gems()
 		local v = player:GetAttribute(PassiveConfig.Currency)
 		if type(v) ~= "number" then v = 0 end
@@ -357,16 +363,24 @@ function PassiveMenu.build(ctx)
 		local slotCount = PassiveStats.getSlotCount(unit)
 		local n = unlockedCount(slotCount)
 		local cost = PassiveConfig.getRollCost(n)
+		local lockedN = slotCount - n
+		local lockCost = PassiveConfig.getLockCost(lockedN)
 
 		if animating then
 			rollBtn.Text = "ROLLING..."
 			theme.setBase(rollBtn, C.Panel2)
 		else
-			rollBtn.Text = string.format("ROLL %d SLOT%s  -  %s %s",
+			local text = string.format("ROLL %d SLOT%s  -  %s %s",
 				n, n == 1 and "" or "S", ctx.commas(cost), string.upper(PassiveConfig.Currency))
-			theme.setBase(rollBtn, gems() >= cost and C.Accent2 or C.Panel2)
+			if lockCost > 0 then
+				text ..= string.format("  +  %s %s", ctx.commas(lockCost), string.upper(PassiveConfig.LockCurrency))
+			end
+			rollBtn.Text = text
+			local affordable = gems() >= cost and (lockCost == 0 or lockCoins() >= lockCost)
+			theme.setBase(rollBtn, affordable and C.Accent2 or C.Panel2)
 		end
 		gemsLabel.Text = string.upper(PassiveConfig.Currency) .. ":  " .. ctx.commas(gems())
+			.. "    " .. string.upper(PassiveConfig.LockCurrency) .. ":  " .. ctx.commas(lockCoins())
 	end
 
 	local function totalsText(unit)
@@ -1004,6 +1018,12 @@ function PassiveMenu.build(ctx)
 			ctx.notify("Not enough " .. PassiveConfig.Currency .. " (need " .. ctx.commas(cost) .. ")")
 			return
 		end
+		local lockCost = PassiveConfig.getLockCost(#lockedList)
+		if lockCost > 0 and lockCoins() < lockCost then
+			ctx.notify("Keeping " .. #lockedList .. " trait" .. (#lockedList == 1 and "" or "s")
+				.. " costs " .. ctx.commas(lockCost) .. " " .. PassiveConfig.LockCurrency)
+			return
+		end
 
 		-- Would this roll replace a passive of a safeguarded rarity?
 		local passives = PassiveStats.getPassives(unit)
@@ -1043,7 +1063,9 @@ function PassiveMenu.build(ctx)
 			return
 		end
 
-		if reason == "gems" then
+		if reason == "lock_coins" then
+			ctx.notify("Keeping locked traits costs " .. ctx.commas(tonumber(detail) or 0) .. " " .. PassiveConfig.LockCurrency)
+		elseif reason == "gems" then
 			ctx.notify("Not enough " .. PassiveConfig.Currency .. " (need " .. ctx.commas(tonumber(detail) or 0) .. ")")
 		else
 			ctx.notify(FAIL_MESSAGES[reason] or "Roll failed.")
@@ -1051,6 +1073,9 @@ function PassiveMenu.build(ctx)
 	end)
 
 	player:GetAttributeChangedSignal(PassiveConfig.Currency):Connect(function()
+		if getSelected() then updateRollButton() end
+	end)
+	player:GetAttributeChangedSignal(PassiveConfig.LockCurrency):Connect(function()
 		if getSelected() then updateRollButton() end
 	end)
 

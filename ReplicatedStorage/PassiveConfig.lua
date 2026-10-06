@@ -34,6 +34,13 @@ PassiveConfig.MaxPadDistance = 45            -- studs; server rejects rolls from
 PassiveConfig.Currency        = "Gems"
 PassiveConfig.RollCostPerSlot = 75           -- gems per slot rolled
 
+-- Keeping (locking) traits also costs COINS, and every extra lock costs more:
+-- the Nth locked trait costs LockCoinBase * LockCoinGrowth^(N-1).
+-- With 500 and 2: 1 lock = 500, 2 locks = 1,500 total, 3 locks = 3,500, 4 locks = 7,500.
+PassiveConfig.LockCurrency   = "Coins"
+PassiveConfig.LockCoinBase   = 500
+PassiveConfig.LockCoinGrowth = 2
+
 ------------------------------------------------------------------
 -- SLOTS PER UNIT RARITY  (anything not listed has 0 slots)
 ------------------------------------------------------------------
@@ -124,6 +131,15 @@ end
 
 function PassiveConfig.getRollCost(slotsRolled)
 	return PassiveConfig.RollCostPerSlot * math.max(0, slotsRolled or 0)
+end
+
+-- Total coins to roll while keeping `lockedCount` traits locked.
+function PassiveConfig.getLockCost(lockedCount)
+	local total = 0
+	for n = 1, math.max(0, lockedCount or 0) do
+		total += PassiveConfig.LockCoinBase * (PassiveConfig.LockCoinGrowth ^ (n - 1))
+	end
+	return math.floor(total + 0.5)
 end
 
 -- Stat bonus for a passive at a letter grade, or nil if either is unknown.
