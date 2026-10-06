@@ -12,6 +12,8 @@
 	    IdleLine         shown when the NPC has nothing available (optional)
 	    Quests           array of quest ids this NPC gives (order = list order)
 	    PromptDistance   how close the player must be to see the prompt (default 10)
+	    PortraitYaw      optional, degrees. Turns the NPC in the dialogue box picture:
+	                     180 = turn around, 90 or -90 = show a side. Default 0 (the NPC's front)
 	    Portrait         optional image id ("rbxassetid://...") for the dialogue box;
 	                     without it the box shows a live picture of the NPC's model
 

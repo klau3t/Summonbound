@@ -276,6 +276,12 @@ function NpcQuestMenu.build(ctx)
 		local cf, size = clone:GetBoundingBox()
 		local hrp = clone:FindFirstChild("HumanoidRootPart")
 		local front = (hrp and hrp.CFrame or cf).LookVector
+		-- PortraitYaw (degrees, in NPCQuestConfig) turns the view around the NPC:
+		-- 180 = look at their back, 90 / -90 = from the side.
+		local yaw = (cfg and tonumber(cfg.PortraitYaw)) or 0
+		if yaw ~= 0 then
+			front = CFrame.Angles(0, math.rad(yaw), 0):VectorToWorldSpace(front)
+		end
 		local topY = cf.Position.Y + size.Y / 2
 		local focus = Vector3.new(cf.Position.X, topY - size.Y * 0.2, cf.Position.Z)
 		local halfView = size.Y * 0.3
