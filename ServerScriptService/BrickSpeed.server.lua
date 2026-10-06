@@ -1,9 +1,12 @@
 --[[
 	BrickSpeed  -  Script  (ServerScriptService)
 
-	Players walk faster while standing on brick (Brick terrain or any part whose
-	Material is Brick). Uses Humanoid.FloorMaterial, so it only counts when you are
-	actually on the ground.
+	Players walk faster while standing on brick (Brick terrain, or any part whose
+	Material is Brick). Everything else (grass, mud, concrete, ...) is normal speed.
+
+	The ground is found by raycasting straight down from the character 10 times a
+	second and reading the material that ray hits. That is exact for terrain voxels
+	and parts alike, and does not depend on Humanoid.FloorMaterial replicating.
 
 	It works with the rest of the game: if another script changes WalkSpeed (morphing
 	into a unit, trait speed bonuses, ...), that new value becomes the base speed and the
@@ -16,12 +19,28 @@ local Players = game:GetService("Players")
 
 local MULTIPLIER  = 1.4                  -- 1.4 = 40% faster on brick
 local MATERIALS   = { [Enum.Material.Brick] = true }  -- add more (e.g. Cobblestone) if you like
-local KEEP_IN_AIR = true                 -- true: keep the boost while jumping / falling off brick,
-                                         -- and drop it once you land on something else
+local KEEP_IN_AIR = true                 -- true: keep the current speed while jumping / falling,
+                                         -- and change it once you land
+local CHECK_EVERY = 0.1                  -- seconds between ground checks
 
 local hooked = setmetatable({}, { __mode = "k" })
 
-local function track(humanoid)
+-- Material under the character, or nil when nothing is just below (in the air).
+local function groundMaterial(character, humanoid)
+	local root = humanoid.RootPart or character:FindFirstChild("HumanoidRootPart")
+	if not root then return nil end
+
+	local params = RaycastParams.new()
+	params.FilterType = Enum.RaycastFilterType.Exclude
+	params.FilterDescendantsInstances = { character }
+
+	-- from the root down to just under the feet
+	local reach = humanoid.HipHeight + root.Size.Y / 2 + 1.5
+	local result = workspace:Raycast(root.Position, Vector3.new(0, -reach, 0), params)
+	return result and result.Material or nil
+end
+
+local function track(character, humanoid)
 	if hooked[humanoid] then return end
 	hooked[humanoid] = true
 
@@ -32,23 +51,6 @@ local function track(humanoid)
 	local function setSpeed(value)
 		expected = value
 		humanoid.WalkSpeed = value
-	end
-
-	local function update()
-		if humanoid.Health <= 0 then return end
-
-		local floor = humanoid.FloorMaterial
-		local shouldBoost
-		if floor == Enum.Material.Air then
-			if KEEP_IN_AIR then return end
-			shouldBoost = false
-		else
-			shouldBoost = MATERIALS[floor] == true
-		end
-
-		if shouldBoost == boosted then return end
-		boosted = shouldBoost
-		setSpeed(boosted and base * MULTIPLIER or base)
 	end
 
 	-- Anything else changing WalkSpeed redefines the base speed.
@@ -62,13 +64,30 @@ local function track(humanoid)
 		end
 	end)
 
-	humanoid:GetPropertyChangedSignal("FloorMaterial"):Connect(update)
-	update()
+	task.spawn(function()
+		while humanoid.Parent and humanoid.Health > 0 do
+			local material = groundMaterial(character, humanoid)
+
+			local shouldBoost
+			if material == nil then
+				shouldBoost = KEEP_IN_AIR and boosted or false
+			else
+				shouldBoost = MATERIALS[material] == true
+			end
+
+			if shouldBoost ~= boosted then
+				boosted = shouldBoost
+				setSpeed(boosted and base * MULTIPLIER or base)
+			end
+
+			task.wait(CHECK_EVERY)
+		end
+	end)
 end
 
 local function onCharacter(character)
 	local humanoid = character:FindFirstChildOfClass("Humanoid") or character:WaitForChild("Humanoid", 10)
-	if humanoid then track(humanoid) end
+	if humanoid then track(character, humanoid) end
 end
 
 local function onPlayer(player)
