@@ -19,8 +19,11 @@ local Players = game:GetService("Players")
 
 local MULTIPLIER  = 1.4                  -- 1.4 = 40% faster on brick
 local MATERIALS   = { [Enum.Material.Brick] = true }  -- add more (e.g. Cobblestone) if you like
-local KEEP_IN_AIR = true                 -- true: keep the current speed while jumping / falling,
-                                         -- and change it once you land
+local KEEP_IN_AIR = false                -- false: the boost stops as soon as you are off the brick,
+                                         -- even in the air. true: keep it through jumps until you
+                                         -- land on something that isn't brick
+local AIR_GRACE   = 0.25                 -- seconds of "no ground" tolerated before the boost stops
+                                         -- (so bumps on uneven brick don't flicker it)
 local CHECK_EVERY = 0.1                  -- seconds between ground checks
 
 local hooked = setmetatable({}, { __mode = "k" })
@@ -65,13 +68,16 @@ local function track(character, humanoid)
 	end)
 
 	task.spawn(function()
+		local airTime = 0
 		while humanoid.Parent and humanoid.Health > 0 do
 			local material = groundMaterial(character, humanoid)
 
 			local shouldBoost
 			if material == nil then
-				shouldBoost = KEEP_IN_AIR and boosted or false
+				airTime += CHECK_EVERY
+				shouldBoost = boosted and (KEEP_IN_AIR or airTime < AIR_GRACE)
 			else
+				airTime = 0
 				shouldBoost = MATERIALS[material] == true
 			end
 
