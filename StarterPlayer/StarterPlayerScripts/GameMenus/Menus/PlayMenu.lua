@@ -91,9 +91,24 @@ function PlayMenu.build(ctx)
 			ctx.notify("Select a stage first!")
 			return
 		end
+		-- Party rules (the server enforces them too): only the leader starts,
+		-- and everyone else must be ready.
+		local ps = ctx.partyState
+		if ps then
+			if ps.leader ~= ctx.player.UserId then
+				ctx.notify("Only the party leader can start a level")
+				return
+			end
+			for _, m in ipairs(ps.members) do
+				if not m.leader and not m.ready then
+					ctx.notify("Party members not readied")
+					return
+				end
+			end
+		end
+
 		local tab = tabsCfg[activeIndex]
-		ctx.fireRemote("PlayLevel", tab and tab.Name or "", selectedLevel.Name)
-		ctx.notify("Entering  " .. tostring(selectedLevel.Name or "stage") .. " ...")
+		ctx.fireRemote("PlayLevel", tab and tab.Name or "", tostring(selectedLevel.Name or ""))
 		ctx.manager.close()
 	end)
 

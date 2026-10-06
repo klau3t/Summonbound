@@ -38,7 +38,9 @@
         "ClaimDaily":          { "$className": "RemoteEvent" },
         "QuestTalk":           { "$className": "RemoteEvent" },
         "QuestAction":         { "$className": "RemoteEvent" },
-        "QuestUpdate":         { "$className": "RemoteEvent" }
+        "QuestUpdate":         { "$className": "RemoteEvent" },
+        "PartyUpdate":         { "$className": "RemoteEvent" },
+        "PartyRespond":        { "$className": "RemoteEvent" }
       }
     },
 
