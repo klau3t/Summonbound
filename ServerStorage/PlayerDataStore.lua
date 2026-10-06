@@ -36,6 +36,7 @@
 ]]
 
 local DataStoreService = game:GetService("DataStoreService")
+local HttpService      = game:GetService("HttpService")
 local Players          = game:GetService("Players")
 local RunService       = game:GetService("RunService")
 local ServerStorage    = game:GetService("ServerStorage")
@@ -43,7 +44,7 @@ local ServerStorage    = game:GetService("ServerStorage")
 local ItemSchemas = require(ServerStorage:WaitForChild("ItemSchemas"))
 
 local SCHEMA_VERSION = 5
-local AUTOSAVE_INTERVAL = 90
+local AUTOSAVE_INTERVAL = 30   -- changed data is written at least this often
 local SESSION_LOCK_FORMAT = "session_%d"
 local DATA_KEY_FORMAT = "player_%d"
 
@@ -125,6 +126,44 @@ local function deepCopy(t)
 	return out
 end
 
+-- Makes any value safe for DataStores: drops functions/Instances/etc, fixes
+-- NaN/inf, and turns sparse or mixed tables into string-keyed ones (DataStores
+-- reject those and the WHOLE save would silently fail).
+local function sanitize(v)
+	local t = type(v)
+	if t == "number" then
+		if v ~= v or v == math.huge or v == -math.huge then return 0 end
+		return v
+	elseif t == "string" or t == "boolean" then
+		return v
+	elseif t == "table" then
+		local count, maxIndex, allInts = 0, 0, true
+		for k in pairs(v) do
+			count += 1
+			if type(k) == "number" and k >= 1 and k % 1 == 0 then
+				if k > maxIndex then maxIndex = k end
+			else
+				allInts = false
+			end
+		end
+		local out = {}
+		if allInts and maxIndex == count then
+			for i = 1, count do
+				local c = sanitize(v[i])
+				if c == nil then c = false end
+				out[i] = c
+			end
+		else
+			for k, val in pairs(v) do
+				local c = sanitize(val)
+				if c ~= nil then out[tostring(k)] = c end
+			end
+		end
+		return out
+	end
+	return nil
+end
+
 -- DataStores can't save sparse arrays, and EquippedSlots is often sparse
 -- ({[2]=id}). Save it with string keys instead.
 local function buildSaveCopy(data)
@@ -137,7 +176,7 @@ local function buildSaveCopy(data)
 		end
 	end
 	copy.EquippedSlots = slots
-	return copy
+	return sanitize(copy)
 end
 
 -- Accepts either format (old numeric keys or new string keys).
@@ -223,6 +262,12 @@ local function saveToStore(userId, data)
 	data.Meta.LastSave = os.time()
 
 	local payload = buildSaveCopy(data)
+	local encOk, encErr = pcall(function() return HttpService:JSONEncode(payload) end)
+	if not encOk then
+		lastFailureReason = "data could not be encoded: " .. tostring(encErr)
+		warn("[PlayerDataStore] Save for " .. tostring(userId) .. " is not serializable: " .. tostring(encErr))
+		return false
+	end
 	local ok, err = attempt(function()
 		mainStore:SetAsync(key, payload)
 	end)
@@ -429,7 +474,22 @@ end
 function PlayerDataStore.markDirty(player)
 	if locked[player] then
 		dirty[player] = true
+		PlayerDataStore.saveSoon(player, 5)
 	end
+end
+
+-- Save soon (a few seconds) instead of waiting for the next autosave. Use
+-- after big changes (summons, rolls) so a Studio Stop right after still keeps them.
+local savePending = {}
+function PlayerDataStore.saveSoon(player, delaySeconds)
+	if not locked[player] or savePending[player] then return end
+	savePending[player] = true
+	task.delay(delaySeconds or 3, function()
+		savePending[player] = nil
+		if player.Parent and locked[player] then
+			PlayerDataStore.save(player)
+		end
+	end)
 end
 
 function PlayerDataStore.save(player)
