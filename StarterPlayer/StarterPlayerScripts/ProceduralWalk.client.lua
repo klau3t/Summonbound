@@ -5,10 +5,11 @@
 	No animation upload needed: it drives the Motor6D joints directly, every
 	frame, right after Roblox's animations run, and blends in with speed.
 
-	Works on R15 avatars, R6 avatars and unit morph models: joints are found
-	by the name of the part they move (R15 or R6 names), and each rotation is
-	turned into that joint's own axes, so rigs built differently still bend
-	the right way.
+	Works on R15 and R6 avatars (Motor6D or the newer AnimationConstraint
+	joints) and on unit morph models, including skinned meshes with Bones.
+	Joints are matched by name (Roblox, Mixamo and Blender-style names), and
+	each rotation is turned into that joint's own axes, so rigs built
+	differently still bend the right way.
 
 	Runs on every player's character on this client, so everyone sees
 	everyone walking with it. Turn it off with AnimationConfig.UseProceduralWalk = false
@@ -42,19 +43,42 @@ end
 local MIN_SPEED  = 0.5   -- below this the character counts as standing still
 local BLEND_RATE = 8     -- how fast the walk fades in/out (per second)
 
--- Which walk-pose entry drives a joint, by the name of the part it moves.
-local ROLE_BY_PART = {
-	-- R15
-	LowerTorso = "LowerTorso", UpperTorso = "UpperTorso", Head = "Head",
-	LeftUpperLeg = "LeftUpperLeg", LeftLowerLeg = "LeftLowerLeg", LeftFoot = "LeftFoot",
-	RightUpperLeg = "RightUpperLeg", RightLowerLeg = "RightLowerLeg", RightFoot = "RightFoot",
-	LeftUpperArm = "LeftUpperArm", LeftLowerArm = "LeftLowerArm",
-	RightUpperArm = "RightUpperArm", RightLowerArm = "RightLowerArm",
-	-- R6
-	Torso = "LowerTorso",
-	["Left Leg"] = "LeftUpperLeg", ["Right Leg"] = "RightUpperLeg",
-	["Left Arm"] = "LeftUpperArm", ["Right Arm"] = "RightUpperArm",
+-- Which walk-pose entry ("role") a joint drives, from the name of what it
+-- moves. Names are compared lowercased with everything but letters removed,
+-- and "mixamorig" stripped, so "LeftUpperLeg", "Left Leg", "mixamorig:LeftUpLeg",
+-- "Thigh_L" and "thigh.L" all work. Earlier names win.
+local ROLE_NAMES = {
+	LowerTorso    = { "lowertorso", "hips", "pelvis", "torso", "root" },
+	UpperTorso    = { "uppertorso", "chest", "spine2", "spine1", "spine", "upperchest" },
+	Head          = { "head" },
+	LeftUpperLeg  = { "leftupperleg", "leftupleg", "leftthigh", "thighl", "lthigh", "upperlegl", "legupperl", "lefthip" },
+	LeftLowerLeg  = { "leftlowerleg", "leftknee", "leftcalf", "leftshin", "calfl", "shinl", "lowerlegl", "leglowerl", "lcalf" },
+	LeftFoot      = { "leftfoot", "footl", "lfoot", "leftankle" },
+	RightUpperLeg = { "rightupperleg", "rightupleg", "rightthigh", "thighr", "rthigh", "upperlegr", "legupperr", "righthip" },
+	RightLowerLeg = { "rightlowerleg", "rightknee", "rightcalf", "rightshin", "calfr", "shinr", "lowerlegr", "leglowerr", "rcalf" },
+	RightFoot     = { "rightfoot", "footr", "rfoot", "rightankle" },
+	LeftUpperArm  = { "leftupperarm", "leftarm", "upperarml", "armupperl", "lupperarm" },
+	LeftLowerArm  = { "leftlowerarm", "leftforearm", "forearml", "lowerarml", "armlowerl", "lforearm", "leftelbow" },
+	RightUpperArm = { "rightupperarm", "rightarm", "upperarmr", "armupperr", "rupperarm" },
+	RightLowerArm = { "rightlowerarm", "rightforearm", "forearmr", "lowerarmr", "armlowerr", "rforearm", "rightelbow" },
 }
+-- Part-based rigs (Motor6D / AnimationConstraint): R6 "Left Leg" is the whole
+-- leg, moved at the hip. For bones (Mixamo) "LeftLeg" is the shin instead.
+local PART_EXTRA = { leftleg = "LeftUpperLeg", rightleg = "RightUpperLeg" }
+local BONE_EXTRA = { leftleg = "LeftLowerLeg", rightleg = "RightLowerLeg" }
+
+local PRIORITY = {} -- [normalized name] = { role, rank }
+for role, names in pairs(ROLE_NAMES) do
+	for rank, n in ipairs(names) do
+		PRIORITY[n] = { role, rank }
+	end
+end
+
+local function normalize(name)
+	local n = name:lower():gsub("mixamorig", ""):gsub("[^%a%d]", "")
+	-- "Thigh.L" / "thigh_l" -> "thighl" already; also accept trailing "left"/"right"
+	return n
+end
 
 local AIR_STATES = {
 	[Enum.HumanoidStateType.Freefall] = true,
@@ -92,21 +116,53 @@ local function buildRig(character)
 		return nil, "no root part yet"
 	end
 
-	local joints, count = {}, 0
+	-- Collect every joint the Animator could move, with its rest frame.
+	--   Motor6D:             frame = Part0.CFrame * C0,  moves Part1
+	--   AnimationConstraint: frame = Attachment0.WorldCFrame, moves Attachment1's part
+	--   Bone:                frame = Bone.WorldCFrame, moves the bone itself
+	local found, seenNames, kinds = {}, {}, { Motor6D = 0, AnimationConstraint = 0, Bone = 0 }
 	for _, d in ipairs(character:GetDescendants()) do
+		local name, frame, isBone
 		if d:IsA("Motor6D") and d.Part0 and d.Part1 then
-			local role = ROLE_BY_PART[d.Part1.Name]
-			if role and not joints[role] then
-				-- Walk poses are written in character axes (X sideways, Y up,
-				-- -Z forward). Convert them into this joint's C0 axes.
-				local c0 = rotOnly(d.C0)
-				joints[role] = { motor = d, c0 = c0, c0Inv = c0:Inverse() }
-				count += 1
+			name, frame = d.Part1.Name, d.Part0.CFrame * d.C0
+		elseif d:IsA("AnimationConstraint") and d.Attachment0 and d.Attachment1 and d.Attachment1.Parent then
+			name, frame = d.Attachment1.Parent.Name, d.Attachment0.WorldCFrame
+		elseif d:IsA("Bone") then
+			name, frame, isBone = d.Name, d.WorldCFrame, true
+		end
+		if name then
+			kinds[d.ClassName] += 1
+			table.insert(seenNames, name)
+			local n = normalize(name)
+			local role, rank
+			local extra = (isBone and BONE_EXTRA or PART_EXTRA)[n]
+			if extra then
+				role, rank = extra, 0
+			elseif PRIORITY[n] then
+				role, rank = PRIORITY[n][1], PRIORITY[n][2]
+			end
+			if role and (not found[role] or rank < found[role].rank) then
+				found[role] = { joint = d, frame = frame, rank = rank }
 			end
 		end
 	end
+
+	-- Walk poses are written in character axes (X sideways, Y up, -Z forward).
+	-- A = this joint's rest frame seen from the character root; a pose R
+	-- becomes A^-1 * R * A in the joint's own axes.
+	local rootRot = rotOnly(root.CFrame)
+	local joints, count = {}, 0
+	for role, f in pairs(found) do
+		local a = rootRot:Inverse() * rotOnly(f.frame)
+		joints[role] = { motor = f.joint, c0 = a, c0Inv = a:Inverse() }
+		count += 1
+	end
+
 	if not (joints.LeftUpperLeg or joints.RightUpperLeg) then
-		return nil, "no leg joints found (needs Motor6Ds to parts named LeftUpperLeg/RightUpperLeg or Left Leg/Right Leg)"
+		local list = #seenNames > 0 and table.concat(seenNames, ", ") or "(none)"
+		return nil, string.format(
+			"no leg joints recognised. Found %d Motor6D, %d AnimationConstraint, %d Bone. Joint names: %s",
+			kinds.Motor6D, kinds.AnimationConstraint, kinds.Bone, list)
 	end
 	return {
 		humanoid = humanoid, root = root, joints = joints,
