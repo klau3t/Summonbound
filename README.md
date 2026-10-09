@@ -1,4 +1,4 @@
-# Cyber Heaven
+# THE GAME
 
 Roblox anime collection / fighting game (Luau). The folder layout mirrors the
 Explorer in Roblox Studio and uses [Rojo](https://rojo.space) naming:
