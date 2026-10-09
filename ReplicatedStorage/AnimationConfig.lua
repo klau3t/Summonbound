@@ -10,6 +10,10 @@
 ]]
 
 return {
+	-- true = use the built-in custom walk on every R15 player (no upload needed).
+	-- It turns itself off when WalkAnimationId below is set.
+	UseProceduralWalk = true,
+
 	WalkAnimationId = "",   -- e.g. "rbxassetid://1234567890"
 	RunAnimationId  = "",   -- "" = use the walk animation for running too
 }
