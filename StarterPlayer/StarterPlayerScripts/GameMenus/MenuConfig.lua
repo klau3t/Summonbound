@@ -20,6 +20,10 @@
 	Difficulty is free text (Easy, Hard, ...). Add colors for your own words in DifficultyColors.
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local AssetIds = require(ReplicatedStorage:WaitForChild("AssetIds", 10)
+	or error("Missing ReplicatedStorage > AssetIds (ModuleScript). Copy ReplicatedStorage/AssetIds.lua from the repo."))
+
 local Config = {}
 
 ------------------------------------------------------------------
@@ -32,12 +36,14 @@ Config.TeleportFolder = "TeleportPoints"   -- Folder in Workspace holding your t
 -- CURRENCIES  (HUD, bottom-left)
 -- The number shown is read from a Player Attribute with the same Name.
 -- The server (PlayerDataStore) writes these attributes. This table only
--- defines the label + color the HUD displays.
+-- defines the label + color the HUD displays. The Icon comes from
+-- ReplicatedStorage/AssetIds (Currencies); the HUD, quest rewards and daily
+-- rewards all use it.
 ------------------------------------------------------------------
 Config.Currencies = {
-	{ Name = "Tickets", Color = Color3.fromRGB(255, 150, 70) },
-	{ Name = "Coins",   Color = Color3.fromRGB(255, 210, 70) },
-	{ Name = "Gems",    Color = Color3.fromRGB(90, 220, 255) },
+	{ Name = "Tickets", Color = Color3.fromRGB(255, 150, 70), Icon = AssetIds.Currencies.Tickets },
+	{ Name = "Coins",   Color = Color3.fromRGB(255, 210, 70), Icon = AssetIds.Currencies.Coins },
+	{ Name = "Gems",    Color = Color3.fromRGB(90, 220, 255), Icon = AssetIds.Currencies.Gems },
 }
 
 ------------------------------------------------------------------
@@ -95,7 +101,7 @@ Config.Quests = {
 -- Edit the rewards in ReplicatedStorage/DailyConfig: the server reads the same
 -- list, so a card always gives what it says.
 do
-	local module = game:GetService("ReplicatedStorage"):WaitForChild("DailyConfig", 10)
+	local module = ReplicatedStorage:WaitForChild("DailyConfig", 10)
 	Config.Daily = module and require(module) or { Cooldown = 24 * 60 * 60, Rewards = {} }
 end
 
@@ -153,22 +159,12 @@ Config.RarityOutline = {
 
 ------------------------------------------------------------------
 -- RARITY FRAME IMAGES  (HUD unit slots)
--- Paste your asset ids here. Until a rarity has a real id, its slot
--- uses the gradient outline above as a stand-in.
+-- The ids live in ReplicatedStorage/AssetIds (RarityFrames). Until a rarity has a
+-- real id, its slot uses the gradient outline above as a stand-in.
 -- Tip: use a frame image with a transparent middle so the unit name
 -- stays readable.
 ------------------------------------------------------------------
-Config.RarityFrames = {
-	Common    = "rbxassetid://0",
-	Uncommon  = "rbxassetid://0",
-	Rare      = "rbxassetid://0",
-	Epic      = "rbxassetid://0",
-	Legendary = "rbxassetid://0",
-	Mythical  = "rbxassetid://0",
-	Mythic    = "rbxassetid://0",
-	Uber      = "rbxassetid://0",
-	Unknown   = "rbxassetid://0",
-}
+Config.RarityFrames = AssetIds.RarityFrames
 
 ------------------------------------------------------------------
 -- OPTIONAL STYLE OVERRIDES

@@ -6,7 +6,7 @@
 	   It does NOT blur or dim the world and you can keep moving.
 	     * name tag with the NPC's title above the box
 	     * the NPC's picture on the right (a live ViewportFrame of the NPC's model,
-	       or an image if the NPC has Portrait = "rbxassetid://..." in NPCQuestConfig)
+	       or an image if AssetIds.NPCPortraits has one for the NPC)
 	     * the dialogue typed out letter by letter (click it to show it all)
 	     * choices along the bottom: the NPC's quests, then ACCEPT / TURN IN /
 	       ABANDON / BACK / GOODBYE

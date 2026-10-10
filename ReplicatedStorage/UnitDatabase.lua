@@ -5,6 +5,10 @@
 	self-contained: abilities, passives, cosmetic slots, and (optionally)
 	an Evolution table.
 
+	ICONS: not written here. Each unit's Icon is filled in below from
+	ReplicatedStorage/AssetIds (Units["<exact Name>"]). To give a unit a picture,
+	paste its image id next to its name in AssetIds.
+
 	EVOLUTION SHAPE:
 		Evolution = {
 			ToTemplate = "Name of the target unit in this file",
@@ -20,6 +24,10 @@
 		}
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local AssetIds = require(ReplicatedStorage:WaitForChild("AssetIds", 10)
+	or error("Missing ReplicatedStorage > AssetIds (ModuleScript). Copy ReplicatedStorage/AssetIds.lua from the repo."))
+
 local UnitDatabase = {}
 
 UnitDatabase.GemPool = {
@@ -27,7 +35,6 @@ UnitDatabase.GemPool = {
 		Name = "Flame Ronin",
 		Rarity = "Legendary",
 		Description = "A wandering swordsman wreathed in ember.",
-		Icon = "rbxassetid://0",
 		Element = "Fire",
 		BasePower = 620,
 		PowerPerLevel = 70,
@@ -87,7 +94,6 @@ UnitDatabase.GemPool = {
 		Name = "Flame Ninja",
 		Rarity = "Rare",
 		Description = "A proficient warrior with a keen eye for strategy.",
-		Icon = "rbxassestod://0",
 		Element = "Fire",
 		BasePower = 100,
 		PowerPerLevel = 10,
@@ -99,7 +105,6 @@ UnitDatabase.GemPool = {
 		Name = "noob",
 		Rarity = "Uncommon",
 		Description = "A proficient warrior with a keen eye for strategy.",
-		Icon = "rbxassestod://0",
 		Element = "Fire",
 		BasePower = 50,
 		PowerPerLevel = 5,
@@ -111,7 +116,6 @@ UnitDatabase.GemPool = {
 		Name = "epic dude",
 		Rarity = "Epic",
 		Description = "A proficient warrior with a keen eye for strategy.",
-		Icon = "rbxassestod://0",
 		Element = "Fire",
 		BasePower = 50,
 		PowerPerLevel = 5,
@@ -123,7 +127,6 @@ UnitDatabase.GemPool = {
 		Name = "Uber dude",
 		Rarity = "Uber",
 		Description = "A proficient warrior with a keen eye for strategy.",
-		Icon = "rbxassestod://0",
 		Element = "Fire",
 		BasePower = 50,
 		PowerPerLevel = 5,
@@ -135,7 +138,6 @@ UnitDatabase.GemPool = {
 		Name = "???",
 		Rarity = "Unknown",
 		Description = "A proficient warrior with a keen eye for strategy.",
-		Icon = "rbxassestod://0",
 		Element = "Fire",
 		BasePower = 50,
 		PowerPerLevel = 5,
@@ -147,7 +149,6 @@ UnitDatabase.GemPool = {
 		Name = "Flame Shogun",
 		Rarity = "Mythical",
 		Description = "A ronin ascended. Their blade cuts through flame itself.",
-		Icon = "rbxassetid://0",
 		Element = "Fire",
 		BasePower = 1100,
 		PowerPerLevel = 120,
@@ -216,7 +217,6 @@ UnitDatabase.GemPool = {
 		Name = "Ember Rookie",
 		Rarity = "Common",
 		Description = "A fresh swordsman with a spark of fire.",
-		Icon = "rbxassetid://0",
 		Element = "Fire",
 		BasePower = 55,
 		PowerPerLevel = 7,
@@ -243,7 +243,6 @@ UnitDatabase.CoinPool = {
 		Name = "Ember Rookie",
 		Rarity = "Common",
 		Description = "A fresh swordsman with a spark of fire.",
-		Icon = "rbxassetid://0",
 		Element = "Fire",
 		BasePower = 55,
 		PowerPerLevel = 7,
@@ -260,6 +259,19 @@ UnitDatabase.CoinPool = {
 		},
 	},
 }
+
+-- Fill in every template's Icon from AssetIds (by exact Name). AssetIds wins when it has an
+-- id; otherwise an Icon written on the entry itself is kept, else "".
+for _, pool in ipairs({ UnitDatabase.GemPool, UnitDatabase.CoinPool }) do
+	for _, template in ipairs(pool) do
+		local central = AssetIds.Units[template.Name]
+		if type(central) == "string" and central ~= "" then
+			template.Icon = central
+		else
+			template.Icon = template.Icon or ""
+		end
+	end
+end
 
 UnitDatabase.RarityWeights = {
 	Common    = 60,

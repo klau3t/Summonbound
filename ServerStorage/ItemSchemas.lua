@@ -18,9 +18,35 @@
 	It needs no schema bump: existing units are filled with {} on load.
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
 local ItemSchemas = {}
 
 local CURRENT_ITEM_SCHEMA = 5
+
+-- Icons / previews are never trusted from saved data: they follow
+-- ReplicatedStorage/AssetIds by Name, so changing an id there updates items players
+-- already own. This is wrapped so a missing or broken AssetIds can never take the
+-- save system down: items then just keep the Icon they already have.
+local okIds, AssetIds = pcall(function()
+	return require(ReplicatedStorage:WaitForChild("AssetIds", 5))
+end)
+if not okIds or type(AssetIds) ~= "table" then
+	warn("[ItemSchemas] ReplicatedStorage/AssetIds unavailable, item icons will not refresh: " .. tostring(AssetIds))
+	AssetIds = {}
+end
+
+local ICON_GROUP = { Unit = "Units", Item = "Items", Cosmetic = "Cosmetics" }
+
+-- A usable image id, or "" (drops stale text like "rbxassestod://0" or "rbxassetid://0").
+local function cleanImage(value)
+	if type(value) ~= "string" then return "" end
+	local digits = value:match("^rbxassetid://(%d+)$")
+	if digits and tonumber(digits) and tonumber(digits) > 0 then
+		return value
+	end
+	return ""
+end
 
 ------------------------------------------------------------------
 -- UTIL
@@ -151,6 +177,24 @@ function ItemSchemas.migrate(class, raw)
 
 	if out.Id == nil or out.Id == "" then
 		out.Id = uuid()
+	end
+
+	-- Icon (and a cosmetic's Preview) come from AssetIds when it has one for this Name.
+	local group = AssetIds[ICON_GROUP[class]]
+	local central = type(group) == "table" and group[out.Name] or nil
+	if type(central) == "string" and central ~= "" then
+		out.Icon = central
+	else
+		out.Icon = cleanImage(out.Icon)
+	end
+	if class == "Cosmetic" then
+		local previews = AssetIds.CosmeticPreviews
+		local preview = type(previews) == "table" and previews[out.Name] or nil
+		if type(preview) == "string" and preview ~= "" then
+			out.Preview = preview
+		elseif out.Preview ~= nil then
+			out.Preview = cleanImage(out.Preview)
+		end
 	end
 
 	out.Schema = CURRENT_ITEM_SCHEMA

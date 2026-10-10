@@ -10,12 +10,13 @@
 	  * "open" / "close" : a menu (or the inspect / summon-reveal overlay)
 	               appearing or disappearing.
 
-	Swap the sounds by changing the ids in SOUNDS below (rbxassetid://...).
-	The defaults are built-in Roblox client sounds so it works out of the box.
-	Set an id to "" to silence that sound.
+	The sound ids live in ReplicatedStorage/AssetIds (Sounds.UI). Change them there;
+	the defaults are built-in Roblox client sounds so it works out of the box.
+	Set an id to "" to silence that sound. Volume / pitch are set in SOUNDS below.
 ]]
 
 local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local SoundService = game:GetService("SoundService")
 local ContentProvider = game:GetService("ContentProvider")
 local Debris = game:GetService("Debris")
@@ -23,14 +24,18 @@ local Debris = game:GetService("Debris")
 local player = Players.LocalPlayer
 local playerGui = player:WaitForChild("PlayerGui")
 
+local AssetIds = require(ReplicatedStorage:WaitForChild("AssetIds", 10)
+	or error("Missing ReplicatedStorage > AssetIds (ModuleScript). Copy ReplicatedStorage/AssetIds.lua from the repo."))
+local UI = AssetIds.Sounds.UI
+
 ------------------------------------------------------------------
 -- CONFIG
 ------------------------------------------------------------------
 local SOUNDS = {
-	click  = { id = "rbxasset://sounds/button.wav", volume = 0.5, pitch = 1.0 },
-	select = { id = "rbxasset://sounds/switch.wav", volume = 0.6, pitch = 1.15 },
-	open   = { id = "rbxasset://sounds/switch.wav", volume = 0.5, pitch = 0.85 },
-	close  = { id = "rbxasset://sounds/switch.wav", volume = 0.45, pitch = 0.7 },
+	click  = { id = UI.Click,  volume = 0.5,  pitch = 1.0 },
+	select = { id = UI.Select, volume = 0.6,  pitch = 1.15 },
+	open   = { id = UI.Open,   volume = 0.5,  pitch = 0.85 },
+	close  = { id = UI.Close,  volume = 0.45, pitch = 0.7 },
 }
 
 -- Frames (direct children of the GameMenus ScreenGui) that count as menus.

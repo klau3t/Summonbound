@@ -127,7 +127,7 @@ function MainHUD.build(ctx)
 		}, 22)
 
 		-- Currency icon at the end of the row.
-		-- Uses c.Icon ("rbxassetid://...") from MenuConfig.Currencies if set,
+		-- Uses c.Icon from MenuConfig.Currencies (which reads AssetIds.Currencies) if set,
 		-- otherwise c.Emoji, otherwise a built-in emoji for known currencies.
 		local iconHolder = theme.new("Frame", {
 			Name = "CurrencyIcon",
