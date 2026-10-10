@@ -4,8 +4,8 @@ Ancient medieval gold coin  ->  transparent PNG
 Run with Blender's Python:   blender -b -P make_gold_coin.py -- out.png [size]
 or with the bpy module:      python make_gold_coin.py out.png [size]
 
-Hammered gold disc, raised rim, beaded border, and a royal crown with pearls
-and jewels in the centre. Edit the settings below to taste.
+Hammered gold disc, raised rim, beaded border, and a cute cartoon pig
+in the centre. Edit the settings below to taste.
 """
 import math, random, sys
 import bpy, bmesh
@@ -143,40 +143,69 @@ for i in range(BEADS):
     finish(b, bevel=0)
 torus("FieldRing", R * 0.735, 0.012, TOP - 0.004, squash=0.9)
 
+# cute cartoon pig (side view, facing left), built from puffy rounded forms
 _before = set(scene.objects)
-# royal crown: five points with pearl tips, a jeweled band and a pearl row below
-OY = -0.06    # moves the whole crown up/down in the field
-def pt(x, y): return (x, y + OY)
-crown = [pt(-0.45, -0.25), pt(0.45, -0.25), pt(0.45, 0.22), pt(0.3375, 0.0), pt(0.225, 0.30),
-         pt(0.1125, 0.0), pt(0.0, 0.40), pt(-0.1125, 0.0), pt(-0.225, 0.30),
-         pt(-0.3375, 0.0), pt(-0.45, 0.22)]
-from_poly("Crown", crown, 0.05, TOP - 0.005, bevel=0.009)
-# thicker band across the bottom
-band = [pt(-0.47, -0.27), pt(0.47, -0.27), pt(0.47, -0.05), pt(-0.47, -0.05)]
-from_poly("CrownBand", band, 0.035, TOP + 0.04, bevel=0.007)
-# engraved line along the band
-line = [pt(-0.40, -0.165), pt(0.40, -0.165), pt(0.40, -0.150), pt(-0.40, -0.150)]
-from_poly("BandLine", line, 0.012, TOP + 0.076, bevel=0.002)
-# pearls on the points, jewels on the band
-for (x, y) in ((-0.45, 0.22), (-0.225, 0.30), (0.0, 0.40), (0.225, 0.30), (0.45, 0.22)):
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=14, radius=0.058,
-                                         location=(x, y + OY + 0.045, TOP + 0.05))
-    q = bpy.context.active_object; q.scale.z = 0.8; finish(q, bevel=0)
-for x in (-0.30, -0.15, 0.0, 0.15, 0.30):
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, radius=0.04,
-                                         location=(x, -0.215 + OY + 0.03, TOP + 0.085))
-    j = bpy.context.active_object; j.scale.z = 0.7; finish(j, bevel=0)
-# pearl row under the crown
-for x in (-0.24, -0.12, 0.0, 0.12, 0.24):
-    bpy.ops.mesh.primitive_uv_sphere_add(segments=18, ring_count=10, radius=0.034,
-                                         location=(x, -0.43, TOP))
-    r_ = bpy.context.active_object; r_.scale.z = 0.7; finish(r_, bevel=0)
 
-# make the crown a bit bigger (sideways/up-down only, keep its relief height)
-CROWN_SCALE = 1.2
+def blob(name, loc, size, rot_z=0.0, mat=None):
+    """Smooth ellipsoid: size = (rx, ry, rz)."""
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=48, ring_count=24, radius=1.0,
+                                         location=(loc[0], loc[1], loc[2]))
+    o = bpy.context.active_object; o.name = name
+    o.scale = size
+    o.rotation_euler.z = math.radians(rot_z)
+    for pgn in o.data.polygons:
+        pgn.use_smooth = True
+    o.data.materials.append(mat or gold)
+    return o
+
+ink = bpy.data.materials.new("PigInk")          # glossy dark enamel for eyes + nostrils
+ink.use_nodes = True
+_b = ink.node_tree.nodes["Principled BSDF"]
+_b.inputs["Base Color"].default_value = (0.035, 0.02, 0.012, 1)
+_b.inputs["Metallic"].default_value = 0.2
+_b.inputs["Roughness"].default_value = 0.12
+
+Z0 = TOP - 0.01
+# legs first (they tuck under the body)
+for x in (-0.30, -0.16, 0.27, 0.41):
+    blob("Leg", (x, -0.31, Z0 - 0.005), (0.068, 0.13, 0.065))
+# body and head (head slightly higher so it reads as a separate round form)
+blob("Body", (0.02, 0.03, Z0), (0.52, 0.36, 0.10))
+blob("Head", (-0.38, -0.01, Z0), (0.21, 0.21, 0.115))
+# ears
+blob("Ear1", (-0.47, 0.19, Z0 + 0.05), (0.05, 0.095, 0.035), rot_z=40)
+blob("Ear2", (-0.24, 0.26, Z0 + 0.06), (0.065, 0.10, 0.04), rot_z=-30)
+# snout + nostrils
+blob("Snout", (-0.53, -0.07, Z0 + 0.05), (0.085, 0.075, 0.06))
+blob("NostrilL", (-0.555, -0.07, Z0 + 0.105), (0.016, 0.03, 0.015), mat=ink)
+blob("NostrilR", (-0.50, -0.07, Z0 + 0.105), (0.016, 0.03, 0.015), mat=ink)
+# eyes
+blob("EyeL", (-0.435, 0.08, Z0 + 0.11), (0.04, 0.045, 0.028), mat=ink)
+blob("EyeR", (-0.345, 0.08, Z0 + 0.12), (0.04, 0.045, 0.028), mat=ink)
+# curly tail: a little spiral
+cu = bpy.data.curves.new("Tail", "CURVE"); cu.dimensions = "3D"
+cu.bevel_depth = 0.018; cu.bevel_resolution = 6; cu.resolution_u = 24
+sp = cu.splines.new("POLY"); n = 40; sp.points.add(n - 1)
+for i in range(n):
+    t = i / (n - 1)
+    ang = math.pi * 0.2 + t * 2.3 * math.pi
+    rad = 0.10 * (1 - 0.75 * t)
+    sp.points[i].co = (0.56 + 0.04 * (1 - t) + rad * math.cos(ang) * 0.9, 0.12 + rad * math.sin(ang), Z0 + 0.075, 1)
+cu.materials.append(gold)
+tail = bpy.data.objects.new("Tail", cu); scene.collection.objects.link(tail)
+
+# three pearls above the pig
+for x in (-0.13, 0.0, 0.13):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=18, ring_count=10, radius=0.036,
+                                         location=(x, 0.56, TOP))
+    q = bpy.context.active_object; q.scale.z = 0.7; finish(q, bevel=0)
+
+# fit it in the field (sideways/up-down only, keep its relief height)
+PIG_SCALE = 1.02
 for o in set(scene.objects) - _before:
-    o.location.x *= CROWN_SCALE; o.location.y *= CROWN_SCALE
-    o.scale.x *= CROWN_SCALE; o.scale.y *= CROWN_SCALE
+    o.location.x *= PIG_SCALE; o.location.y *= PIG_SCALE
+    o.scale.x *= PIG_SCALE; o.scale.y *= PIG_SCALE
+    o.location.y -= 0.02
 
 # a rough pip ring mimicking worn inscription marks
 for i in range(48):
