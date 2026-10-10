@@ -417,7 +417,15 @@ function PlayerDataStore.load(player)
 
 	local userId = player.UserId
 
-	if not acquireLock(userId) then
+	-- Arriving from another place of this experience, the old server may still
+	-- be releasing the save. Give it a few seconds before giving up.
+	local gotLock = acquireLock(userId)
+	for _ = 1, 6 do
+		if gotLock or not player.Parent then break end
+		task.wait(2)
+		gotLock = acquireLock(userId)
+	end
+	if not gotLock then
 		return useTemporaryData(player, "Another session still holds your save. Wait about a minute and rejoin")
 	end
 
