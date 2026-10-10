@@ -4,8 +4,8 @@ Ancient medieval gold coin  ->  transparent PNG
 Run with Blender's Python:   blender -b -P make_gold_coin.py -- out.png [size]
 or with the bpy module:      python make_gold_coin.py out.png [size]
 
-Hammered gold disc, raised rim, beaded border, and a cross pattee with a
-boss and pellets in the centre. Edit the settings below to taste.
+Hammered gold disc, raised rim, beaded border, and a royal crown with pearls
+and jewels in the centre. Edit the settings below to taste.
 """
 import math, random, sys
 import bpy, bmesh
@@ -143,29 +143,40 @@ for i in range(BEADS):
     finish(b, bevel=0)
 torus("FieldRing", R * 0.735, 0.012, TOP - 0.004, squash=0.9)
 
-# cross pattee (flared arms)
-w0, w1, L = 0.075, 0.185, 0.56
-cross = [(-w0, w0), (-w1, L), (w1, L), (w0, w0), (L, w1), (L, -w1), (w0, -w0),
-         (w1, -L), (-w1, -L), (-w0, -w0), (-L, -w1), (-L, w1)]
-from_poly("Cross", cross, 0.05, TOP - 0.005, bevel=0.009)
-# inner cut-out cross (engraved line) for detail
-w0b, w1b, Lb = 0.02, 0.07, 0.47
-cross2 = [(-w0b, w0b), (-w1b, Lb), (w1b, Lb), (w0b, w0b), (Lb, w1b), (Lb, -w1b), (w0b, -w0b),
-          (w1b, -Lb), (-w1b, -Lb), (-w0b, -w0b), (-Lb, -w1b), (-Lb, w1b)]
-from_poly("CrossInlay", cross2, 0.02, TOP + 0.035, bevel=0.004)
+_before = set(scene.objects)
+# royal crown: five points with pearl tips, a jeweled band and a pearl row below
+OY = -0.06    # moves the whole crown up/down in the field
+def pt(x, y): return (x, y + OY)
+crown = [pt(-0.45, -0.25), pt(0.45, -0.25), pt(0.45, 0.22), pt(0.3375, 0.0), pt(0.225, 0.30),
+         pt(0.1125, 0.0), pt(0.0, 0.40), pt(-0.1125, 0.0), pt(-0.225, 0.30),
+         pt(-0.3375, 0.0), pt(-0.45, 0.22)]
+from_poly("Crown", crown, 0.05, TOP - 0.005, bevel=0.009)
+# thicker band across the bottom
+band = [pt(-0.47, -0.27), pt(0.47, -0.27), pt(0.47, -0.05), pt(-0.47, -0.05)]
+from_poly("CrownBand", band, 0.035, TOP + 0.04, bevel=0.007)
+# engraved line along the band
+line = [pt(-0.40, -0.165), pt(0.40, -0.165), pt(0.40, -0.150), pt(-0.40, -0.150)]
+from_poly("BandLine", line, 0.012, TOP + 0.076, bevel=0.002)
+# pearls on the points, jewels on the band
+for (x, y) in ((-0.45, 0.22), (-0.225, 0.30), (0.0, 0.40), (0.225, 0.30), (0.45, 0.22)):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=24, ring_count=14, radius=0.058,
+                                         location=(x, y + OY + 0.045, TOP + 0.05))
+    q = bpy.context.active_object; q.scale.z = 0.8; finish(q, bevel=0)
+for x in (-0.30, -0.15, 0.0, 0.15, 0.30):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=20, ring_count=12, radius=0.04,
+                                         location=(x, -0.215 + OY + 0.03, TOP + 0.085))
+    j = bpy.context.active_object; j.scale.z = 0.7; finish(j, bevel=0)
+# pearl row under the crown
+for x in (-0.24, -0.12, 0.0, 0.12, 0.24):
+    bpy.ops.mesh.primitive_uv_sphere_add(segments=18, ring_count=10, radius=0.034,
+                                         location=(x, -0.43, TOP))
+    r_ = bpy.context.active_object; r_.scale.z = 0.7; finish(r_, bevel=0)
 
-# boss in the centre
-bpy.ops.mesh.primitive_uv_sphere_add(segments=32, ring_count=16, radius=0.15, location=(0, 0, TOP + 0.045))
-boss = bpy.context.active_object; boss.scale.z = 0.55; finish(boss, bevel=0)
-torus("BossRing", 0.165, 0.014, TOP + 0.04, squash=0.9)
-
-# pellets (three dots) in each corner between the arms
-for sx, sy in ((1, 1), (-1, 1), (1, -1), (-1, -1)):
-    cx, cy = sx * 0.34, sy * 0.34
-    for (dx, dy) in ((0, 0), (0.10, -0.05), (-0.05, 0.10)):
-        bpy.ops.mesh.primitive_uv_sphere_add(segments=18, ring_count=10, radius=0.036,
-                                             location=(cx + sx * dx, cy + sy * dy, TOP))
-        p = bpy.context.active_object; p.scale.z = 0.7; finish(p, bevel=0)
+# make the crown a bit bigger (sideways/up-down only, keep its relief height)
+CROWN_SCALE = 1.2
+for o in set(scene.objects) - _before:
+    o.location.x *= CROWN_SCALE; o.location.y *= CROWN_SCALE
+    o.scale.x *= CROWN_SCALE; o.scale.y *= CROWN_SCALE
 
 # a rough pip ring mimicking worn inscription marks
 for i in range(48):
