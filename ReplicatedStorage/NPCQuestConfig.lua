@@ -14,8 +14,9 @@
 	    PromptDistance   how close the player must be to see the prompt (default 10)
 	    PortraitYaw      optional, degrees. Turns the NPC in the dialogue box picture:
 	                     180 = turn around, 90 or -90 = show a side. Default 0 (the NPC's front)
-	    Portrait         optional image id ("rbxassetid://...") for the dialogue box;
-	                     without it the box shows a live picture of the NPC's model
+	    Portrait         the dialogue-box picture. Don't write it here: it is filled in from
+	                     AssetIds.NPCPortraits[<npc id>] (ReplicatedStorage/AssetIds). Without
+	                     an id the box shows a live picture of the NPC's model
 
 	QUESTS
 	  Each entry key is the quest id. Fields:
@@ -52,6 +53,10 @@
 	  Own         own at least Goal units. Filters: Name, Rarity, Element
 	  Level       own a unit of at least level Goal. Filters: Name, Rarity, Element
 ]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local AssetIds = require(ReplicatedStorage:WaitForChild("AssetIds", 10)
+	or error("Missing ReplicatedStorage > AssetIds (ModuleScript). Copy ReplicatedStorage/AssetIds.lua from the repo."))
 
 local NPCQuestConfig = {}
 
@@ -207,5 +212,17 @@ NPCQuestConfig.Quests = {
 		Repeatable = false,
 	},
 }
+
+------------------------------------------------------------------
+-- PORTRAITS  (from AssetIds.NPCPortraits, keyed by the NPC id above)
+------------------------------------------------------------------
+for npcId, npc in pairs(NPCQuestConfig.NPCs) do
+	local art = AssetIds.NPCPortraits[npcId]
+	if type(art) == "string" and art ~= "" then
+		npc.Portrait = art
+	elseif npc.Portrait == nil then
+		npc.Portrait = ""
+	end
+end
 
 return NPCQuestConfig

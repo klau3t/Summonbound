@@ -9,13 +9,17 @@
 		Name         string (unique, referenced by evolution configs)
 		Rarity       string (matches MenuConfig.RarityColors)
 		Description  string
-		Icon         rbxassetid://...
+		Icon         (filled in from AssetIds.Items[Name], see below)
 		Amount       number  (default stack size when granted)
 		Consumable   boolean (true = gone after one use)
 		Uses         number
 		Effect       string  (display only; gameplay logic reads it separately)
 		FeedXP       number  (XP granted when used as feed fodder)
 ]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local AssetIds = require(ReplicatedStorage:WaitForChild("AssetIds", 10)
+	or error("Missing ReplicatedStorage > AssetIds (ModuleScript). Copy ReplicatedStorage/AssetIds.lua from the repo."))
 
 local ItemDatabase = {}
 
@@ -24,7 +28,6 @@ ItemDatabase.Items = {
 		Name = "XP Crystal",
 		Rarity = "Rare",
 		Description = "Feed to a unit to grant XP.",
-		Icon = "rbxassetid://0",
 		Amount = 1,
 		Consumable = true,
 		Uses = 1,
@@ -35,7 +38,6 @@ ItemDatabase.Items = {
 		Name = "XP Shard",
 		Rarity = "Common",
 		Description = "A small amount of XP.",
-		Icon = "rbxassetid://0",
 		Amount = 1,
 		Consumable = true,
 		Uses = 1,
@@ -46,7 +48,6 @@ ItemDatabase.Items = {
 		Name = "XP Core",
 		Rarity = "Epic",
 		Description = "A dense core of pure experience.",
-		Icon = "rbxassetid://0",
 		Amount = 1,
 		Consumable = true,
 		Uses = 1,
@@ -54,6 +55,16 @@ ItemDatabase.Items = {
 		FeedXP = 10000,
 	},
 }
+
+-- Fill in every item's Icon from ReplicatedStorage/AssetIds (Items["<exact Name>"]).
+for _, item in ipairs(ItemDatabase.Items) do
+	local central = AssetIds.Items[item.Name]
+	if type(central) == "string" and central ~= "" then
+		item.Icon = central
+	else
+		item.Icon = item.Icon or ""
+	end
+end
 
 -- Look up an item template by exact Name. Returns the template table,
 -- or nil if not found.

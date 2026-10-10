@@ -3,6 +3,7 @@
 -- ServerStorage > UnitModels > <unit model> > Humanoid > Animate
 --
 -- Minimal R15 animate script covering idle/walk/run/jump/fall/swim/climb.
+-- Animation ids come from ReplicatedStorage > AssetIds (Animations), not from this file.
 
 local Figure = script.Parent
 local Humanoid = Figure:WaitForChild("Humanoid")
@@ -12,20 +13,23 @@ if not Animator then
     Animator.Parent = Humanoid
 end
 
-local animTable = {
-    idle = {
-        { id = "rbxassetid://507766666", weight = 10 },
-        { id = "rbxassetid://507766951", weight = 10 },
-        { id = "rbxassetid://507766388", weight = 10 },
-    },
-    walk = { { id = "rbxassetid://507777826", weight = 10 } },
-    run  = { { id = "rbxassetid://507767714", weight = 10 } },
-    jump = { { id = "rbxassetid://507765000", weight = 10 } },
-    fall = { { id = "rbxassetid://507767968", weight = 10 } },
-    climb = { { id = "rbxassetid://507765644", weight = 10 } },
-    swim = { { id = "rbxassetid://507784897", weight = 10 } },
-    swimidle = { { id = "rbxassetid://507785072", weight = 10 } },
-}
+-- The animation ids live in ReplicatedStorage/AssetIds (Animations). Each is a list of ids.
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local AssetIds = require(ReplicatedStorage:WaitForChild("AssetIds", 10)
+    or error("Missing ReplicatedStorage > AssetIds (ModuleScript). Copy ReplicatedStorage/AssetIds.lua from the repo."))
+
+local animTable = {}
+for state, key in pairs({
+    idle = "Idle", walk = "Walk", run = "Run", jump = "Jump",
+    fall = "Fall", climb = "Climb", swim = "Swim", swimidle = "SwimIdle",
+}) do
+    animTable[state] = {}
+    for _, id in ipairs(AssetIds.Animations[key] or {}) do
+        if id ~= "" then
+            table.insert(animTable[state], { id = id, weight = 10 })
+        end
+    end
+end
 
 local tracks = {}
 for name, list in pairs(animTable) do

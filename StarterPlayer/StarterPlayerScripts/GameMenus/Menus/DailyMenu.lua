@@ -19,7 +19,7 @@
 	  Until day 7 can be claimed, its reward is shown as a black silhouette
 	  (and its name is hidden). When it becomes claimable the silhouette
 	  fades into full color with a flash. A real silhouette needs an icon:
-	  give the reward an Icon ("rbxassetid://123") in MenuConfig.Daily, or
+	  add a picture for that day in ReplicatedStorage/AssetIds (DailyRewards), or
 	  let it come from the unit / item / cosmetic database. Without an icon
 	  it shows a big black "?".
 
@@ -148,10 +148,24 @@ function DailyMenu.build(ctx)
 			color = ctx.rarityColor(entry.Rarity)
 		end
 
+		-- A currency reward ("100 Coins") shows that currency's icon (AssetIds.Currencies,
+		-- through MenuConfig.Currencies) when it isn't a unit / item / cosmetic.
+		local currencyIcon
+		if not entry then
+			local lowered = name:lower()
+			for _, cur in ipairs(ctx.asTable(ctx.config.Currencies)) do
+				local cname = tostring(cur.Name or ""):lower()
+				if cname ~= "" and lowered:find(cname, 1, true) then
+					currencyIcon = validIcon(cur.Icon)
+					break
+				end
+			end
+		end
+
 		return {
 			name = name,
 			color = color or C.Panel2, -- neutral if we can't tell
-			icon = validIcon(explicitIcon) or (entry and validIcon(entry.Icon)) or nil,
+			icon = validIcon(explicitIcon) or (entry and validIcon(entry.Icon)) or currencyIcon or nil,
 		}
 	end
 

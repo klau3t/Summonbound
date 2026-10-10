@@ -11,11 +11,19 @@
 	    "Some Cosmetic Name"                         a cosmetic from CosmeticDatabase
 	Or give several things at once with a Rewards list:
 	    { Name = "Starter Pack", Rewards = { "500 Coins", "2x XP Crystal" } }
-	Name is what the card shows. Optional: Icon = "rbxassetid://123", Rarity = "Epic".
+	Name is what the card shows. Optional: Rarity = "Epic".
 	Leave Name = "" for "Not set" (nothing is given that day).
+
+	PICTURES: never paste an id here. A currency card uses the icon from
+	AssetIds.Currencies, an item / unit / cosmetic card uses its own icon from AssetIds,
+	and AssetIds.DailyRewards[day] (optional) overrides the picture for that day.
 ]]
 
-return {
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local AssetIds = require(ReplicatedStorage:WaitForChild("AssetIds", 10)
+	or error("Missing ReplicatedStorage > AssetIds (ModuleScript). Copy ReplicatedStorage/AssetIds.lua from the repo."))
+
+local DailyConfig = {
 	Cooldown = 24 * 60 * 60,   -- seconds between claims
 	Rewards = {
 		[1] = { Name = "100 Coins" },
@@ -27,3 +35,17 @@ return {
 		[7] = { Name = "" },
 	},
 }
+
+-- AssetIds.DailyRewards[day] (when set) is that day's picture.
+for day, reward in pairs(DailyConfig.Rewards) do
+	local art = AssetIds.DailyRewards[day]
+	if type(art) == "string" and art ~= "" then
+		if type(reward) == "string" then
+			DailyConfig.Rewards[day] = { Name = reward, Icon = art }
+		elseif type(reward) == "table" then
+			reward.Icon = art
+		end
+	end
+end
+
+return DailyConfig

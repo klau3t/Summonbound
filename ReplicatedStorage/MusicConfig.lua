@@ -1,22 +1,24 @@
 --[[
 	MusicConfig  -  ModuleScript  (ReplicatedStorage)
 
-	Lobby music playlist. Edit the Songs array to add / remove / reorder tracks.
+	Lobby music playlist and how it plays.
 
-	Each song:
+	The SONGS themselves live in ReplicatedStorage/AssetIds (Music.Lobby): add, remove
+	or reorder tracks there. Each song:
 		Name    string   shown in the Output when it starts (optional)
-		Id      string   "rbxassetid://123456789"  (must be audio your game may use)
+		Id      number   the audio asset id (must be audio your game may use)
 		Volume  number   0..1 multiplier for this track only (optional, default 1)
 
 	The list ships EMPTY on purpose: no music plays until you add real audio ids.
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local AssetIds = require(ReplicatedStorage:WaitForChild("AssetIds", 10)
+	or error("Missing ReplicatedStorage > AssetIds (ModuleScript). Copy ReplicatedStorage/AssetIds.lua from the repo."))
+
 local MusicConfig = {}
 
-MusicConfig.Songs = {
-	-- { Name = "Chill Lobby 1", Id = "rbxassetid://0000000000", Volume = 1 },
-	-- { Name = "Chill Lobby 2", Id = "rbxassetid://0000000000" },
-}
+MusicConfig.Songs = AssetIds.Music.Lobby   -- edit the playlist in AssetIds
 
 MusicConfig.Enabled     = true
 MusicConfig.Shuffle     = true   -- false = play in array order, then repeat
