@@ -14,7 +14,7 @@
 	PLAY LEVEL   { Name = "", Difficulty = "", Description = "", Rewards = { "", "" } }
 	QUEST        { Id = "unique_id", Description = "", Requirement = "", Reward = "", Goal = 1, Progress = 0 }
 	TELEPORT     { Name = "", Part = "PartNameInTeleportFolder" }   or   { Name = "", Position = Vector3.new(0, 10, 0) }
-	DAILY        { Name = "" }   (or just a string)
+	DAILY        see ReplicatedStorage/DailyConfig
 
 	Rarity names: Common, Uncommon, Rare, Epic, Legendary, Mythical, Uber, Unknown.
 	Difficulty is free text (Easy, Hard, ...). Add colors for your own words in DifficultyColors.
@@ -92,18 +92,12 @@ Config.Quests = {
 ------------------------------------------------------------------
 -- DAILY REWARDS (7 days). Cooldown in seconds.
 ------------------------------------------------------------------
-Config.Daily = {
-	Cooldown = 24 * 60 * 60,
-	Rewards = {
-		[1] = { Name = "100 Coins" },
-		[2] = { Name = "" },
-		[3] = { Name = "" },
-		[4] = { Name = "" },
-		[5] = { Name = "" },
-		[6] = { Name = "" },
-		[7] = { Name = "" },
-	},
-}
+-- Edit the rewards in ReplicatedStorage/DailyConfig: the server reads the same
+-- list, so a card always gives what it says.
+do
+	local module = game:GetService("ReplicatedStorage"):WaitForChild("DailyConfig", 10)
+	Config.Daily = module and require(module) or { Cooldown = 24 * 60 * 60, Rewards = {} }
+end
 
 ------------------------------------------------------------------
 -- INVENTORY MENU  --  TAB DEFINITIONS ONLY

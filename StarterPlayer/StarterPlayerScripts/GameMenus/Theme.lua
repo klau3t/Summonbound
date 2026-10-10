@@ -17,10 +17,10 @@
 	        pinstripes ("stripes") or a fine grid ("grid"), built from
 	        gradients inside one CanvasGroup (MenuManager fades it as one
 	        object). Every menu gets an argyle background + striped header.
-	      Theme.texture(frame) - subtle diagonal sheen; every Theme.panel
-	        gets it automatically.
-	      Scrolling lists are slightly see-through so the pattern behind
-	        them shows in their empty space.
+	      Theme.texture(frame) - subtle diagonal sheen, only if you call it
+	        yourself (panels no longer get it).
+	      Panels and scrolling lists are solid: the pattern shows ONLY in
+	        the menu's background, never inside boxes.
 ]]
 
 local TweenService = game:GetService("TweenService")
@@ -253,7 +253,7 @@ function Theme.panel(parent, props, color)
 	Theme.applyProps(f, props)
 	Theme.sharpCorner(f)
 	Theme.outline(f, 2)
-	Theme.texture(f)
+	-- No texture / pattern on boxes: the lattice lives only in the menu's background.
 	f.Parent = parent
 	return f
 end
@@ -414,7 +414,7 @@ end
 function Theme.scroller(parent, props, noListLayout)
 	local s = Theme.new("ScrollingFrame", {
 		BackgroundColor3 = Theme.Colors.BgAccent,
-		BackgroundTransparency = 0.3, -- lets the pattern / texture behind show through
+		BackgroundTransparency = 0, -- solid, so the background lattice doesn't show inside boxes
 		BorderSizePixel = 0,
 		ScrollBarThickness = 5,
 		ScrollBarImageColor3 = Theme.Colors.Accent,
