@@ -12,6 +12,7 @@
 local Players           = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage     = game:GetService("ServerStorage")
+local RunService        = game:GetService("RunService")
 local TeleportService   = game:GetService("TeleportService")
 local Workspace         = game:GetService("Workspace")
 
@@ -37,7 +38,14 @@ local function travel(player, key)
 		TeleportService:TeleportAsync(place.PlaceId, { player }, options)
 	end)
 	if not ok then
-		warn("[PlaceTravel] Teleport failed for " .. player.Name .. ": " .. tostring(err))
+		if RunService:IsStudio() then
+			warn("[PlaceTravel] Teleport failed for " .. player.Name .. " (" .. tostring(err) .. "). "
+				.. "You are running in STUDIO, which can't teleport between places. "
+				.. "Publish the game and join it from the Roblox app/website to test travel.")
+		else
+			warn("[PlaceTravel] Teleport failed for " .. player.Name .. " (" .. tostring(err) .. "). "
+				.. "Check the PlaceId in PlaceConfig is a place of THIS experience and that the place is published.")
+		end
 	end
 	task.delay(8, function() traveling[player] = nil end)
 end
