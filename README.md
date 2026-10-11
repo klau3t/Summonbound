@@ -25,7 +25,38 @@ default.project.json            Rojo project (also creates ReplicatedStorage/Men
                                 with every RemoteEvent, and ServerStorage/UnitModels)
 ```
 
-Run `rojo serve` and connect from Studio, or `rojo build -o CyberHeaven.rbxlx`.
+## Syncing with Studio (Rojo + VS Code)
+
+Rojo copies the files in this repo into Studio live: edit a file (or `git pull`) and the
+script changes in Studio within a second.
+
+**One-time setup**
+1. Install [Git](https://git-scm.com), [VS Code](https://code.visualstudio.com) and Rojo 7.x
+   (download `rojo.exe` from github.com/rojo-rbx/rojo/releases and put it on your PATH, or use Rokit:
+   `rokit add rojo-rbx/rojo`). In Studio install the **Rojo** plugin (Toolbox / Creator Store).
+2. In VS Code: *Ctrl+Shift+P > Git: Clone* > `https://github.com/klau3t/THE-GAME` > open the folder.
+   Switch to the branch **`Main-Game-Scripts`**. Optional extensions: *Luau Language Server*, *Rojo*.
+
+**Every session**
+1. VS Code terminal (Ctrl+`) in the repo folder: `rojo serve`
+2. Studio: open the place > *Plugins > Rojo > Connect* > read the list of changes > Accept.
+3. Edit in VS Code, or `git pull` to receive new work. Studio updates by itself.
+   Rojo does not save the place: press Ctrl+S in Studio and publish as usual.
+
+**First connect** (the place already has hand-pasted scripts): save a backup copy first. Rojo
+matches scripts by name and class and overwrites their source; afterwards delete any leftover
+duplicate (for example a script whose class doesn't match the repo's).
+
+**What Rojo manages**: ReplicatedStorage, ServerStorage, ServerScriptService and
+StarterPlayerScripts (plus the RemoteEvents in `ReplicatedStorage/MenuRemotes`). Everything else
+(Workspace, models in `ServerStorage/UnitModels`, GUIs, settings) stays in Studio and is never
+deleted (`$ignoreUnknownInstances` is on for every managed folder in `default.project.json`).
+Edit scripts in VS Code, not in Studio, or the next sync may overwrite your change.
+
+**Getting Claude's changes**: Claude pushes to a `claude/...` branch. Merge its pull request into
+`Main-Game-Scripts` on GitHub, then `git pull` (VS Code: *Sync Changes*).
+
+`rojo build -o CyberHeaven.rbxlx` makes a fresh place file from the repo (only the synced services).
 
 ## Asset ids (images, sounds, music, animations)
 
