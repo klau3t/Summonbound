@@ -6,9 +6,11 @@
     "ReplicatedStorage": {
       "$className": "ReplicatedStorage",
       "$path": "ReplicatedStorage",
+      "$ignoreUnknownInstances": true,
 
       "MenuRemotes": {
         "$className": "Folder",
+        "$ignoreUnknownInstances": true,
         "SummonUnit":          { "$className": "RemoteEvent" },
         "SummonResult":        { "$className": "RemoteEvent" },
         "InventoryUpdate":     { "$className": "RemoteEvent" },
@@ -47,22 +49,27 @@
     "ServerStorage": {
       "$className": "ServerStorage",
       "$path": "ServerStorage",
+      "$ignoreUnknownInstances": true,
 
       "UnitModels": {
-        "$className": "Folder"
+        "$className": "Folder",
+        "$ignoreUnknownInstances": true
       }
     },
 
     "ServerScriptService": {
       "$className": "ServerScriptService",
-      "$path": "ServerScriptService"
+      "$path": "ServerScriptService",
+      "$ignoreUnknownInstances": true
     },
 
     "StarterPlayer": {
       "$className": "StarterPlayer",
+      "$ignoreUnknownInstances": true,
       "StarterPlayerScripts": {
         "$className": "StarterPlayerScripts",
-        "$path": "StarterPlayer/StarterPlayerScripts"
+        "$path": "StarterPlayer/StarterPlayerScripts",
+        "$ignoreUnknownInstances": true
       }
     }
   }
