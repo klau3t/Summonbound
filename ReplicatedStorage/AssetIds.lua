@@ -101,6 +101,23 @@ AssetIds.Currencies = {
 }
 
 ------------------------------------------------------------------
+-- MANGA UI ART  (Assets/UI/Manga/*.png)
+-- The UI already looks right without these (ink outlines and shadows are drawn
+-- in code); each one you upload adds its texture / decoration automatically.
+------------------------------------------------------------------
+AssetIds.UI = {
+	Halftone     = 0,   -- halftone.png       dot screentone inside panels, cards and slots
+	HalftoneFade = 0,   -- halftone_fade.png  dots fading out of each menu's corner
+	SpeedLines   = 0,   -- speedlines.png     radial speed lines (summon reveal, art)
+	Sunburst     = 0,   -- sunburst.png       spinning rays behind character art
+	Burst        = 0,   -- burst.png          action burst behind menu titles
+	Pow          = 0,   -- pow.png            impact star on alerts and highlights
+	InkFrame     = 0,   -- inkframe.png       hand-inked border on menus and HUD panels
+	CardFrame    = 0,   -- cardframe.png      card outline with a rarity-coloured corner tag
+	Paper        = 0,   -- paper.png          paper grain on menu backgrounds
+}
+
+------------------------------------------------------------------
 -- RARITY FRAMES  (HUD unit slots)
 -- Until a rarity has an id, its slot uses the gradient outline from MenuConfig.
 -- Tip: use a frame image with a transparent middle so the unit name stays readable.
