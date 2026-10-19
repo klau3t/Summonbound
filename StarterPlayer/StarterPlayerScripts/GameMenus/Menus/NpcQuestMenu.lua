@@ -79,25 +79,19 @@ function NpcQuestMenu.build(ctx)
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = HIDDEN_POS,
 		Size = UDim2.new(0.62, 0, 0, BOX_H),
-		BackgroundColor3 = Color3.fromRGB(12, 8, 20),
-		BackgroundTransparency = 0.3,
+		BackgroundColor3 = C.Bg,
+		BackgroundTransparency = 0,
 		BorderSizePixel = 0,
 		Visible = false,
 		ZIndex = 40,
 	}, dialogueGui)
-	theme.new("UICorner", { CornerRadius = UDim.new(0, 12) }, box)
+	-- comic speech panel: paper, thick ink border, hard shadow, screentone
+	theme.sharpCorner(box)
 	theme.new("UISizeConstraint", { MinSize = Vector2.new(560, BOX_H), MaxSize = Vector2.new(1100, BOX_H) }, box)
-	theme.new("UIStroke", {
-		Color = C.Hot, Thickness = 2, Transparency = 0.45,
-		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-	}, box)
-	-- soft fade so the right side (behind the portrait) is a touch clearer
-	theme.new("UIGradient", {
-		Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0),
-			NumberSequenceKeypoint.new(1, 0.25),
-		}),
-	}, box)
+	theme.outline(box, 3)
+	theme.shadow(box, 8)
+	local dots = theme.halftone(box, { fade = true, corner = "BR", size = 220, transparency = 0.75 })
+	if dots then dots.ZIndex = 40 end
 
 	-- name tag above the box
 	local nameTag = theme.new("Frame", {
@@ -105,23 +99,26 @@ function NpcQuestMenu.build(ctx)
 		Position = UDim2.new(0, 22, 0, 4),
 		Size = UDim2.new(0, 0, 0, 36),
 		AutomaticSize = Enum.AutomaticSize.X,
-		BackgroundColor3 = Color3.fromRGB(12, 8, 20),
-		BackgroundTransparency = 0.15,
+		BackgroundColor3 = C.Accent,
+		BackgroundTransparency = 0,
 		BorderSizePixel = 0,
+		Rotation = -3,
 		ZIndex = 41,
 	}, box)
-	theme.new("UICorner", { CornerRadius = UDim.new(0, 8) }, nameTag)
-	theme.stroke(nameTag, C.Hot, 2, 0.35)
+	-- red name tag, tilted, with white inked lettering
+	theme.sharpCorner(nameTag)
+	theme.outline(nameTag, 2)
 	local nameLabel = theme.new("TextLabel", {
 		BackgroundTransparency = 1,
 		Size = UDim2.new(0, 0, 1, 0),
 		AutomaticSize = Enum.AutomaticSize.X,
 		Text = "",
-		TextColor3 = C.Hot,
-		Font = Enum.Font.GothamBlack,
-		TextSize = 21,
+		TextColor3 = Color3.new(1, 1, 1),
+		Font = theme.Fonts.Title,
+		TextSize = 26,
 		ZIndex = 42,
 	}, nameTag)
+	nameLabel:SetAttribute("InkThickness", 2)
 	theme.new("UIPadding", { PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16) }, nameLabel)
 
 	-- text area (left ~70%)
@@ -167,17 +164,22 @@ function NpcQuestMenu.build(ctx)
 		AnchorPoint = Vector2.new(1, 0),
 		Position = UDim2.new(1, 0, 0, 0),
 		Size = UDim2.fromOffset(28, 28),
-		BackgroundColor3 = C.Red,
-		BackgroundTransparency = 0.2,
+		BackgroundColor3 = C.Accent,
+		BackgroundTransparency = 0,
 		BorderSizePixel = 0,
 		Text = "✕",
-		TextColor3 = C.Text,
-		Font = Enum.Font.GothamBlack,
-		TextSize = 16,
+		TextColor3 = Color3.new(1, 1, 1),
+		Font = theme.Fonts.Title,
+		TextSize = 18,
+		Rotation = 4,
 		ZIndex = 43,
 	}, textArea)
-	theme.new("UICorner", { CornerRadius = UDim.new(0, 6) }, closeBtn)
-	theme.makeReactive(closeBtn, { hoverScale = 1.12, ripple = false })
+	theme.sharpCorner(closeBtn)
+	theme.outline(closeBtn, 2)
+	theme.shadow(closeBtn, 3)
+	closeBtn:SetAttribute("InkAlways", true)
+	theme.refreshInk(closeBtn)
+	theme.makeReactive(closeBtn, { hoverScale = 1.12, ripple = false, tilt = -8 })
 
 	-- choices row (scrolls sideways if there are many)
 	local choices = theme.new("ScrollingFrame", {
@@ -189,7 +191,7 @@ function NpcQuestMenu.build(ctx)
 		AutomaticCanvasSize = Enum.AutomaticSize.X,
 		ScrollingDirection = Enum.ScrollingDirection.X,
 		ScrollBarThickness = 3,
-		ScrollBarImageColor3 = C.Accent,
+		ScrollBarImageColor3 = C.Ink,
 		ZIndex = 41,
 	}, box)
 	theme.new("UIListLayout", {
@@ -398,11 +400,10 @@ function NpcQuestMenu.build(ctx)
 			Size = UDim2.new(0, width, 1, -4),
 			LayoutOrder = order,
 			BackgroundColor3 = fill or C.Panel2,
-			BackgroundTransparency = 0.1,
 			TextColor3 = color or C.Text,
 			ZIndex = 42,
 			NoRipple = true,
-		}, 16)
+		}, 18)
 		b.Activated:Connect(onClick)
 		return b
 	end
@@ -530,7 +531,7 @@ function NpcQuestMenu.build(ctx)
 		for i, t in ipairs(list_) do
 			local card = theme.new("Frame", {
 				BackgroundColor3 = C.Panel,
-				BackgroundTransparency = 0.15,
+				BackgroundTransparency = 0,
 				BorderSizePixel = 0,
 				Size = UDim2.fromOffset(250, 0),
 				AutomaticSize = Enum.AutomaticSize.Y,

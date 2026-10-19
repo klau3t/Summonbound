@@ -61,26 +61,39 @@ local function buildOnce(ctx)
 	}, currentGui)
 	theme.sharpCorner(panel)
 	theme.outline(panel, 4)
-	theme.stroke(panel, C.Accent, 2.5, 0)
+	theme.shadow(panel, 10)
+	local dots = theme.halftone(panel, { fade = true, corner = "BR", size = 320, transparency = 0.8 })
+	if dots then dots.ZIndex = 51 end
 
 	local header = theme.new("Frame", {
 		Name = "Header",
-		BackgroundColor3 = C.BgAccent,
+		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
 		Position = UDim2.fromScale(0, 0),
 		Size = UDim2.fromScale(1, 0.1),
 		ZIndex = 52,
 	}, panel)
-	theme.label(header, "INSPECT", {
-		Position = UDim2.fromScale(0.03, 0.1),
-		Size = UDim2.fromScale(0.7, 0.8),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = C.Hot,
-		Font = Enum.Font.GothamBlack,
-		TextStrokeTransparency = 0.4,
-		TextStrokeColor3 = Color3.new(0, 0, 0),
-		ZIndex = 53,
-	}, 38)
+	-- yellow action burst behind a tilted red comic title
+	theme.burst(header, {
+		name = "TitleBurst",
+		position = UDim2.fromScale(0.11, 0.38),
+		size = UDim2.fromScale(0.22, 1.75),
+		rotation = -3,
+		aspect = 2.6,
+		zIndex = 52,
+	})
+	theme.titleText(header, "INSPECT", {
+		name = "Title",
+		anchor = Vector2.new(0, 0.5),
+		position = UDim2.fromScale(0.03, 0.42),
+		size = UDim2.fromScale(0.18, 1),
+		rotation = -4,
+		color = C.Accent,
+		depth = 5,
+		align = Enum.TextXAlignment.Left,
+		maxSize = 56,
+		zIndex = 53,
+	})
 
 	local closeBtn = theme.new("TextButton", {
 		Name = "Close",
@@ -88,26 +101,39 @@ local function buildOnce(ctx)
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.fromScale(0.975, 0.5),
 		Size = UDim2.fromScale(0.055, 0.7),
-		BackgroundColor3 = C.Red,
+		BackgroundColor3 = C.Accent,
 		BorderSizePixel = 0,
-		Text = "X",
-		TextColor3 = C.Text,
-		Font = Enum.Font.GothamBlack,
+		Text = "✕",
+		TextColor3 = Color3.new(1, 1, 1),
+		Font = theme.Fonts.Title,
 		TextScaled = true,
-		TextStrokeTransparency = 0.5,
+		Rotation = 4,
 		ZIndex = 53,
 	}, header)
 	theme.sharpCorner(closeBtn)
-	theme.outline(closeBtn, 2)
+	theme.outline(closeBtn, 3)
 	theme.new("UIAspectRatioConstraint", {
 		AspectRatio = 1, DominantAxis = Enum.DominantAxis.Height,
 	}, closeBtn)
+	theme.textLimit(closeBtn, 30)
+	closeBtn:SetAttribute("InkAlways", true)
+	theme.refreshInk(closeBtn)
+	theme.shadow(closeBtn, 4)
+	theme.makeReactive(closeBtn, { hoverScale = 1.12, ripple = false, tilt = -8 })
 
 	local portraitPanel = theme.panel(panel, {
 		Position = UDim2.fromScale(0.03, 0.13),
 		Size = UDim2.fromScale(0.4, 0.84),
 	})
 	portraitPanel.BackgroundColor3 = C.Panel
+	portraitPanel.ClipsDescendants = true
+	-- rarity-coloured rays behind the portrait
+	local portraitRays = theme.sunburst(portraitPanel, {
+		position = UDim2.fromScale(0.5, 0.32),
+		size = UDim2.fromScale(1.15, 1.15),
+		transparency = 0.55,
+		zIndex = 52,
+	})
 
 	local portrait = theme.new("ImageLabel", {
 		Name = "Portrait",
@@ -456,8 +482,8 @@ local function buildOnce(ctx)
 			rowIndex += 1
 			local ok = have >= need
 			local row = theme.new("Frame", {
-				BackgroundColor3 = ok and Color3.fromRGB(30, 60, 40) or Color3.fromRGB(70, 25, 30),
-				BackgroundTransparency = 0.1,
+				BackgroundColor3 = ok and Color3.fromRGB(214, 247, 224) or Color3.fromRGB(255, 220, 226),
+				BackgroundTransparency = 0,
 				BorderSizePixel = 0,
 				Size = UDim2.new(1, 0, 0, 32),
 				LayoutOrder = rowIndex,
@@ -790,6 +816,7 @@ local function buildOnce(ctx)
 
 		nameLabel.Text = unit:getName()
 		nameLabel.TextColor3 = ctx.rarityColor(unit.Rarity) or C.Hot
+		theme.setBurstColor(portraitRays, ctx.rarityColor(unit.Rarity) or C.Hot)
 
 		local col = ctx.rarityColor(unit.Rarity) or C.SubText
 		rarityLabel.Text = unit.Rarity and

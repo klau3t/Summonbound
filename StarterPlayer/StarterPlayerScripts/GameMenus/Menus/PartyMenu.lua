@@ -403,14 +403,17 @@ function PartyMenu.build(ctx)
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.new(0.5, 0, 0, 24),
 		Size = UDim2.fromOffset(420, 92),
-		BackgroundColor3 = Color3.fromRGB(12, 8, 20),
-		BackgroundTransparency = 0.1,
+		BackgroundColor3 = C.Bg,
+		BackgroundTransparency = 0,
 		BorderSizePixel = 0,
 		Visible = false,
 		ZIndex = 180,
 	}, ctx.screen)
-	theme.new("UICorner", { CornerRadius = UDim.new(0, 10) }, popup)
-	theme.stroke(popup, C.Hot, 2, 0.3)
+	-- comic panel with a yellow inner line
+	theme.sharpCorner(popup)
+	theme.outline(popup, 3)
+	theme.shadow(popup, 6)
+	theme.stroke(popup, C.Hot, 3, 0)
 
 	local popupFace = theme.new("ImageLabel", {
 		BackgroundColor3 = C.BgAccent,
