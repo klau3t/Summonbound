@@ -24,8 +24,13 @@
 	  it shows a big black "?".
 
 	OUTLINES
-	  Comets circle each card's outline (Theme.orbitOutline); their look
+	  Comets circle each card's outline (UI.orbitOutline); their look
 	  depends on the card's state (ready / next / claimed / locked).
+
+	LAYOUT (StarterGui > GameMenus > DailyMenu)
+	  Content/Days/Day1..Day7   Fill (+ Border), Day, RewardIcon, RewardName,
+	                            StatusBar/Status
+	  Content/TimerBar/Timer
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -60,11 +65,10 @@ local function stripCount(name)
 end
 
 function DailyMenu.build(ctx)
-	local theme = ctx.theme
-	local C = theme.Colors
+	local UI = ctx.ui
+	local C = UI.Colors
 	local player = ctx.player
-	local content = ctx.manager.createMenu(ctx.screen, theme, "Daily", "DAILY REWARDS", 1.5)
-	local menuFrame = content.Parent
+	local content, menuFrame = ctx.manager.bind(UI, "Daily")
 
 	local dailyCfg = ctx.asTable(ctx.config.Daily)
 	local cooldown = dailyCfg.Cooldown or (24 * 60 * 60)
@@ -175,27 +179,8 @@ function DailyMenu.build(ctx)
 	local daily = { day = 1, nextTime = 0 }
 	local cards = {}
 
-	local grid = theme.new("Frame", {
-		BackgroundTransparency = 1, Size = UDim2.fromScale(1, 0.84),
-	}, content)
-	local timerLabel = theme.label(content, "NEXT REWARD:  00:00:00", {
-		Position = UDim2.fromScale(0, 0.88), Size = UDim2.fromScale(1, 0.11),
-		TextColor3 = C.Hot, Font = Enum.Font.GothamBlack,
-	}, 22)
-
-	local colW, gapX = 0.235, 0.02
-	local rowH, gapY = 0.405, 0.03
-
-	local function cardRect(day)
-		if day == 7 then
-			return UDim2.fromScale(3 * (colW + gapX), 0),
-				UDim2.fromScale(colW, rowH * 2 + gapY)
-		end
-		local idx = (day - 1) % 3
-		local row = day <= 3 and 0 or 1
-		return UDim2.fromScale(idx * (colW + gapX), row * (rowH + gapY)),
-			UDim2.fromScale(colW, rowH)
-	end
+	local grid = UI.get("Days", content)
+	local timerLabel = UI.get("TimerBar/Timer", content)
 
 	------------------------------------------------------------------
 	-- BACKGROUND TINTS
@@ -260,16 +245,16 @@ function DailyMenu.build(ctx)
 	-- REWARD DISPLAY  (normal / silhouette, with reveal animation)
 	------------------------------------------------------------------
 	local function flash(card, color)
-		local f = theme.new("Frame", {
+		local f = UI.new("Frame", {
 			Name = "RevealFlash",
 			BackgroundColor3 = color,
 			BackgroundTransparency = 0.2,
 			BorderSizePixel = 0,
 			Size = UDim2.fromScale(1, 1),
-			ZIndex = 6,
+			ZIndex = card.ZIndex + 3,
 			Active = false,
 		}, card)
-		theme.sharpCorner(f)
+		UI.new("UICorner", { CornerRadius = UDim.new(0, 8) }, f)
 		local tw = TweenService:Create(f, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 			{ BackgroundTransparency = 1 })
 		tw.Completed:Connect(function() f:Destroy() end)
@@ -293,7 +278,7 @@ function DailyMenu.build(ctx)
 			-- text only: black "?" silhouette -> name
 			c.nameLimit.MaxTextSize = revealed and c.nameMaxSize or 72
 			c.name.Text = revealed and r.name or "?"
-			c.name.TextStrokeTransparency = revealed and 0.75 or 1
+			if c.nameStroke then c.nameStroke.Enabled = revealed end
 			if animate and revealed then
 				c.name.TextColor3 = BLACK
 				TweenService:Create(c.name, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
@@ -305,7 +290,7 @@ function DailyMenu.build(ctx)
 
 		if animate and revealed then
 			-- pop + flash
-			local s = c.card:FindFirstChild("RevealScale") or theme.new("UIScale", { Name = "RevealScale" }, c.card)
+			local s = c.card:FindFirstChild("RevealScale") or UI.new("UIScale", { Name = "RevealScale" }, c.card)
 			s.Scale = 0.88
 			TweenService:Create(s, TweenInfo.new(0.55, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
 				{ Scale = 1 }):Play()
@@ -328,70 +313,34 @@ function DailyMenu.build(ctx)
 	------------------------------------------------------------------
 	for day = 1, 7 do
 		local reward = resolveReward(day)
-		local pos, size = cardRect(day)
-		local card = theme.new("TextButton", {
-			Name = "Day" .. day,
-			AutoButtonColor = false,
-			BackgroundColor3 = reward.color:Lerp(C.Bg, 0.68),
-			BorderSizePixel = 0,
-			Text = "",
-			Position = pos,
-			Size = size,
-		}, grid)
-		theme.sharpCorner(card)
-		theme.outline(card, 3)
-		local st = theme.stroke(card, C.Stroke, 2, 0)
+		local card = UI.get("Day" .. day, grid)
+		local fill = UI.get("Fill", card)
+		fill.BackgroundColor3 = reward.color:Lerp(C.Bg, 0.68)
+		local st = UI.get("Border", fill)
+		local status = UI.get("StatusBar/Status", card)
+		local name = UI.get("RewardName", card)
+		local nameLimit = name:FindFirstChildOfClass("UITextSizeConstraint")
+		local nameMaxSize = nameLimit and nameLimit.MaxTextSize or 20
+		name.Text = reward.name
 
-		-- soft top-to-bottom shading over the tint
-		theme.new("UIGradient", {
-			Rotation = 90,
-			Color = ColorSequence.new(WHITE, Color3.fromRGB(175, 175, 175)),
-		}, card)
-
-		-- reactive: grows on hover, squishes on press (no ripple: the comets
-		-- travel on the outline and shouldn't be clipped)
-		theme.makeReactive(card, { hoverScale = 1.04, pressScale = 0.96, ripple = false })
-
-		theme.label(card, "DAY " .. day, {
-			Position = UDim2.fromScale(0.08, 0.05), Size = UDim2.fromScale(0.84, 0.16),
-			TextColor3 = C.SubText,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			Font = Enum.Font.GothamBold,
-		}, 16)
-
-		local icon, name, nameLimit
-		local nameMaxSize = (day == 7) and 28 or 20
-
-		if reward.icon then
-			icon = theme.new("ImageLabel", {
-				Name = "RewardIcon",
-				BackgroundTransparency = 1,
-				Image = reward.icon,
-				ImageColor3 = WHITE,
-				ScaleType = Enum.ScaleType.Fit,
-				Position = UDim2.fromScale(0.12, 0.2),
-				Size = UDim2.fromScale(0.76, 0.42),
-			}, card)
-			nameMaxSize = (day == 7) and 22 or 15
-			name = theme.label(card, reward.name, {
-				Position = UDim2.fromScale(0.08, 0.62), Size = UDim2.fromScale(0.84, 0.13),
-				TextWrapped = true, Font = Enum.Font.GothamBlack,
-			}, nameMaxSize)
+		local icon = card:FindFirstChild("RewardIcon")
+		if reward.icon and icon then
+			icon.Image = reward.icon
+			icon.ImageColor3 = WHITE
+			icon.Visible = true
+			name.Position = name:GetAttribute("IconPosition") or name.Position
+			name.Size = name:GetAttribute("IconSize") or name.Size
+			if nameLimit then
+				nameMaxSize = math.floor(nameMaxSize * 0.75)
+				nameLimit.MaxTextSize = nameMaxSize
+			end
 		else
-			name = theme.label(card, reward.name, {
-				Position = UDim2.fromScale(0.08, 0.25), Size = UDim2.fromScale(0.84, 0.4),
-				TextWrapped = true, Font = Enum.Font.GothamBlack,
-			}, nameMaxSize)
+			if icon then icon.Visible = false end
+			icon = nil
 		end
-		nameLimit = name:FindFirstChildOfClass("UITextSizeConstraint")
-
-		local status = theme.label(card, "", {
-			Position = UDim2.fromScale(0.08, 0.76), Size = UDim2.fromScale(0.84, 0.18),
-			Font = Enum.Font.GothamBlack,
-		}, 16)
 
 		-- comets circling the card's outline
-		local orbit = theme.orbitOutline(card, {
+		local orbit = UI.orbitOutline(card, {
 			colors = STYLES.locked.colors,
 			speed = STYLES.locked.speed,
 			comets = (day == 7) and 3 or 2,
@@ -401,8 +350,9 @@ function DailyMenu.build(ctx)
 		})
 
 		local c = {
-			card = card, stroke = st, status = status, orbit = orbit, styleKey = "locked",
+			card = card, fill = fill, stroke = st, status = status, orbit = orbit, styleKey = "locked",
 			reward = reward, icon = icon, name = name, nameLimit = nameLimit,
+			nameStroke = name:FindFirstChildOfClass("UIStroke"),
 			nameMaxSize = nameMaxSize,
 		}
 		cards[day] = c
@@ -437,14 +387,14 @@ function DailyMenu.build(ctx)
 			local silhouette = not revealed
 
 			if day < daily.day then
-				c.card.BackgroundColor3 = stateBg(color, "claimed", silhouette)
+				c.fill.BackgroundColor3 = stateBg(color, "claimed", silhouette)
 				c.stroke.Color = C.Green
 				c.stroke.Thickness = 2
 				c.status.Text = "✓ CLAIMED"
 				c.status.TextColor3 = C.Green
 				applyOrbitStyle(c, "claimed")
 			elseif day == daily.day and ready then
-				c.card.BackgroundColor3 = stateBg(color, "ready", silhouette)
+				c.fill.BackgroundColor3 = stateBg(color, "ready", silhouette)
 				c.stroke.Color = epic and (ctx.rarityColor("Epic") or C.Accent) or C.Accent
 				c.stroke.Thickness = 3
 				c.status.Text = "★ CLAIM!"
@@ -452,11 +402,11 @@ function DailyMenu.build(ctx)
 				applyOrbitStyle(c, epic and "ready7" or "ready")
 			else
 				local nextUp = (day == daily.day)
-				c.card.BackgroundColor3 = stateBg(color, nextUp and "next" or "locked", silhouette)
+				c.fill.BackgroundColor3 = stateBg(color, nextUp and "next" or "locked", silhouette)
 				c.stroke.Color = epic and (ctx.rarityColor("Epic") or C.Stroke) or C.Stroke
 				c.stroke.Thickness = 2
 				c.status.Text = nextUp and "NEXT" or "LOCKED"
-				c.status.TextColor3 = silhouette and BLACK or C.SubText
+				c.status.TextColor3 = C.SubText
 				applyOrbitStyle(c, nextUp and "next" or (epic and "locked7" or "locked"))
 			end
 		end
@@ -465,7 +415,7 @@ function DailyMenu.build(ctx)
 			timerLabel.TextColor3 = C.Hot
 		else
 			timerLabel.Text = "NEXT REWARD IN:  " .. ctx.formatTime(daily.nextTime - os.time())
-			timerLabel.TextColor3 = C.Text
+			timerLabel.TextColor3 = C.Pale
 		end
 	end
 

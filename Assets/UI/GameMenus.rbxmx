@@ -16969,7 +16969,7 @@
     </Item>
     <Item class="Frame" referent="1015">
       <Properties>
-        <string name="Name">PlayMenu</string>
+        <string name="Name">DailyMenu</string>
         <Vector2 name="AnchorPoint">
           <X>0.5</X>
           <Y>0.5</Y>
@@ -16999,7 +16999,7 @@
       <Item class="UIAspectRatioConstraint" referent="1016">
         <Properties>
           <string name="Name">UIAspectRatioConstraint</string>
-          <float name="AspectRatio">1.4</float>
+          <float name="AspectRatio">1.5</float>
         </Properties>
       </Item>
       <Item class="UISizeConstraint" referent="1017">
@@ -17257,7 +17257,7 @@
                 <YS>1</YS>
                 <YO>0</YO>
               </UDim2>
-              <string name="Text">STAGE SELECT</string>
+              <string name="Text">DAILY REWARDS</string>
               <Color3 name="TextColor3">
                 <R>0.231373</R>
                 <G>0.027451</G>
@@ -17293,7 +17293,7 @@
                 <YS>1</YS>
                 <YO>0</YO>
               </UDim2>
-              <string name="Text">STAGE SELECT</string>
+              <string name="Text">DAILY REWARDS</string>
               <Color3 name="TextColor3">
                 <R>1</R>
                 <G>1</G>
@@ -17506,6 +17506,3221 @@
         </Properties>
         <Item class="Frame" referent="1050">
           <Properties>
+            <string name="Name">Days</string>
+            <float name="BackgroundTransparency">1</float>
+            <int name="BorderSizePixel">0</int>
+            <UDim2 name="Size">
+              <XS>1</XS>
+              <XO>0</XO>
+              <YS>0.84</YS>
+              <YO>0</YO>
+            </UDim2>
+            <int name="ZIndex">12</int>
+          </Properties>
+          <Item class="TextButton" referent="1051">
+            <Properties>
+              <string name="Name">Day1</string>
+              <bool name="AutoButtonColor">false</bool>
+              <float name="BackgroundTransparency">1</float>
+              <int name="BorderSizePixel">0</int>
+              <UDim2 name="Position">
+                <XS>0</XS>
+                <XO>0</XO>
+                <YS>0</YS>
+                <YO>0</YO>
+              </UDim2>
+              <UDim2 name="Size">
+                <XS>0.235</XS>
+                <XO>0</XO>
+                <YS>0.405</YS>
+                <YO>0</YO>
+              </UDim2>
+              <string name="Text"></string>
+              <int name="ZIndex">12</int>
+            </Properties>
+            <Item class="Frame" referent="1052">
+              <Properties>
+                <string name="Name">Fill</string>
+                <Color3 name="BackgroundColor3">
+                  <R>0.113725</R>
+                  <G>0.0980392</G>
+                  <B>0.313725</B>
+                </Color3>
+                <float name="BackgroundTransparency">0</float>
+                <int name="BorderSizePixel">0</int>
+                <UDim2 name="Size">
+                  <XS>1</XS>
+                  <XO>0</XO>
+                  <YS>1</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <int name="ZIndex">12</int>
+              </Properties>
+              <Item class="UICorner" referent="1053">
+                <Properties>
+                  <string name="Name">UICorner</string>
+                  <UDim name="BottomLeftRadius">
+                    <S>0</S>
+                    <O>8</O>
+                  </UDim>
+                  <UDim name="BottomRightRadius">
+                    <S>0</S>
+                    <O>8</O>
+                  </UDim>
+                  <UDim name="TopLeftRadius">
+                    <S>0</S>
+                    <O>8</O>
+                  </UDim>
+                  <UDim name="TopRightRadius">
+                    <S>0</S>
+                    <O>8</O>
+                  </UDim>
+                </Properties>
+              </Item>
+              <Item class="UIGradient" referent="1054">
+                <Properties>
+                  <string name="Name">Shade</string>
+                  <ColorSequence name="Color">0 1 1 1 0 1 0.588235 0.588235 0.686275 0 </ColorSequence>
+                  <float name="Rotation">90</float>
+                </Properties>
+              </Item>
+              <Item class="UIStroke" referent="1055">
+                <Properties>
+                  <string name="Name">Border</string>
+                  <token name="ApplyStrokeMode">1</token>
+                  <Color3 name="Color">
+                    <R>0.478431</R>
+                    <G>0.360784</G>
+                    <B>1</B>
+                  </Color3>
+                  <float name="Thickness">2</float>
+                </Properties>
+              </Item>
+              <Item class="Frame" referent="1056">
+                <Properties>
+                  <string name="Name">Stripes</string>
+                  <bool name="Active">false</bool>
+                  <Color3 name="BackgroundColor3">
+                    <R>1</R>
+                    <G>1</G>
+                    <B>1</B>
+                  </Color3>
+                  <float name="BackgroundTransparency">0</float>
+                  <int name="BorderSizePixel">0</int>
+                  <UDim2 name="Size">
+                    <XS>1</XS>
+                    <XO>0</XO>
+                    <YS>1</YS>
+                    <YO>0</YO>
+                  </UDim2>
+                  <int name="ZIndex">12</int>
+                </Properties>
+                <Item class="UIGradient" referent="1057">
+                  <Properties>
+                    <string name="Name">Bands</string>
+                    <float name="Rotation">25</float>
+                    <NumberSequence name="Transparency">0 1 0 0.0995 1 0 0.1 0.94 0 0.1995 0.94 0 0.2 1 0 0.2995 1 0 0.3 0.94 0 0.3995 0.94 0 0.4 1 0 0.4995 1 0 0.5 0.94 0 0.5995 0.94 0 0.6 1 0 0.6995 1 0 0.7 0.94 0 0.7995 0.94 0 0.8 1 0 0.8995 1 0 0.9 0.94 0 1 0.94 0 </NumberSequence>
+                  </Properties>
+                </Item>
+                <Item class="UICorner" referent="1058">
+                  <Properties>
+                    <string name="Name">UICorner</string>
+                    <UDim name="BottomLeftRadius">
+                      <S>0</S>
+                      <O>8</O>
+                    </UDim>
+                    <UDim name="BottomRightRadius">
+                      <S>0</S>
+                      <O>8</O>
+                    </UDim>
+                    <UDim name="TopLeftRadius">
+                      <S>0</S>
+                      <O>8</O>
+                    </UDim>
+                    <UDim name="TopRightRadius">
+                      <S>0</S>
+                      <O>8</O>
+                    </UDim>
+                  </Properties>
+                </Item>
+              </Item>
+            </Item>
+            <Item class="TextLabel" referent="1059">
+              <Properties>
+                <string name="Name">Day</string>
+                <float name="BackgroundTransparency">1</float>
+                <int name="BorderSizePixel">0</int>
+                <Font name="FontFace">
+                  <Family>
+                    <url>rbxasset://fonts/families/Bangers.json</url>
+                  </Family>
+                  <Weight>400</Weight>
+                  <Style>Normal</Style>
+                </Font>
+                <UDim2 name="Position">
+                  <XS>0.08</XS>
+                  <XO>0</XO>
+                  <YS>0.05</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <UDim2 name="Size">
+                  <XS>0.84</XS>
+                  <XO>0</XO>
+                  <YS>0.16</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <string name="Text">DAY 1</string>
+                <Color3 name="TextColor3">
+                  <R>1</R>
+                  <G>1</G>
+                  <B>1</B>
+                </Color3>
+                <bool name="TextScaled">true</bool>
+                <token name="TextXAlignment">0</token>
+                <int name="ZIndex">13</int>
+              </Properties>
+              <Item class="UIStroke" referent="1060">
+                <Properties>
+                  <string name="Name">TextStroke</string>
+                  <token name="ApplyStrokeMode">0</token>
+                  <Color3 name="Color">
+                    <R>0</R>
+                    <G>0</G>
+                    <B>0</B>
+                  </Color3>
+                  <token name="LineJoinMode">0</token>
+                  <float name="Thickness">2</float>
+                  <float name="Transparency">0</float>
+                </Properties>
+              </Item>
+              <Item class="UITextSizeConstraint" referent="1061">
+                <Properties>
+                  <string name="Name">UITextSizeConstraint</string>
+                  <int name="MaxTextSize">26</int>
+                  <int name="MinTextSize">8</int>
+                </Properties>
+              </Item>
+            </Item>
+            <Item class="ImageLabel" referent="1062">
+              <Properties>
+                <string name="Name">RewardIcon</string>
+                <float name="BackgroundTransparency">1</float>
+                <Content name="ImageContent">
+                  <null>
+                  </null>
+                </Content>
+                <UDim2 name="Position">
+                  <XS>0.12</XS>
+                  <XO>0</XO>
+                  <YS>0.2</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <token name="ScaleType">3</token>
+                <UDim2 name="Size">
+                  <XS>0.76</XS>
+                  <XO>0</XO>
+                  <YS>0.42</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <bool name="Visible">false</bool>
+                <int name="ZIndex">13</int>
+              </Properties>
+            </Item>
+            <Item class="TextLabel" referent="1063">
+              <Properties>
+                <string name="Name">RewardName</string>
+                <BinaryString name="AttributesSerialize">AgAAAAwAAABJY29uUG9zaXRpb24KCtejPQAAAABSuB4/AAAAAAgAAABJY29uU2l6ZQo9Clc/AAAAALgeBT4AAAAA</BinaryString>
+                <float name="BackgroundTransparency">1</float>
+                <int name="BorderSizePixel">0</int>
+                <Font name="FontFace">
+                  <Family>
+                    <url>rbxasset://fonts/families/GothamSSm.json</url>
+                  </Family>
+                  <Weight>900</Weight>
+                  <Style>Normal</Style>
+                </Font>
+                <UDim2 name="Position">
+                  <XS>0.08</XS>
+                  <XO>0</XO>
+                  <YS>0.25</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <UDim2 name="Size">
+                  <XS>0.84</XS>
+                  <XO>0</XO>
+                  <YS>0.4</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <string name="Text">100 Coins</string>
+                <Color3 name="TextColor3">
+                  <R>1</R>
+                  <G>1</G>
+                  <B>1</B>
+                </Color3>
+                <bool name="TextScaled">true</bool>
+                <bool name="TextWrapped">true</bool>
+                <int name="ZIndex">13</int>
+              </Properties>
+              <Item class="UITextSizeConstraint" referent="1064">
+                <Properties>
+                  <string name="Name">UITextSizeConstraint</string>
+                  <int name="MaxTextSize">22</int>
+                  <int name="MinTextSize">8</int>
+                </Properties>
+              </Item>
+            </Item>
+            <Item class="Frame" referent="1065">
+              <Properties>
+                <string name="Name">StatusBar</string>
+                <Vector2 name="AnchorPoint">
+                  <X>0.5</X>
+                  <Y>1</Y>
+                </Vector2>
+                <Color3 name="BackgroundColor3">
+                  <R>0</R>
+                  <G>0</G>
+                  <B>0</B>
+                </Color3>
+                <float name="BackgroundTransparency">0.45</float>
+                <int name="BorderSizePixel">0</int>
+                <UDim2 name="Position">
+                  <XS>0.5</XS>
+                  <XO>0</XO>
+                  <YS>1</YS>
+                  <YO>-8</YO>
+                </UDim2>
+                <UDim2 name="Size">
+                  <XS>0.8</XS>
+                  <XO>0</XO>
+                  <YS>0.17</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <int name="ZIndex">13</int>
+              </Properties>
+              <Item class="UIGradient" referent="1066">
+                <Properties>
+                  <string name="Name">Shape</string>
+                  <ColorSequence name="Color">0 1 1 1 0 1 1 1 1 0 </ColorSequence>
+                  <float name="Rotation">11.5645</float>
+                  <NumberSequence name="Transparency">0 1 0 0.0296681 1 0 0.0301681 0 0 0.969832 0 0 0.970332 1 0 1 1 0 </NumberSequence>
+                </Properties>
+              </Item>
+              <Item class="TextLabel" referent="1067">
+                <Properties>
+                  <string name="Name">Status</string>
+                  <float name="BackgroundTransparency">1</float>
+                  <int name="BorderSizePixel">0</int>
+                  <Font name="FontFace">
+                    <Family>
+                      <url>rbxasset://fonts/families/Bangers.json</url>
+                    </Family>
+                    <Weight>400</Weight>
+                    <Style>Normal</Style>
+                  </Font>
+                  <UDim2 name="Size">
+                    <XS>1</XS>
+                    <XO>0</XO>
+                    <YS>1</YS>
+                    <YO>0</YO>
+                  </UDim2>
+                  <string name="Text">LOCKED</string>
+                  <Color3 name="TextColor3">
+                    <R>0.623529</R>
+                    <G>0.658824</G>
+                    <B>1</B>
+                  </Color3>
+                  <bool name="TextScaled">true</bool>
+                  <int name="ZIndex">14</int>
+                </Properties>
+                <Item class="UIStroke" referent="1068">
+                  <Properties>
+                    <string name="Name">TextStroke</string>
+                    <token name="ApplyStrokeMode">0</token>
+                    <Color3 name="Color">
+                      <R>0</R>
+                      <G>0</G>
+                      <B>0</B>
+                    </Color3>
+                    <token name="LineJoinMode">0</token>
+                    <float name="Thickness">2</float>
+                    <float name="Transparency">0</float>
+                  </Properties>
+                </Item>
+                <Item class="UITextSizeConstraint" referent="1069">
+                  <Properties>
+                    <string name="Name">UITextSizeConstraint</string>
+                    <int name="MaxTextSize">22</int>
+                    <int name="MinTextSize">8</int>
+                  </Properties>
+                </Item>
+              </Item>
+            </Item>
+            <Item class="Frame" referent="1070">
+              <Properties>
+                <string name="Name">Hover</string>
+                <bool name="Active">false</bool>
+                <Color3 name="BackgroundColor3">
+                  <R>1</R>
+                  <G>1</G>
+                  <B>1</B>
+                </Color3>
+                <float name="BackgroundTransparency">1</float>
+                <int name="BorderSizePixel">0</int>
+                <UDim2 name="Size">
+                  <XS>1</XS>
+                  <XO>0</XO>
+                  <YS>1</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <int name="ZIndex">13</int>
+              </Properties>
+            </Item>
+            <Item class="UIScale" referent="1071">
+              <Properties>
+                <string name="Name">ReactScale</string>
+                <float name="Scale">1</float>
+              </Properties>
+            </Item>
+          </Item>
+          <Item class="TextButton" referent="1072">
+            <Properties>
+              <string name="Name">Day2</string>
+              <bool name="AutoButtonColor">false</bool>
+              <float name="BackgroundTransparency">1</float>
+              <int name="BorderSizePixel">0</int>
+              <UDim2 name="Position">
+                <XS>0.255</XS>
+                <XO>0</XO>
+                <YS>0</YS>
+                <YO>0</YO>
+              </UDim2>
+              <UDim2 name="Size">
+                <XS>0.235</XS>
+                <XO>0</XO>
+                <YS>0.405</YS>
+                <YO>0</YO>
+              </UDim2>
+              <string name="Text"></string>
+              <int name="ZIndex">12</int>
+            </Properties>
+            <Item class="Frame" referent="1073">
+              <Properties>
+                <string name="Name">Fill</string>
+                <Color3 name="BackgroundColor3">
+                  <R>0.113725</R>
+                  <G>0.0980392</G>
+                  <B>0.313725</B>
+                </Color3>
+                <float name="BackgroundTransparency">0</float>
+                <int name="BorderSizePixel">0</int>
+                <UDim2 name="Size">
+                  <XS>1</XS>
+                  <XO>0</XO>
+                  <YS>1</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <int name="ZIndex">12</int>
+              </Properties>
+              <Item class="UICorner" referent="1074">
+                <Properties>
+                  <string name="Name">UICorner</string>
+                  <UDim name="BottomLeftRadius">
+                    <S>0</S>
+                    <O>8</O>
+                  </UDim>
+                  <UDim name="BottomRightRadius">
+                    <S>0</S>
+                    <O>8</O>
+                  </UDim>
+                  <UDim name="TopLeftRadius">
+                    <S>0</S>
+                    <O>8</O>
+                  </UDim>
+                  <UDim name="TopRightRadius">
+                    <S>0</S>
+                    <O>8</O>
+                  </UDim>
+                </Properties>
+              </Item>
+              <Item class="UIGradient" referent="1075">
+                <Properties>
+                  <string name="Name">Shade</string>
+                  <ColorSequence name="Color">0 1 1 1 0 1 0.588235 0.588235 0.686275 0 </ColorSequence>
+                  <float name="Rotation">90</float>
+                </Properties>
+              </Item>
+              <Item class="UIStroke" referent="1076">
+                <Properties>
+                  <string name="Name">Border</string>
+                  <token name="ApplyStrokeMode">1</token>
+                  <Color3 name="Color">
+                    <R>0.478431</R>
+                    <G>0.360784</G>
+                    <B>1</B>
+                  </Color3>
+                  <float name="Thickness">2</float>
+                </Properties>
+              </Item>
+              <Item class="Frame" referent="1077">
+                <Properties>
+                  <string name="Name">Stripes</string>
+                  <bool name="Active">false</bool>
+                  <Color3 name="BackgroundColor3">
+                    <R>1</R>
+                    <G>1</G>
+                    <B>1</B>
+                  </Color3>
+                  <float name="BackgroundTransparency">0</float>
+                  <int name="BorderSizePixel">0</int>
+                  <UDim2 name="Size">
+                    <XS>1</XS>
+                    <XO>0</XO>
+                    <YS>1</YS>
+                    <YO>0</YO>
+                  </UDim2>
+                  <int name="ZIndex">12</int>
+                </Properties>
+                <Item class="UIGradient" referent="1078">
+                  <Properties>
+                    <string name="Name">Bands</string>
+                    <float name="Rotation">25</float>
+                    <NumberSequence name="Transparency">0 1 0 0.0995 1 0 0.1 0.94 0 0.1995 0.94 0 0.2 1 0 0.2995 1 0 0.3 0.94 0 0.3995 0.94 0 0.4 1 0 0.4995 1 0 0.5 0.94 0 0.5995 0.94 0 0.6 1 0 0.6995 1 0 0.7 0.94 0 0.7995 0.94 0 0.8 1 0 0.8995 1 0 0.9 0.94 0 1 0.94 0 </NumberSequence>
+                  </Properties>
+                </Item>
+                <Item class="UICorner" referent="1079">
+                  <Properties>
+                    <string name="Name">UICorner</string>
+                    <UDim name="BottomLeftRadius">
+                      <S>0</S>
+                      <O>8</O>
+                    </UDim>
+                    <UDim name="BottomRightRadius">
+                      <S>0</S>
+                      <O>8</O>
+                    </UDim>
+                    <UDim name="TopLeftRadius">
+                      <S>0</S>
+                      <O>8</O>
+                    </UDim>
+                    <UDim name="TopRightRadius">
+                      <S>0</S>
+                      <O>8</O>
+                    </UDim>
+                  </Properties>
+                </Item>
+              </Item>
+            </Item>
+            <Item class="TextLabel" referent="1080">
+              <Properties>
+                <string name="Name">Day</string>
+                <float name="BackgroundTransparency">1</float>
+                <int name="BorderSizePixel">0</int>
+                <Font name="FontFace">
+                  <Family>
+                    <url>rbxasset://fonts/families/Bangers.json</url>
+                  </Family>
+                  <Weight>400</Weight>
+                  <Style>Normal</Style>
+                </Font>
+                <UDim2 name="Position">
+                  <XS>0.08</XS>
+                  <XO>0</XO>
+                  <YS>0.05</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <UDim2 name="Size">
+                  <XS>0.84</XS>
+                  <XO>0</XO>
+                  <YS>0.16</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <string name="Text">DAY 2</string>
+                <Color3 name="TextColor3">
+                  <R>1</R>
+                  <G>1</G>
+                  <B>1</B>
+                </Color3>
+                <bool name="TextScaled">true</bool>
+                <token name="TextXAlignment">0</token>
+                <int name="ZIndex">13</int>
+              </Properties>
+              <Item class="UIStroke" referent="1081">
+                <Properties>
+                  <string name="Name">TextStroke</string>
+                  <token name="ApplyStrokeMode">0</token>
+                  <Color3 name="Color">
+                    <R>0</R>
+                    <G>0</G>
+                    <B>0</B>
+                  </Color3>
+                  <token name="LineJoinMode">0</token>
+                  <float name="Thickness">2</float>
+                  <float name="Transparency">0</float>
+                </Properties>
+              </Item>
+              <Item class="UITextSizeConstraint" referent="1082">
+                <Properties>
+                  <string name="Name">UITextSizeConstraint</string>
+                  <int name="MaxTextSize">26</int>
+                  <int name="MinTextSize">8</int>
+                </Properties>
+              </Item>
+            </Item>
+            <Item class="ImageLabel" referent="1083">
+              <Properties>
+                <string name="Name">RewardIcon</string>
+                <float name="BackgroundTransparency">1</float>
+                <Content name="ImageContent">
+                  <null>
+                  </null>
+                </Content>
+                <UDim2 name="Position">
+                  <XS>0.12</XS>
+                  <XO>0</XO>
+                  <YS>0.2</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <token name="ScaleType">3</token>
+                <UDim2 name="Size">
+                  <XS>0.76</XS>
+                  <XO>0</XO>
+                  <YS>0.42</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <bool name="Visible">false</bool>
+                <int name="ZIndex">13</int>
+              </Properties>
+            </Item>
+            <Item class="TextLabel" referent="1084">
+              <Properties>
+                <string name="Name">RewardName</string>
+                <BinaryString name="AttributesSerialize">AgAAAAwAAABJY29uUG9zaXRpb24KCtejPQAAAABSuB4/AAAAAAgAAABJY29uU2l6ZQo9Clc/AAAAALgeBT4AAAAA</BinaryString>
+                <float name="BackgroundTransparency">1</float>
+                <int name="BorderSizePixel">0</int>
+                <Font name="FontFace">
+                  <Family>
+                    <url>rbxasset://fonts/families/GothamSSm.json</url>
+                  </Family>
+                  <Weight>900</Weight>
+                  <Style>Normal</Style>
+                </Font>
+                <UDim2 name="Position">
+                  <XS>0.08</XS>
+                  <XO>0</XO>
+                  <YS>0.25</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <UDim2 name="Size">
+                  <XS>0.84</XS>
+                  <XO>0</XO>
+                  <YS>0.4</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <string name="Text">100 Coins</string>
+                <Color3 name="TextColor3">
+                  <R>1</R>
+                  <G>1</G>
+                  <B>1</B>
+                </Color3>
+                <bool name="TextScaled">true</bool>
+                <bool name="TextWrapped">true</bool>
+                <int name="ZIndex">13</int>
+              </Properties>
+              <Item class="UITextSizeConstraint" referent="1085">
+                <Properties>
+                  <string name="Name">UITextSizeConstraint</string>
+                  <int name="MaxTextSize">22</int>
+                  <int name="MinTextSize">8</int>
+                </Properties>
+              </Item>
+            </Item>
+            <Item class="Frame" referent="1086">
+              <Properties>
+                <string name="Name">StatusBar</string>
+                <Vector2 name="AnchorPoint">
+                  <X>0.5</X>
+                  <Y>1</Y>
+                </Vector2>
+                <Color3 name="BackgroundColor3">
+                  <R>0</R>
+                  <G>0</G>
+                  <B>0</B>
+                </Color3>
+                <float name="BackgroundTransparency">0.45</float>
+                <int name="BorderSizePixel">0</int>
+                <UDim2 name="Position">
+                  <XS>0.5</XS>
+                  <XO>0</XO>
+                  <YS>1</YS>
+                  <YO>-8</YO>
+                </UDim2>
+                <UDim2 name="Size">
+                  <XS>0.8</XS>
+                  <XO>0</XO>
+                  <YS>0.17</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <int name="ZIndex">13</int>
+              </Properties>
+              <Item class="UIGradient" referent="1087">
+                <Properties>
+                  <string name="Name">Shape</string>
+                  <ColorSequence name="Color">0 1 1 1 0 1 1 1 1 0 </ColorSequence>
+                  <float name="Rotation">11.5645</float>
+                  <NumberSequence name="Transparency">0 1 0 0.0296681 1 0 0.0301681 0 0 0.969832 0 0 0.970332 1 0 1 1 0 </NumberSequence>
+                </Properties>
+              </Item>
+              <Item class="TextLabel" referent="1088">
+                <Properties>
+                  <string name="Name">Status</string>
+                  <float name="BackgroundTransparency">1</float>
+                  <int name="BorderSizePixel">0</int>
+                  <Font name="FontFace">
+                    <Family>
+                      <url>rbxasset://fonts/families/Bangers.json</url>
+                    </Family>
+                    <Weight>400</Weight>
+                    <Style>Normal</Style>
+                  </Font>
+                  <UDim2 name="Size">
+                    <XS>1</XS>
+                    <XO>0</XO>
+                    <YS>1</YS>
+                    <YO>0</YO>
+                  </UDim2>
+                  <string name="Text">LOCKED</string>
+                  <Color3 name="TextColor3">
+                    <R>0.623529</R>
+                    <G>0.658824</G>
+                    <B>1</B>
+                  </Color3>
+                  <bool name="TextScaled">true</bool>
+                  <int name="ZIndex">14</int>
+                </Properties>
+                <Item class="UIStroke" referent="1089">
+                  <Properties>
+                    <string name="Name">TextStroke</string>
+                    <token name="ApplyStrokeMode">0</token>
+                    <Color3 name="Color">
+                      <R>0</R>
+                      <G>0</G>
+                      <B>0</B>
+                    </Color3>
+                    <token name="LineJoinMode">0</token>
+                    <float name="Thickness">2</float>
+                    <float name="Transparency">0</float>
+                  </Properties>
+                </Item>
+                <Item class="UITextSizeConstraint" referent="1090">
+                  <Properties>
+                    <string name="Name">UITextSizeConstraint</string>
+                    <int name="MaxTextSize">22</int>
+                    <int name="MinTextSize">8</int>
+                  </Properties>
+                </Item>
+              </Item>
+            </Item>
+            <Item class="Frame" referent="1091">
+              <Properties>
+                <string name="Name">Hover</string>
+                <bool name="Active">false</bool>
+                <Color3 name="BackgroundColor3">
+                  <R>1</R>
+                  <G>1</G>
+                  <B>1</B>
+                </Color3>
+                <float name="BackgroundTransparency">1</float>
+                <int name="BorderSizePixel">0</int>
+                <UDim2 name="Size">
+                  <XS>1</XS>
+                  <XO>0</XO>
+                  <YS>1</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <int name="ZIndex">13</int>
+              </Properties>
+            </Item>
+            <Item class="UIScale" referent="1092">
+              <Properties>
+                <string name="Name">ReactScale</string>
+                <float name="Scale">1</float>
+              </Properties>
+            </Item>
+          </Item>
+          <Item class="TextButton" referent="1093">
+            <Properties>
+              <string name="Name">Day3</string>
+              <bool name="AutoButtonColor">false</bool>
+              <float name="BackgroundTransparency">1</float>
+              <int name="BorderSizePixel">0</int>
+              <UDim2 name="Position">
+                <XS>0.51</XS>
+                <XO>0</XO>
+                <YS>0</YS>
+                <YO>0</YO>
+              </UDim2>
+              <UDim2 name="Size">
+                <XS>0.235</XS>
+                <XO>0</XO>
+                <YS>0.405</YS>
+                <YO>0</YO>
+              </UDim2>
+              <string name="Text"></string>
+              <int name="ZIndex">12</int>
+            </Properties>
+            <Item class="Frame" referent="1094">
+              <Properties>
+                <string name="Name">Fill</string>
+                <Color3 name="BackgroundColor3">
+                  <R>0.113725</R>
+                  <G>0.0980392</G>
+                  <B>0.313725</B>
+                </Color3>
+                <float name="BackgroundTransparency">0</float>
+                <int name="BorderSizePixel">0</int>
+                <UDim2 name="Size">
+                  <XS>1</XS>
+                  <XO>0</XO>
+                  <YS>1</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <int name="ZIndex">12</int>
+              </Properties>
+              <Item class="UICorner" referent="1095">
+                <Properties>
+                  <string name="Name">UICorner</string>
+                  <UDim name="BottomLeftRadius">
+                    <S>0</S>
+                    <O>8</O>
+                  </UDim>
+                  <UDim name="BottomRightRadius">
+                    <S>0</S>
+                    <O>8</O>
+                  </UDim>
+                  <UDim name="TopLeftRadius">
+                    <S>0</S>
+                    <O>8</O>
+                  </UDim>
+                  <UDim name="TopRightRadius">
+                    <S>0</S>
+                    <O>8</O>
+                  </UDim>
+                </Properties>
+              </Item>
+              <Item class="UIGradient" referent="1096">
+                <Properties>
+                  <string name="Name">Shade</string>
+                  <ColorSequence name="Color">0 1 1 1 0 1 0.588235 0.588235 0.686275 0 </ColorSequence>
+                  <float name="Rotation">90</float>
+                </Properties>
+              </Item>
+              <Item class="UIStroke" referent="1097">
+                <Properties>
+                  <string name="Name">Border</string>
+                  <token name="ApplyStrokeMode">1</token>
+                  <Color3 name="Color">
+                    <R>0.478431</R>
+                    <G>0.360784</G>
+                    <B>1</B>
+                  </Color3>
+                  <float name="Thickness">2</float>
+                </Properties>
+              </Item>
+              <Item class="Frame" referent="1098">
+                <Properties>
+                  <string name="Name">Stripes</string>
+                  <bool name="Active">false</bool>
+                  <Color3 name="BackgroundColor3">
+                    <R>1</R>
+                    <G>1</G>
+                    <B>1</B>
+                  </Color3>
+                  <float name="BackgroundTransparency">0</float>
+                  <int name="BorderSizePixel">0</int>
+                  <UDim2 name="Size">
+                    <XS>1</XS>
+                    <XO>0</XO>
+                    <YS>1</YS>
+                    <YO>0</YO>
+                  </UDim2>
+                  <int name="ZIndex">12</int>
+                </Properties>
+                <Item class="UIGradient" referent="1099">
+                  <Properties>
+                    <string name="Name">Bands</string>
+                    <float name="Rotation">25</float>
+                    <NumberSequence name="Transparency">0 1 0 0.0995 1 0 0.1 0.94 0 0.1995 0.94 0 0.2 1 0 0.2995 1 0 0.3 0.94 0 0.3995 0.94 0 0.4 1 0 0.4995 1 0 0.5 0.94 0 0.5995 0.94 0 0.6 1 0 0.6995 1 0 0.7 0.94 0 0.7995 0.94 0 0.8 1 0 0.8995 1 0 0.9 0.94 0 1 0.94 0 </NumberSequence>
+                  </Properties>
+                </Item>
+                <Item class="UICorner" referent="1100">
+                  <Properties>
+                    <string name="Name">UICorner</string>
+                    <UDim name="BottomLeftRadius">
+                      <S>0</S>
+                      <O>8</O>
+                    </UDim>
+                    <UDim name="BottomRightRadius">
+                      <S>0</S>
+                      <O>8</O>
+                    </UDim>
+                    <UDim name="TopLeftRadius">
+                      <S>0</S>
+                      <O>8</O>
+                    </UDim>
+                    <UDim name="TopRightRadius">
+                      <S>0</S>
+                      <O>8</O>
+                    </UDim>
+                  </Properties>
+                </Item>
+              </Item>
+            </Item>
+            <Item class="TextLabel" referent="1101">
+              <Properties>
+                <string name="Name">Day</string>
+                <float name="BackgroundTransparency">1</float>
+                <int name="BorderSizePixel">0</int>
+                <Font name="FontFace">
+                  <Family>
+                    <url>rbxasset://fonts/families/Bangers.json</url>
+                  </Family>
+                  <Weight>400</Weight>
+                  <Style>Normal</Style>
+                </Font>
+                <UDim2 name="Position">
+                  <XS>0.08</XS>
+                  <XO>0</XO>
+                  <YS>0.05</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <UDim2 name="Size">
+                  <XS>0.84</XS>
+                  <XO>0</XO>
+                  <YS>0.16</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <string name="Text">DAY 3</string>
+                <Color3 name="TextColor3">
+                  <R>1</R>
+                  <G>1</G>
+                  <B>1</B>
+                </Color3>
+                <bool name="TextScaled">true</bool>
+                <token name="TextXAlignment">0</token>
+                <int name="ZIndex">13</int>
+              </Properties>
+              <Item class="UIStroke" referent="1102">
+                <Properties>
+                  <string name="Name">TextStroke</string>
+                  <token name="ApplyStrokeMode">0</token>
+                  <Color3 name="Color">
+                    <R>0</R>
+                    <G>0</G>
+                    <B>0</B>
+                  </Color3>
+                  <token name="LineJoinMode">0</token>
+                  <float name="Thickness">2</float>
+                  <float name="Transparency">0</float>
+                </Properties>
+              </Item>
+              <Item class="UITextSizeConstraint" referent="1103">
+                <Properties>
+                  <string name="Name">UITextSizeConstraint</string>
+                  <int name="MaxTextSize">26</int>
+                  <int name="MinTextSize">8</int>
+                </Properties>
+              </Item>
+            </Item>
+            <Item class="ImageLabel" referent="1104">
+              <Properties>
+                <string name="Name">RewardIcon</string>
+                <float name="BackgroundTransparency">1</float>
+                <Content name="ImageContent">
+                  <null>
+                  </null>
+                </Content>
+                <UDim2 name="Position">
+                  <XS>0.12</XS>
+                  <XO>0</XO>
+                  <YS>0.2</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <token name="ScaleType">3</token>
+                <UDim2 name="Size">
+                  <XS>0.76</XS>
+                  <XO>0</XO>
+                  <YS>0.42</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <bool name="Visible">false</bool>
+                <int name="ZIndex">13</int>
+              </Properties>
+            </Item>
+            <Item class="TextLabel" referent="1105">
+              <Properties>
+                <string name="Name">RewardName</string>
+                <BinaryString name="AttributesSerialize">AgAAAAwAAABJY29uUG9zaXRpb24KCtejPQAAAABSuB4/AAAAAAgAAABJY29uU2l6ZQo9Clc/AAAAALgeBT4AAAAA</BinaryString>
+                <float name="BackgroundTransparency">1</float>
+                <int name="BorderSizePixel">0</int>
+                <Font name="FontFace">
+                  <Family>
+                    <url>rbxasset://fonts/families/GothamSSm.json</url>
+                  </Family>
+                  <Weight>900</Weight>
+                  <Style>Normal</Style>
+                </Font>
+                <UDim2 name="Position">
+                  <XS>0.08</XS>
+                  <XO>0</XO>
+                  <YS>0.25</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <UDim2 name="Size">
+                  <XS>0.84</XS>
+                  <XO>0</XO>
+                  <YS>0.4</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <string name="Text">100 Coins</string>
+                <Color3 name="TextColor3">
+                  <R>1</R>
+                  <G>1</G>
+                  <B>1</B>
+                </Color3>
+                <bool name="TextScaled">true</bool>
+                <bool name="TextWrapped">true</bool>
+                <int name="ZIndex">13</int>
+              </Properties>
+              <Item class="UITextSizeConstraint" referent="1106">
+                <Properties>
+                  <string name="Name">UITextSizeConstraint</string>
+                  <int name="MaxTextSize">22</int>
+                  <int name="MinTextSize">8</int>
+                </Properties>
+              </Item>
+            </Item>
+            <Item class="Frame" referent="1107">
+              <Properties>
+                <string name="Name">StatusBar</string>
+                <Vector2 name="AnchorPoint">
+                  <X>0.5</X>
+                  <Y>1</Y>
+                </Vector2>
+                <Color3 name="BackgroundColor3">
+                  <R>0</R>
+                  <G>0</G>
+                  <B>0</B>
+                </Color3>
+                <float name="BackgroundTransparency">0.45</float>
+                <int name="BorderSizePixel">0</int>
+                <UDim2 name="Position">
+                  <XS>0.5</XS>
+                  <XO>0</XO>
+                  <YS>1</YS>
+                  <YO>-8</YO>
+                </UDim2>
+                <UDim2 name="Size">
+                  <XS>0.8</XS>
+                  <XO>0</XO>
+                  <YS>0.17</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <int name="ZIndex">13</int>
+              </Properties>
+              <Item class="UIGradient" referent="1108">
+                <Properties>
+                  <string name="Name">Shape</string>
+                  <ColorSequence name="Color">0 1 1 1 0 1 1 1 1 0 </ColorSequence>
+                  <float name="Rotation">11.5645</float>
+                  <NumberSequence name="Transparency">0 1 0 0.0296681 1 0 0.0301681 0 0 0.969832 0 0 0.970332 1 0 1 1 0 </NumberSequence>
+                </Properties>
+              </Item>
+              <Item class="TextLabel" referent="1109">
+                <Properties>
+                  <string name="Name">Status</string>
+                  <float name="BackgroundTransparency">1</float>
+                  <int name="BorderSizePixel">0</int>
+                  <Font name="FontFace">
+                    <Family>
+                      <url>rbxasset://fonts/families/Bangers.json</url>
+                    </Family>
+                    <Weight>400</Weight>
+                    <Style>Normal</Style>
+                  </Font>
+                  <UDim2 name="Size">
+                    <XS>1</XS>
+                    <XO>0</XO>
+                    <YS>1</YS>
+                    <YO>0</YO>
+                  </UDim2>
+                  <string name="Text">LOCKED</string>
+                  <Color3 name="TextColor3">
+                    <R>0.623529</R>
+                    <G>0.658824</G>
+                    <B>1</B>
+                  </Color3>
+                  <bool name="TextScaled">true</bool>
+                  <int name="ZIndex">14</int>
+                </Properties>
+                <Item class="UIStroke" referent="1110">
+                  <Properties>
+                    <string name="Name">TextStroke</string>
+                    <token name="ApplyStrokeMode">0</token>
+                    <Color3 name="Color">
+                      <R>0</R>
+                      <G>0</G>
+                      <B>0</B>
+                    </Color3>
+                    <token name="LineJoinMode">0</token>
+                    <float name="Thickness">2</float>
+                    <float name="Transparency">0</float>
+                  </Properties>
+                </Item>
+                <Item class="UITextSizeConstraint" referent="1111">
+                  <Properties>
+                    <string name="Name">UITextSizeConstraint</string>
+                    <int name="MaxTextSize">22</int>
+                    <int name="MinTextSize">8</int>
+                  </Properties>
+                </Item>
+              </Item>
+            </Item>
+            <Item class="Frame" referent="1112">
+              <Properties>
+                <string name="Name">Hover</string>
+                <bool name="Active">false</bool>
+                <Color3 name="BackgroundColor3">
+                  <R>1</R>
+                  <G>1</G>
+                  <B>1</B>
+                </Color3>
+                <float name="BackgroundTransparency">1</float>
+                <int name="BorderSizePixel">0</int>
+                <UDim2 name="Size">
+                  <XS>1</XS>
+                  <XO>0</XO>
+                  <YS>1</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <int name="ZIndex">13</int>
+              </Properties>
+            </Item>
+            <Item class="UIScale" referent="1113">
+              <Properties>
+                <string name="Name">ReactScale</string>
+                <float name="Scale">1</float>
+              </Properties>
+            </Item>
+          </Item>
+          <Item class="TextButton" referent="1114">
+            <Properties>
+              <string name="Name">Day4</string>
+              <bool name="AutoButtonColor">false</bool>
+              <float name="BackgroundTransparency">1</float>
+              <int name="BorderSizePixel">0</int>
+              <UDim2 name="Position">
+                <XS>0</XS>
+                <XO>0</XO>
+                <YS>0.435</YS>
+                <YO>0</YO>
+              </UDim2>
+              <UDim2 name="Size">
+                <XS>0.235</XS>
+                <XO>0</XO>
+                <YS>0.405</YS>
+                <YO>0</YO>
+              </UDim2>
+              <string name="Text"></string>
+              <int name="ZIndex">12</int>
+            </Properties>
+            <Item class="Frame" referent="1115">
+              <Properties>
+                <string name="Name">Fill</string>
+                <Color3 name="BackgroundColor3">
+                  <R>0.113725</R>
+                  <G>0.0980392</G>
+                  <B>0.313725</B>
+                </Color3>
+                <float name="BackgroundTransparency">0</float>
+                <int name="BorderSizePixel">0</int>
+                <UDim2 name="Size">
+                  <XS>1</XS>
+                  <XO>0</XO>
+                  <YS>1</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <int name="ZIndex">12</int>
+              </Properties>
+              <Item class="UICorner" referent="1116">
+                <Properties>
+                  <string name="Name">UICorner</string>
+                  <UDim name="BottomLeftRadius">
+                    <S>0</S>
+                    <O>8</O>
+                  </UDim>
+                  <UDim name="BottomRightRadius">
+                    <S>0</S>
+                    <O>8</O>
+                  </UDim>
+                  <UDim name="TopLeftRadius">
+                    <S>0</S>
+                    <O>8</O>
+                  </UDim>
+                  <UDim name="TopRightRadius">
+                    <S>0</S>
+                    <O>8</O>
+                  </UDim>
+                </Properties>
+              </Item>
+              <Item class="UIGradient" referent="1117">
+                <Properties>
+                  <string name="Name">Shade</string>
+                  <ColorSequence name="Color">0 1 1 1 0 1 0.588235 0.588235 0.686275 0 </ColorSequence>
+                  <float name="Rotation">90</float>
+                </Properties>
+              </Item>
+              <Item class="UIStroke" referent="1118">
+                <Properties>
+                  <string name="Name">Border</string>
+                  <token name="ApplyStrokeMode">1</token>
+                  <Color3 name="Color">
+                    <R>0.478431</R>
+                    <G>0.360784</G>
+                    <B>1</B>
+                  </Color3>
+                  <float name="Thickness">2</float>
+                </Properties>
+              </Item>
+              <Item class="Frame" referent="1119">
+                <Properties>
+                  <string name="Name">Stripes</string>
+                  <bool name="Active">false</bool>
+                  <Color3 name="BackgroundColor3">
+                    <R>1</R>
+                    <G>1</G>
+                    <B>1</B>
+                  </Color3>
+                  <float name="BackgroundTransparency">0</float>
+                  <int name="BorderSizePixel">0</int>
+                  <UDim2 name="Size">
+                    <XS>1</XS>
+                    <XO>0</XO>
+                    <YS>1</YS>
+                    <YO>0</YO>
+                  </UDim2>
+                  <int name="ZIndex">12</int>
+                </Properties>
+                <Item class="UIGradient" referent="1120">
+                  <Properties>
+                    <string name="Name">Bands</string>
+                    <float name="Rotation">25</float>
+                    <NumberSequence name="Transparency">0 1 0 0.0995 1 0 0.1 0.94 0 0.1995 0.94 0 0.2 1 0 0.2995 1 0 0.3 0.94 0 0.3995 0.94 0 0.4 1 0 0.4995 1 0 0.5 0.94 0 0.5995 0.94 0 0.6 1 0 0.6995 1 0 0.7 0.94 0 0.7995 0.94 0 0.8 1 0 0.8995 1 0 0.9 0.94 0 1 0.94 0 </NumberSequence>
+                  </Properties>
+                </Item>
+                <Item class="UICorner" referent="1121">
+                  <Properties>
+                    <string name="Name">UICorner</string>
+                    <UDim name="BottomLeftRadius">
+                      <S>0</S>
+                      <O>8</O>
+                    </UDim>
+                    <UDim name="BottomRightRadius">
+                      <S>0</S>
+                      <O>8</O>
+                    </UDim>
+                    <UDim name="TopLeftRadius">
+                      <S>0</S>
+                      <O>8</O>
+                    </UDim>
+                    <UDim name="TopRightRadius">
+                      <S>0</S>
+                      <O>8</O>
+                    </UDim>
+                  </Properties>
+                </Item>
+              </Item>
+            </Item>
+            <Item class="TextLabel" referent="1122">
+              <Properties>
+                <string name="Name">Day</string>
+                <float name="BackgroundTransparency">1</float>
+                <int name="BorderSizePixel">0</int>
+                <Font name="FontFace">
+                  <Family>
+                    <url>rbxasset://fonts/families/Bangers.json</url>
+                  </Family>
+                  <Weight>400</Weight>
+                  <Style>Normal</Style>
+                </Font>
+                <UDim2 name="Position">
+                  <XS>0.08</XS>
+                  <XO>0</XO>
+                  <YS>0.05</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <UDim2 name="Size">
+                  <XS>0.84</XS>
+                  <XO>0</XO>
+                  <YS>0.16</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <string name="Text">DAY 4</string>
+                <Color3 name="TextColor3">
+                  <R>1</R>
+                  <G>1</G>
+                  <B>1</B>
+                </Color3>
+                <bool name="TextScaled">true</bool>
+                <token name="TextXAlignment">0</token>
+                <int name="ZIndex">13</int>
+              </Properties>
+              <Item class="UIStroke" referent="1123">
+                <Properties>
+                  <string name="Name">TextStroke</string>
+                  <token name="ApplyStrokeMode">0</token>
+                  <Color3 name="Color">
+                    <R>0</R>
+                    <G>0</G>
+                    <B>0</B>
+                  </Color3>
+                  <token name="LineJoinMode">0</token>
+                  <float name="Thickness">2</float>
+                  <float name="Transparency">0</float>
+                </Properties>
+              </Item>
+              <Item class="UITextSizeConstraint" referent="1124">
+                <Properties>
+                  <string name="Name">UITextSizeConstraint</string>
+                  <int name="MaxTextSize">26</int>
+                  <int name="MinTextSize">8</int>
+                </Properties>
+              </Item>
+            </Item>
+            <Item class="ImageLabel" referent="1125">
+              <Properties>
+                <string name="Name">RewardIcon</string>
+                <float name="BackgroundTransparency">1</float>
+                <Content name="ImageContent">
+                  <null>
+                  </null>
+                </Content>
+                <UDim2 name="Position">
+                  <XS>0.12</XS>
+                  <XO>0</XO>
+                  <YS>0.2</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <token name="ScaleType">3</token>
+                <UDim2 name="Size">
+                  <XS>0.76</XS>
+                  <XO>0</XO>
+                  <YS>0.42</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <bool name="Visible">false</bool>
+                <int name="ZIndex">13</int>
+              </Properties>
+            </Item>
+            <Item class="TextLabel" referent="1126">
+              <Properties>
+                <string name="Name">RewardName</string>
+                <BinaryString name="AttributesSerialize">AgAAAAwAAABJY29uUG9zaXRpb24KCtejPQAAAABSuB4/AAAAAAgAAABJY29uU2l6ZQo9Clc/AAAAALgeBT4AAAAA</BinaryString>
+                <float name="BackgroundTransparency">1</float>
+                <int name="BorderSizePixel">0</int>
+                <Font name="FontFace">
+                  <Family>
+                    <url>rbxasset://fonts/families/GothamSSm.json</url>
+                  </Family>
+                  <Weight>900</Weight>
+                  <Style>Normal</Style>
+                </Font>
+                <UDim2 name="Position">
+                  <XS>0.08</XS>
+                  <XO>0</XO>
+                  <YS>0.25</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <UDim2 name="Size">
+                  <XS>0.84</XS>
+                  <XO>0</XO>
+                  <YS>0.4</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <string name="Text">100 Coins</string>
+                <Color3 name="TextColor3">
+                  <R>1</R>
+                  <G>1</G>
+                  <B>1</B>
+                </Color3>
+                <bool name="TextScaled">true</bool>
+                <bool name="TextWrapped">true</bool>
+                <int name="ZIndex">13</int>
+              </Properties>
+              <Item class="UITextSizeConstraint" referent="1127">
+                <Properties>
+                  <string name="Name">UITextSizeConstraint</string>
+                  <int name="MaxTextSize">22</int>
+                  <int name="MinTextSize">8</int>
+                </Properties>
+              </Item>
+            </Item>
+            <Item class="Frame" referent="1128">
+              <Properties>
+                <string name="Name">StatusBar</string>
+                <Vector2 name="AnchorPoint">
+                  <X>0.5</X>
+                  <Y>1</Y>
+                </Vector2>
+                <Color3 name="BackgroundColor3">
+                  <R>0</R>
+                  <G>0</G>
+                  <B>0</B>
+                </Color3>
+                <float name="BackgroundTransparency">0.45</float>
+                <int name="BorderSizePixel">0</int>
+                <UDim2 name="Position">
+                  <XS>0.5</XS>
+                  <XO>0</XO>
+                  <YS>1</YS>
+                  <YO>-8</YO>
+                </UDim2>
+                <UDim2 name="Size">
+                  <XS>0.8</XS>
+                  <XO>0</XO>
+                  <YS>0.17</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <int name="ZIndex">13</int>
+              </Properties>
+              <Item class="UIGradient" referent="1129">
+                <Properties>
+                  <string name="Name">Shape</string>
+                  <ColorSequence name="Color">0 1 1 1 0 1 1 1 1 0 </ColorSequence>
+                  <float name="Rotation">11.5645</float>
+                  <NumberSequence name="Transparency">0 1 0 0.0296681 1 0 0.0301681 0 0 0.969832 0 0 0.970332 1 0 1 1 0 </NumberSequence>
+                </Properties>
+              </Item>
+              <Item class="TextLabel" referent="1130">
+                <Properties>
+                  <string name="Name">Status</string>
+                  <float name="BackgroundTransparency">1</float>
+                  <int name="BorderSizePixel">0</int>
+                  <Font name="FontFace">
+                    <Family>
+                      <url>rbxasset://fonts/families/Bangers.json</url>
+                    </Family>
+                    <Weight>400</Weight>
+                    <Style>Normal</Style>
+                  </Font>
+                  <UDim2 name="Size">
+                    <XS>1</XS>
+                    <XO>0</XO>
+                    <YS>1</YS>
+                    <YO>0</YO>
+                  </UDim2>
+                  <string name="Text">LOCKED</string>
+                  <Color3 name="TextColor3">
+                    <R>0.623529</R>
+                    <G>0.658824</G>
+                    <B>1</B>
+                  </Color3>
+                  <bool name="TextScaled">true</bool>
+                  <int name="ZIndex">14</int>
+                </Properties>
+                <Item class="UIStroke" referent="1131">
+                  <Properties>
+                    <string name="Name">TextStroke</string>
+                    <token name="ApplyStrokeMode">0</token>
+                    <Color3 name="Color">
+                      <R>0</R>
+                      <G>0</G>
+                      <B>0</B>
+                    </Color3>
+                    <token name="LineJoinMode">0</token>
+                    <float name="Thickness">2</float>
+                    <float name="Transparency">0</float>
+                  </Properties>
+                </Item>
+                <Item class="UITextSizeConstraint" referent="1132">
+                  <Properties>
+                    <string name="Name">UITextSizeConstraint</string>
+                    <int name="MaxTextSize">22</int>
+                    <int name="MinTextSize">8</int>
+                  </Properties>
+                </Item>
+              </Item>
+            </Item>
+            <Item class="Frame" referent="1133">
+              <Properties>
+                <string name="Name">Hover</string>
+                <bool name="Active">false</bool>
+                <Color3 name="BackgroundColor3">
+                  <R>1</R>
+                  <G>1</G>
+                  <B>1</B>
+                </Color3>
+                <float name="BackgroundTransparency">1</float>
+                <int name="BorderSizePixel">0</int>
+                <UDim2 name="Size">
+                  <XS>1</XS>
+                  <XO>0</XO>
+                  <YS>1</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <int name="ZIndex">13</int>
+              </Properties>
+            </Item>
+            <Item class="UIScale" referent="1134">
+              <Properties>
+                <string name="Name">ReactScale</string>
+                <float name="Scale">1</float>
+              </Properties>
+            </Item>
+          </Item>
+          <Item class="TextButton" referent="1135">
+            <Properties>
+              <string name="Name">Day5</string>
+              <bool name="AutoButtonColor">false</bool>
+              <float name="BackgroundTransparency">1</float>
+              <int name="BorderSizePixel">0</int>
+              <UDim2 name="Position">
+                <XS>0.255</XS>
+                <XO>0</XO>
+                <YS>0.435</YS>
+                <YO>0</YO>
+              </UDim2>
+              <UDim2 name="Size">
+                <XS>0.235</XS>
+                <XO>0</XO>
+                <YS>0.405</YS>
+                <YO>0</YO>
+              </UDim2>
+              <string name="Text"></string>
+              <int name="ZIndex">12</int>
+            </Properties>
+            <Item class="Frame" referent="1136">
+              <Properties>
+                <string name="Name">Fill</string>
+                <Color3 name="BackgroundColor3">
+                  <R>0.113725</R>
+                  <G>0.0980392</G>
+                  <B>0.313725</B>
+                </Color3>
+                <float name="BackgroundTransparency">0</float>
+                <int name="BorderSizePixel">0</int>
+                <UDim2 name="Size">
+                  <XS>1</XS>
+                  <XO>0</XO>
+                  <YS>1</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <int name="ZIndex">12</int>
+              </Properties>
+              <Item class="UICorner" referent="1137">
+                <Properties>
+                  <string name="Name">UICorner</string>
+                  <UDim name="BottomLeftRadius">
+                    <S>0</S>
+                    <O>8</O>
+                  </UDim>
+                  <UDim name="BottomRightRadius">
+                    <S>0</S>
+                    <O>8</O>
+                  </UDim>
+                  <UDim name="TopLeftRadius">
+                    <S>0</S>
+                    <O>8</O>
+                  </UDim>
+                  <UDim name="TopRightRadius">
+                    <S>0</S>
+                    <O>8</O>
+                  </UDim>
+                </Properties>
+              </Item>
+              <Item class="UIGradient" referent="1138">
+                <Properties>
+                  <string name="Name">Shade</string>
+                  <ColorSequence name="Color">0 1 1 1 0 1 0.588235 0.588235 0.686275 0 </ColorSequence>
+                  <float name="Rotation">90</float>
+                </Properties>
+              </Item>
+              <Item class="UIStroke" referent="1139">
+                <Properties>
+                  <string name="Name">Border</string>
+                  <token name="ApplyStrokeMode">1</token>
+                  <Color3 name="Color">
+                    <R>0.478431</R>
+                    <G>0.360784</G>
+                    <B>1</B>
+                  </Color3>
+                  <float name="Thickness">2</float>
+                </Properties>
+              </Item>
+              <Item class="Frame" referent="1140">
+                <Properties>
+                  <string name="Name">Stripes</string>
+                  <bool name="Active">false</bool>
+                  <Color3 name="BackgroundColor3">
+                    <R>1</R>
+                    <G>1</G>
+                    <B>1</B>
+                  </Color3>
+                  <float name="BackgroundTransparency">0</float>
+                  <int name="BorderSizePixel">0</int>
+                  <UDim2 name="Size">
+                    <XS>1</XS>
+                    <XO>0</XO>
+                    <YS>1</YS>
+                    <YO>0</YO>
+                  </UDim2>
+                  <int name="ZIndex">12</int>
+                </Properties>
+                <Item class="UIGradient" referent="1141">
+                  <Properties>
+                    <string name="Name">Bands</string>
+                    <float name="Rotation">25</float>
+                    <NumberSequence name="Transparency">0 1 0 0.0995 1 0 0.1 0.94 0 0.1995 0.94 0 0.2 1 0 0.2995 1 0 0.3 0.94 0 0.3995 0.94 0 0.4 1 0 0.4995 1 0 0.5 0.94 0 0.5995 0.94 0 0.6 1 0 0.6995 1 0 0.7 0.94 0 0.7995 0.94 0 0.8 1 0 0.8995 1 0 0.9 0.94 0 1 0.94 0 </NumberSequence>
+                  </Properties>
+                </Item>
+                <Item class="UICorner" referent="1142">
+                  <Properties>
+                    <string name="Name">UICorner</string>
+                    <UDim name="BottomLeftRadius">
+                      <S>0</S>
+                      <O>8</O>
+                    </UDim>
+                    <UDim name="BottomRightRadius">
+                      <S>0</S>
+                      <O>8</O>
+                    </UDim>
+                    <UDim name="TopLeftRadius">
+                      <S>0</S>
+                      <O>8</O>
+                    </UDim>
+                    <UDim name="TopRightRadius">
+                      <S>0</S>
+                      <O>8</O>
+                    </UDim>
+                  </Properties>
+                </Item>
+              </Item>
+            </Item>
+            <Item class="TextLabel" referent="1143">
+              <Properties>
+                <string name="Name">Day</string>
+                <float name="BackgroundTransparency">1</float>
+                <int name="BorderSizePixel">0</int>
+                <Font name="FontFace">
+                  <Family>
+                    <url>rbxasset://fonts/families/Bangers.json</url>
+                  </Family>
+                  <Weight>400</Weight>
+                  <Style>Normal</Style>
+                </Font>
+                <UDim2 name="Position">
+                  <XS>0.08</XS>
+                  <XO>0</XO>
+                  <YS>0.05</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <UDim2 name="Size">
+                  <XS>0.84</XS>
+                  <XO>0</XO>
+                  <YS>0.16</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <string name="Text">DAY 5</string>
+                <Color3 name="TextColor3">
+                  <R>1</R>
+                  <G>1</G>
+                  <B>1</B>
+                </Color3>
+                <bool name="TextScaled">true</bool>
+                <token name="TextXAlignment">0</token>
+                <int name="ZIndex">13</int>
+              </Properties>
+              <Item class="UIStroke" referent="1144">
+                <Properties>
+                  <string name="Name">TextStroke</string>
+                  <token name="ApplyStrokeMode">0</token>
+                  <Color3 name="Color">
+                    <R>0</R>
+                    <G>0</G>
+                    <B>0</B>
+                  </Color3>
+                  <token name="LineJoinMode">0</token>
+                  <float name="Thickness">2</float>
+                  <float name="Transparency">0</float>
+                </Properties>
+              </Item>
+              <Item class="UITextSizeConstraint" referent="1145">
+                <Properties>
+                  <string name="Name">UITextSizeConstraint</string>
+                  <int name="MaxTextSize">26</int>
+                  <int name="MinTextSize">8</int>
+                </Properties>
+              </Item>
+            </Item>
+            <Item class="ImageLabel" referent="1146">
+              <Properties>
+                <string name="Name">RewardIcon</string>
+                <float name="BackgroundTransparency">1</float>
+                <Content name="ImageContent">
+                  <null>
+                  </null>
+                </Content>
+                <UDim2 name="Position">
+                  <XS>0.12</XS>
+                  <XO>0</XO>
+                  <YS>0.2</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <token name="ScaleType">3</token>
+                <UDim2 name="Size">
+                  <XS>0.76</XS>
+                  <XO>0</XO>
+                  <YS>0.42</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <bool name="Visible">false</bool>
+                <int name="ZIndex">13</int>
+              </Properties>
+            </Item>
+            <Item class="TextLabel" referent="1147">
+              <Properties>
+                <string name="Name">RewardName</string>
+                <BinaryString name="AttributesSerialize">AgAAAAwAAABJY29uUG9zaXRpb24KCtejPQAAAABSuB4/AAAAAAgAAABJY29uU2l6ZQo9Clc/AAAAALgeBT4AAAAA</BinaryString>
+                <float name="BackgroundTransparency">1</float>
+                <int name="BorderSizePixel">0</int>
+                <Font name="FontFace">
+                  <Family>
+                    <url>rbxasset://fonts/families/GothamSSm.json</url>
+                  </Family>
+                  <Weight>900</Weight>
+                  <Style>Normal</Style>
+                </Font>
+                <UDim2 name="Position">
+                  <XS>0.08</XS>
+                  <XO>0</XO>
+                  <YS>0.25</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <UDim2 name="Size">
+                  <XS>0.84</XS>
+                  <XO>0</XO>
+                  <YS>0.4</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <string name="Text">100 Coins</string>
+                <Color3 name="TextColor3">
+                  <R>1</R>
+                  <G>1</G>
+                  <B>1</B>
+                </Color3>
+                <bool name="TextScaled">true</bool>
+                <bool name="TextWrapped">true</bool>
+                <int name="ZIndex">13</int>
+              </Properties>
+              <Item class="UITextSizeConstraint" referent="1148">
+                <Properties>
+                  <string name="Name">UITextSizeConstraint</string>
+                  <int name="MaxTextSize">22</int>
+                  <int name="MinTextSize">8</int>
+                </Properties>
+              </Item>
+            </Item>
+            <Item class="Frame" referent="1149">
+              <Properties>
+                <string name="Name">StatusBar</string>
+                <Vector2 name="AnchorPoint">
+                  <X>0.5</X>
+                  <Y>1</Y>
+                </Vector2>
+                <Color3 name="BackgroundColor3">
+                  <R>0</R>
+                  <G>0</G>
+                  <B>0</B>
+                </Color3>
+                <float name="BackgroundTransparency">0.45</float>
+                <int name="BorderSizePixel">0</int>
+                <UDim2 name="Position">
+                  <XS>0.5</XS>
+                  <XO>0</XO>
+                  <YS>1</YS>
+                  <YO>-8</YO>
+                </UDim2>
+                <UDim2 name="Size">
+                  <XS>0.8</XS>
+                  <XO>0</XO>
+                  <YS>0.17</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <int name="ZIndex">13</int>
+              </Properties>
+              <Item class="UIGradient" referent="1150">
+                <Properties>
+                  <string name="Name">Shape</string>
+                  <ColorSequence name="Color">0 1 1 1 0 1 1 1 1 0 </ColorSequence>
+                  <float name="Rotation">11.5645</float>
+                  <NumberSequence name="Transparency">0 1 0 0.0296681 1 0 0.0301681 0 0 0.969832 0 0 0.970332 1 0 1 1 0 </NumberSequence>
+                </Properties>
+              </Item>
+              <Item class="TextLabel" referent="1151">
+                <Properties>
+                  <string name="Name">Status</string>
+                  <float name="BackgroundTransparency">1</float>
+                  <int name="BorderSizePixel">0</int>
+                  <Font name="FontFace">
+                    <Family>
+                      <url>rbxasset://fonts/families/Bangers.json</url>
+                    </Family>
+                    <Weight>400</Weight>
+                    <Style>Normal</Style>
+                  </Font>
+                  <UDim2 name="Size">
+                    <XS>1</XS>
+                    <XO>0</XO>
+                    <YS>1</YS>
+                    <YO>0</YO>
+                  </UDim2>
+                  <string name="Text">LOCKED</string>
+                  <Color3 name="TextColor3">
+                    <R>0.623529</R>
+                    <G>0.658824</G>
+                    <B>1</B>
+                  </Color3>
+                  <bool name="TextScaled">true</bool>
+                  <int name="ZIndex">14</int>
+                </Properties>
+                <Item class="UIStroke" referent="1152">
+                  <Properties>
+                    <string name="Name">TextStroke</string>
+                    <token name="ApplyStrokeMode">0</token>
+                    <Color3 name="Color">
+                      <R>0</R>
+                      <G>0</G>
+                      <B>0</B>
+                    </Color3>
+                    <token name="LineJoinMode">0</token>
+                    <float name="Thickness">2</float>
+                    <float name="Transparency">0</float>
+                  </Properties>
+                </Item>
+                <Item class="UITextSizeConstraint" referent="1153">
+                  <Properties>
+                    <string name="Name">UITextSizeConstraint</string>
+                    <int name="MaxTextSize">22</int>
+                    <int name="MinTextSize">8</int>
+                  </Properties>
+                </Item>
+              </Item>
+            </Item>
+            <Item class="Frame" referent="1154">
+              <Properties>
+                <string name="Name">Hover</string>
+                <bool name="Active">false</bool>
+                <Color3 name="BackgroundColor3">
+                  <R>1</R>
+                  <G>1</G>
+                  <B>1</B>
+                </Color3>
+                <float name="BackgroundTransparency">1</float>
+                <int name="BorderSizePixel">0</int>
+                <UDim2 name="Size">
+                  <XS>1</XS>
+                  <XO>0</XO>
+                  <YS>1</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <int name="ZIndex">13</int>
+              </Properties>
+            </Item>
+            <Item class="UIScale" referent="1155">
+              <Properties>
+                <string name="Name">ReactScale</string>
+                <float name="Scale">1</float>
+              </Properties>
+            </Item>
+          </Item>
+          <Item class="TextButton" referent="1156">
+            <Properties>
+              <string name="Name">Day6</string>
+              <bool name="AutoButtonColor">false</bool>
+              <float name="BackgroundTransparency">1</float>
+              <int name="BorderSizePixel">0</int>
+              <UDim2 name="Position">
+                <XS>0.51</XS>
+                <XO>0</XO>
+                <YS>0.435</YS>
+                <YO>0</YO>
+              </UDim2>
+              <UDim2 name="Size">
+                <XS>0.235</XS>
+                <XO>0</XO>
+                <YS>0.405</YS>
+                <YO>0</YO>
+              </UDim2>
+              <string name="Text"></string>
+              <int name="ZIndex">12</int>
+            </Properties>
+            <Item class="Frame" referent="1157">
+              <Properties>
+                <string name="Name">Fill</string>
+                <Color3 name="BackgroundColor3">
+                  <R>0.113725</R>
+                  <G>0.0980392</G>
+                  <B>0.313725</B>
+                </Color3>
+                <float name="BackgroundTransparency">0</float>
+                <int name="BorderSizePixel">0</int>
+                <UDim2 name="Size">
+                  <XS>1</XS>
+                  <XO>0</XO>
+                  <YS>1</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <int name="ZIndex">12</int>
+              </Properties>
+              <Item class="UICorner" referent="1158">
+                <Properties>
+                  <string name="Name">UICorner</string>
+                  <UDim name="BottomLeftRadius">
+                    <S>0</S>
+                    <O>8</O>
+                  </UDim>
+                  <UDim name="BottomRightRadius">
+                    <S>0</S>
+                    <O>8</O>
+                  </UDim>
+                  <UDim name="TopLeftRadius">
+                    <S>0</S>
+                    <O>8</O>
+                  </UDim>
+                  <UDim name="TopRightRadius">
+                    <S>0</S>
+                    <O>8</O>
+                  </UDim>
+                </Properties>
+              </Item>
+              <Item class="UIGradient" referent="1159">
+                <Properties>
+                  <string name="Name">Shade</string>
+                  <ColorSequence name="Color">0 1 1 1 0 1 0.588235 0.588235 0.686275 0 </ColorSequence>
+                  <float name="Rotation">90</float>
+                </Properties>
+              </Item>
+              <Item class="UIStroke" referent="1160">
+                <Properties>
+                  <string name="Name">Border</string>
+                  <token name="ApplyStrokeMode">1</token>
+                  <Color3 name="Color">
+                    <R>0.478431</R>
+                    <G>0.360784</G>
+                    <B>1</B>
+                  </Color3>
+                  <float name="Thickness">2</float>
+                </Properties>
+              </Item>
+              <Item class="Frame" referent="1161">
+                <Properties>
+                  <string name="Name">Stripes</string>
+                  <bool name="Active">false</bool>
+                  <Color3 name="BackgroundColor3">
+                    <R>1</R>
+                    <G>1</G>
+                    <B>1</B>
+                  </Color3>
+                  <float name="BackgroundTransparency">0</float>
+                  <int name="BorderSizePixel">0</int>
+                  <UDim2 name="Size">
+                    <XS>1</XS>
+                    <XO>0</XO>
+                    <YS>1</YS>
+                    <YO>0</YO>
+                  </UDim2>
+                  <int name="ZIndex">12</int>
+                </Properties>
+                <Item class="UIGradient" referent="1162">
+                  <Properties>
+                    <string name="Name">Bands</string>
+                    <float name="Rotation">25</float>
+                    <NumberSequence name="Transparency">0 1 0 0.0995 1 0 0.1 0.94 0 0.1995 0.94 0 0.2 1 0 0.2995 1 0 0.3 0.94 0 0.3995 0.94 0 0.4 1 0 0.4995 1 0 0.5 0.94 0 0.5995 0.94 0 0.6 1 0 0.6995 1 0 0.7 0.94 0 0.7995 0.94 0 0.8 1 0 0.8995 1 0 0.9 0.94 0 1 0.94 0 </NumberSequence>
+                  </Properties>
+                </Item>
+                <Item class="UICorner" referent="1163">
+                  <Properties>
+                    <string name="Name">UICorner</string>
+                    <UDim name="BottomLeftRadius">
+                      <S>0</S>
+                      <O>8</O>
+                    </UDim>
+                    <UDim name="BottomRightRadius">
+                      <S>0</S>
+                      <O>8</O>
+                    </UDim>
+                    <UDim name="TopLeftRadius">
+                      <S>0</S>
+                      <O>8</O>
+                    </UDim>
+                    <UDim name="TopRightRadius">
+                      <S>0</S>
+                      <O>8</O>
+                    </UDim>
+                  </Properties>
+                </Item>
+              </Item>
+            </Item>
+            <Item class="TextLabel" referent="1164">
+              <Properties>
+                <string name="Name">Day</string>
+                <float name="BackgroundTransparency">1</float>
+                <int name="BorderSizePixel">0</int>
+                <Font name="FontFace">
+                  <Family>
+                    <url>rbxasset://fonts/families/Bangers.json</url>
+                  </Family>
+                  <Weight>400</Weight>
+                  <Style>Normal</Style>
+                </Font>
+                <UDim2 name="Position">
+                  <XS>0.08</XS>
+                  <XO>0</XO>
+                  <YS>0.05</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <UDim2 name="Size">
+                  <XS>0.84</XS>
+                  <XO>0</XO>
+                  <YS>0.16</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <string name="Text">DAY 6</string>
+                <Color3 name="TextColor3">
+                  <R>1</R>
+                  <G>1</G>
+                  <B>1</B>
+                </Color3>
+                <bool name="TextScaled">true</bool>
+                <token name="TextXAlignment">0</token>
+                <int name="ZIndex">13</int>
+              </Properties>
+              <Item class="UIStroke" referent="1165">
+                <Properties>
+                  <string name="Name">TextStroke</string>
+                  <token name="ApplyStrokeMode">0</token>
+                  <Color3 name="Color">
+                    <R>0</R>
+                    <G>0</G>
+                    <B>0</B>
+                  </Color3>
+                  <token name="LineJoinMode">0</token>
+                  <float name="Thickness">2</float>
+                  <float name="Transparency">0</float>
+                </Properties>
+              </Item>
+              <Item class="UITextSizeConstraint" referent="1166">
+                <Properties>
+                  <string name="Name">UITextSizeConstraint</string>
+                  <int name="MaxTextSize">26</int>
+                  <int name="MinTextSize">8</int>
+                </Properties>
+              </Item>
+            </Item>
+            <Item class="ImageLabel" referent="1167">
+              <Properties>
+                <string name="Name">RewardIcon</string>
+                <float name="BackgroundTransparency">1</float>
+                <Content name="ImageContent">
+                  <null>
+                  </null>
+                </Content>
+                <UDim2 name="Position">
+                  <XS>0.12</XS>
+                  <XO>0</XO>
+                  <YS>0.2</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <token name="ScaleType">3</token>
+                <UDim2 name="Size">
+                  <XS>0.76</XS>
+                  <XO>0</XO>
+                  <YS>0.42</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <bool name="Visible">false</bool>
+                <int name="ZIndex">13</int>
+              </Properties>
+            </Item>
+            <Item class="TextLabel" referent="1168">
+              <Properties>
+                <string name="Name">RewardName</string>
+                <BinaryString name="AttributesSerialize">AgAAAAwAAABJY29uUG9zaXRpb24KCtejPQAAAABSuB4/AAAAAAgAAABJY29uU2l6ZQo9Clc/AAAAALgeBT4AAAAA</BinaryString>
+                <float name="BackgroundTransparency">1</float>
+                <int name="BorderSizePixel">0</int>
+                <Font name="FontFace">
+                  <Family>
+                    <url>rbxasset://fonts/families/GothamSSm.json</url>
+                  </Family>
+                  <Weight>900</Weight>
+                  <Style>Normal</Style>
+                </Font>
+                <UDim2 name="Position">
+                  <XS>0.08</XS>
+                  <XO>0</XO>
+                  <YS>0.25</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <UDim2 name="Size">
+                  <XS>0.84</XS>
+                  <XO>0</XO>
+                  <YS>0.4</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <string name="Text">100 Coins</string>
+                <Color3 name="TextColor3">
+                  <R>1</R>
+                  <G>1</G>
+                  <B>1</B>
+                </Color3>
+                <bool name="TextScaled">true</bool>
+                <bool name="TextWrapped">true</bool>
+                <int name="ZIndex">13</int>
+              </Properties>
+              <Item class="UITextSizeConstraint" referent="1169">
+                <Properties>
+                  <string name="Name">UITextSizeConstraint</string>
+                  <int name="MaxTextSize">22</int>
+                  <int name="MinTextSize">8</int>
+                </Properties>
+              </Item>
+            </Item>
+            <Item class="Frame" referent="1170">
+              <Properties>
+                <string name="Name">StatusBar</string>
+                <Vector2 name="AnchorPoint">
+                  <X>0.5</X>
+                  <Y>1</Y>
+                </Vector2>
+                <Color3 name="BackgroundColor3">
+                  <R>0</R>
+                  <G>0</G>
+                  <B>0</B>
+                </Color3>
+                <float name="BackgroundTransparency">0.45</float>
+                <int name="BorderSizePixel">0</int>
+                <UDim2 name="Position">
+                  <XS>0.5</XS>
+                  <XO>0</XO>
+                  <YS>1</YS>
+                  <YO>-8</YO>
+                </UDim2>
+                <UDim2 name="Size">
+                  <XS>0.8</XS>
+                  <XO>0</XO>
+                  <YS>0.17</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <int name="ZIndex">13</int>
+              </Properties>
+              <Item class="UIGradient" referent="1171">
+                <Properties>
+                  <string name="Name">Shape</string>
+                  <ColorSequence name="Color">0 1 1 1 0 1 1 1 1 0 </ColorSequence>
+                  <float name="Rotation">11.5645</float>
+                  <NumberSequence name="Transparency">0 1 0 0.0296681 1 0 0.0301681 0 0 0.969832 0 0 0.970332 1 0 1 1 0 </NumberSequence>
+                </Properties>
+              </Item>
+              <Item class="TextLabel" referent="1172">
+                <Properties>
+                  <string name="Name">Status</string>
+                  <float name="BackgroundTransparency">1</float>
+                  <int name="BorderSizePixel">0</int>
+                  <Font name="FontFace">
+                    <Family>
+                      <url>rbxasset://fonts/families/Bangers.json</url>
+                    </Family>
+                    <Weight>400</Weight>
+                    <Style>Normal</Style>
+                  </Font>
+                  <UDim2 name="Size">
+                    <XS>1</XS>
+                    <XO>0</XO>
+                    <YS>1</YS>
+                    <YO>0</YO>
+                  </UDim2>
+                  <string name="Text">LOCKED</string>
+                  <Color3 name="TextColor3">
+                    <R>0.623529</R>
+                    <G>0.658824</G>
+                    <B>1</B>
+                  </Color3>
+                  <bool name="TextScaled">true</bool>
+                  <int name="ZIndex">14</int>
+                </Properties>
+                <Item class="UIStroke" referent="1173">
+                  <Properties>
+                    <string name="Name">TextStroke</string>
+                    <token name="ApplyStrokeMode">0</token>
+                    <Color3 name="Color">
+                      <R>0</R>
+                      <G>0</G>
+                      <B>0</B>
+                    </Color3>
+                    <token name="LineJoinMode">0</token>
+                    <float name="Thickness">2</float>
+                    <float name="Transparency">0</float>
+                  </Properties>
+                </Item>
+                <Item class="UITextSizeConstraint" referent="1174">
+                  <Properties>
+                    <string name="Name">UITextSizeConstraint</string>
+                    <int name="MaxTextSize">22</int>
+                    <int name="MinTextSize">8</int>
+                  </Properties>
+                </Item>
+              </Item>
+            </Item>
+            <Item class="Frame" referent="1175">
+              <Properties>
+                <string name="Name">Hover</string>
+                <bool name="Active">false</bool>
+                <Color3 name="BackgroundColor3">
+                  <R>1</R>
+                  <G>1</G>
+                  <B>1</B>
+                </Color3>
+                <float name="BackgroundTransparency">1</float>
+                <int name="BorderSizePixel">0</int>
+                <UDim2 name="Size">
+                  <XS>1</XS>
+                  <XO>0</XO>
+                  <YS>1</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <int name="ZIndex">13</int>
+              </Properties>
+            </Item>
+            <Item class="UIScale" referent="1176">
+              <Properties>
+                <string name="Name">ReactScale</string>
+                <float name="Scale">1</float>
+              </Properties>
+            </Item>
+          </Item>
+          <Item class="TextButton" referent="1177">
+            <Properties>
+              <string name="Name">Day7</string>
+              <bool name="AutoButtonColor">false</bool>
+              <float name="BackgroundTransparency">1</float>
+              <int name="BorderSizePixel">0</int>
+              <UDim2 name="Position">
+                <XS>0.765</XS>
+                <XO>0</XO>
+                <YS>0</YS>
+                <YO>0</YO>
+              </UDim2>
+              <UDim2 name="Size">
+                <XS>0.235</XS>
+                <XO>0</XO>
+                <YS>0.84</YS>
+                <YO>0</YO>
+              </UDim2>
+              <string name="Text"></string>
+              <int name="ZIndex">12</int>
+            </Properties>
+            <Item class="Frame" referent="1178">
+              <Properties>
+                <string name="Name">Fill</string>
+                <Color3 name="BackgroundColor3">
+                  <R>0.113725</R>
+                  <G>0.0980392</G>
+                  <B>0.313725</B>
+                </Color3>
+                <float name="BackgroundTransparency">0</float>
+                <int name="BorderSizePixel">0</int>
+                <UDim2 name="Size">
+                  <XS>1</XS>
+                  <XO>0</XO>
+                  <YS>1</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <int name="ZIndex">12</int>
+              </Properties>
+              <Item class="UICorner" referent="1179">
+                <Properties>
+                  <string name="Name">UICorner</string>
+                  <UDim name="BottomLeftRadius">
+                    <S>0</S>
+                    <O>8</O>
+                  </UDim>
+                  <UDim name="BottomRightRadius">
+                    <S>0</S>
+                    <O>8</O>
+                  </UDim>
+                  <UDim name="TopLeftRadius">
+                    <S>0</S>
+                    <O>8</O>
+                  </UDim>
+                  <UDim name="TopRightRadius">
+                    <S>0</S>
+                    <O>8</O>
+                  </UDim>
+                </Properties>
+              </Item>
+              <Item class="UIGradient" referent="1180">
+                <Properties>
+                  <string name="Name">Shade</string>
+                  <ColorSequence name="Color">0 1 1 1 0 1 0.588235 0.588235 0.686275 0 </ColorSequence>
+                  <float name="Rotation">90</float>
+                </Properties>
+              </Item>
+              <Item class="UIStroke" referent="1181">
+                <Properties>
+                  <string name="Name">Border</string>
+                  <token name="ApplyStrokeMode">1</token>
+                  <Color3 name="Color">
+                    <R>0.478431</R>
+                    <G>0.360784</G>
+                    <B>1</B>
+                  </Color3>
+                  <float name="Thickness">2</float>
+                </Properties>
+              </Item>
+              <Item class="Frame" referent="1182">
+                <Properties>
+                  <string name="Name">Stripes</string>
+                  <bool name="Active">false</bool>
+                  <Color3 name="BackgroundColor3">
+                    <R>1</R>
+                    <G>1</G>
+                    <B>1</B>
+                  </Color3>
+                  <float name="BackgroundTransparency">0</float>
+                  <int name="BorderSizePixel">0</int>
+                  <UDim2 name="Size">
+                    <XS>1</XS>
+                    <XO>0</XO>
+                    <YS>1</YS>
+                    <YO>0</YO>
+                  </UDim2>
+                  <int name="ZIndex">12</int>
+                </Properties>
+                <Item class="UIGradient" referent="1183">
+                  <Properties>
+                    <string name="Name">Bands</string>
+                    <float name="Rotation">25</float>
+                    <NumberSequence name="Transparency">0 1 0 0.0995 1 0 0.1 0.94 0 0.1995 0.94 0 0.2 1 0 0.2995 1 0 0.3 0.94 0 0.3995 0.94 0 0.4 1 0 0.4995 1 0 0.5 0.94 0 0.5995 0.94 0 0.6 1 0 0.6995 1 0 0.7 0.94 0 0.7995 0.94 0 0.8 1 0 0.8995 1 0 0.9 0.94 0 1 0.94 0 </NumberSequence>
+                  </Properties>
+                </Item>
+                <Item class="UICorner" referent="1184">
+                  <Properties>
+                    <string name="Name">UICorner</string>
+                    <UDim name="BottomLeftRadius">
+                      <S>0</S>
+                      <O>8</O>
+                    </UDim>
+                    <UDim name="BottomRightRadius">
+                      <S>0</S>
+                      <O>8</O>
+                    </UDim>
+                    <UDim name="TopLeftRadius">
+                      <S>0</S>
+                      <O>8</O>
+                    </UDim>
+                    <UDim name="TopRightRadius">
+                      <S>0</S>
+                      <O>8</O>
+                    </UDim>
+                  </Properties>
+                </Item>
+              </Item>
+            </Item>
+            <Item class="TextLabel" referent="1185">
+              <Properties>
+                <string name="Name">Day</string>
+                <float name="BackgroundTransparency">1</float>
+                <int name="BorderSizePixel">0</int>
+                <Font name="FontFace">
+                  <Family>
+                    <url>rbxasset://fonts/families/Bangers.json</url>
+                  </Family>
+                  <Weight>400</Weight>
+                  <Style>Normal</Style>
+                </Font>
+                <UDim2 name="Position">
+                  <XS>0.08</XS>
+                  <XO>0</XO>
+                  <YS>0.05</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <UDim2 name="Size">
+                  <XS>0.84</XS>
+                  <XO>0</XO>
+                  <YS>0.08</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <string name="Text">DAY 7</string>
+                <Color3 name="TextColor3">
+                  <R>1</R>
+                  <G>1</G>
+                  <B>1</B>
+                </Color3>
+                <bool name="TextScaled">true</bool>
+                <token name="TextXAlignment">0</token>
+                <int name="ZIndex">13</int>
+              </Properties>
+              <Item class="UIStroke" referent="1186">
+                <Properties>
+                  <string name="Name">TextStroke</string>
+                  <token name="ApplyStrokeMode">0</token>
+                  <Color3 name="Color">
+                    <R>0</R>
+                    <G>0</G>
+                    <B>0</B>
+                  </Color3>
+                  <token name="LineJoinMode">0</token>
+                  <float name="Thickness">2</float>
+                  <float name="Transparency">0</float>
+                </Properties>
+              </Item>
+              <Item class="UITextSizeConstraint" referent="1187">
+                <Properties>
+                  <string name="Name">UITextSizeConstraint</string>
+                  <int name="MaxTextSize">34</int>
+                  <int name="MinTextSize">8</int>
+                </Properties>
+              </Item>
+            </Item>
+            <Item class="ImageLabel" referent="1188">
+              <Properties>
+                <string name="Name">RewardIcon</string>
+                <float name="BackgroundTransparency">1</float>
+                <Content name="ImageContent">
+                  <null>
+                  </null>
+                </Content>
+                <UDim2 name="Position">
+                  <XS>0.12</XS>
+                  <XO>0</XO>
+                  <YS>0.2</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <token name="ScaleType">3</token>
+                <UDim2 name="Size">
+                  <XS>0.76</XS>
+                  <XO>0</XO>
+                  <YS>0.42</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <bool name="Visible">false</bool>
+                <int name="ZIndex">13</int>
+              </Properties>
+            </Item>
+            <Item class="TextLabel" referent="1189">
+              <Properties>
+                <string name="Name">RewardName</string>
+                <BinaryString name="AttributesSerialize">AgAAAAwAAABJY29uUG9zaXRpb24KCtejPQAAAABSuB4/AAAAAAgAAABJY29uU2l6ZQo9Clc/AAAAALgeBT4AAAAA</BinaryString>
+                <float name="BackgroundTransparency">1</float>
+                <int name="BorderSizePixel">0</int>
+                <Font name="FontFace">
+                  <Family>
+                    <url>rbxasset://fonts/families/GothamSSm.json</url>
+                  </Family>
+                  <Weight>900</Weight>
+                  <Style>Normal</Style>
+                </Font>
+                <UDim2 name="Position">
+                  <XS>0.08</XS>
+                  <XO>0</XO>
+                  <YS>0.25</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <UDim2 name="Size">
+                  <XS>0.84</XS>
+                  <XO>0</XO>
+                  <YS>0.4</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <string name="Text">?</string>
+                <Color3 name="TextColor3">
+                  <R>1</R>
+                  <G>1</G>
+                  <B>1</B>
+                </Color3>
+                <bool name="TextScaled">true</bool>
+                <bool name="TextWrapped">true</bool>
+                <int name="ZIndex">13</int>
+              </Properties>
+              <Item class="UITextSizeConstraint" referent="1190">
+                <Properties>
+                  <string name="Name">UITextSizeConstraint</string>
+                  <int name="MaxTextSize">30</int>
+                  <int name="MinTextSize">8</int>
+                </Properties>
+              </Item>
+            </Item>
+            <Item class="Frame" referent="1191">
+              <Properties>
+                <string name="Name">StatusBar</string>
+                <Vector2 name="AnchorPoint">
+                  <X>0.5</X>
+                  <Y>1</Y>
+                </Vector2>
+                <Color3 name="BackgroundColor3">
+                  <R>0</R>
+                  <G>0</G>
+                  <B>0</B>
+                </Color3>
+                <float name="BackgroundTransparency">0.45</float>
+                <int name="BorderSizePixel">0</int>
+                <UDim2 name="Position">
+                  <XS>0.5</XS>
+                  <XO>0</XO>
+                  <YS>1</YS>
+                  <YO>-8</YO>
+                </UDim2>
+                <UDim2 name="Size">
+                  <XS>0.8</XS>
+                  <XO>0</XO>
+                  <YS>0.08</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <int name="ZIndex">13</int>
+              </Properties>
+              <Item class="UIGradient" referent="1192">
+                <Properties>
+                  <string name="Name">Shape</string>
+                  <ColorSequence name="Color">0 1 1 1 0 1 1 1 1 0 </ColorSequence>
+                  <float name="Rotation">11.2946</float>
+                  <NumberSequence name="Transparency">0 1 0 0.0297894 1 0 0.0302894 0 0 0.969711 0 0 0.970211 1 0 1 1 0 </NumberSequence>
+                </Properties>
+              </Item>
+              <Item class="TextLabel" referent="1193">
+                <Properties>
+                  <string name="Name">Status</string>
+                  <float name="BackgroundTransparency">1</float>
+                  <int name="BorderSizePixel">0</int>
+                  <Font name="FontFace">
+                    <Family>
+                      <url>rbxasset://fonts/families/Bangers.json</url>
+                    </Family>
+                    <Weight>400</Weight>
+                    <Style>Normal</Style>
+                  </Font>
+                  <UDim2 name="Size">
+                    <XS>1</XS>
+                    <XO>0</XO>
+                    <YS>1</YS>
+                    <YO>0</YO>
+                  </UDim2>
+                  <string name="Text">LOCKED</string>
+                  <Color3 name="TextColor3">
+                    <R>0.623529</R>
+                    <G>0.658824</G>
+                    <B>1</B>
+                  </Color3>
+                  <bool name="TextScaled">true</bool>
+                  <int name="ZIndex">14</int>
+                </Properties>
+                <Item class="UIStroke" referent="1194">
+                  <Properties>
+                    <string name="Name">TextStroke</string>
+                    <token name="ApplyStrokeMode">0</token>
+                    <Color3 name="Color">
+                      <R>0</R>
+                      <G>0</G>
+                      <B>0</B>
+                    </Color3>
+                    <token name="LineJoinMode">0</token>
+                    <float name="Thickness">2</float>
+                    <float name="Transparency">0</float>
+                  </Properties>
+                </Item>
+                <Item class="UITextSizeConstraint" referent="1195">
+                  <Properties>
+                    <string name="Name">UITextSizeConstraint</string>
+                    <int name="MaxTextSize">28</int>
+                    <int name="MinTextSize">8</int>
+                  </Properties>
+                </Item>
+              </Item>
+            </Item>
+            <Item class="Frame" referent="1196">
+              <Properties>
+                <string name="Name">Hover</string>
+                <bool name="Active">false</bool>
+                <Color3 name="BackgroundColor3">
+                  <R>1</R>
+                  <G>1</G>
+                  <B>1</B>
+                </Color3>
+                <float name="BackgroundTransparency">1</float>
+                <int name="BorderSizePixel">0</int>
+                <UDim2 name="Size">
+                  <XS>1</XS>
+                  <XO>0</XO>
+                  <YS>1</YS>
+                  <YO>0</YO>
+                </UDim2>
+                <int name="ZIndex">13</int>
+              </Properties>
+            </Item>
+            <Item class="UIScale" referent="1197">
+              <Properties>
+                <string name="Name">ReactScale</string>
+                <float name="Scale">1</float>
+              </Properties>
+            </Item>
+          </Item>
+        </Item>
+        <Item class="Frame" referent="1198">
+          <Properties>
+            <string name="Name">TimerBar</string>
+            <Vector2 name="AnchorPoint">
+              <X>0.5</X>
+              <Y>0</Y>
+            </Vector2>
+            <Color3 name="BackgroundColor3">
+              <R>1</R>
+              <G>1</G>
+              <B>1</B>
+            </Color3>
+            <float name="BackgroundTransparency">0</float>
+            <int name="BorderSizePixel">0</int>
+            <UDim2 name="Position">
+              <XS>0.5</XS>
+              <XO>0</XO>
+              <YS>0.885</YS>
+              <YO>0</YO>
+            </UDim2>
+            <UDim2 name="Size">
+              <XS>0.7</XS>
+              <XO>0</XO>
+              <YS>0.1</YS>
+              <YO>0</YO>
+            </UDim2>
+            <int name="ZIndex">12</int>
+          </Properties>
+          <Item class="UIGradient" referent="1199">
+            <Properties>
+              <string name="Name">Cut</string>
+              <ColorSequence name="Color">0 0.113725 0.0980392 0.313725 0 1 0.0784314 0.0588235 0.219608 0 </ColorSequence>
+              <float name="Rotation">5.42822</float>
+              <NumberSequence name="Transparency">0 1 0 0.0146092 1 0 0.0151092 0 0 0.984891 0 0 0.985391 1 0 1 1 0 </NumberSequence>
+            </Properties>
+          </Item>
+          <Item class="UIStroke" referent="1200">
+            <Properties>
+              <string name="Name">Border</string>
+              <token name="ApplyStrokeMode">1</token>
+              <Color3 name="Color">
+                <R>1</R>
+                <G>1</G>
+                <B>1</B>
+              </Color3>
+              <token name="LineJoinMode">2</token>
+              <float name="Thickness">2</float>
+            </Properties>
+            <Item class="UIGradient" referent="1201">
+              <Properties>
+                <string name="Name">Cut</string>
+                <ColorSequence name="Color">0 0.223529 0.952941 1 0 0.5 0.478431 0.360784 1 0 1 1 0.239216 0.94902 0 </ColorSequence>
+                <float name="Rotation">5.42822</float>
+                <NumberSequence name="Transparency">0 1 0 0.0102264 1 0 0.0107264 0 0 0.989274 0 0 0.989774 1 0 1 1 0 </NumberSequence>
+              </Properties>
+            </Item>
+          </Item>
+          <Item class="TextLabel" referent="1202">
+            <Properties>
+              <string name="Name">Timer</string>
+              <float name="BackgroundTransparency">1</float>
+              <int name="BorderSizePixel">0</int>
+              <Font name="FontFace">
+                <Family>
+                  <url>rbxasset://fonts/families/Bangers.json</url>
+                </Family>
+                <Weight>400</Weight>
+                <Style>Normal</Style>
+              </Font>
+              <UDim2 name="Size">
+                <XS>1</XS>
+                <XO>0</XO>
+                <YS>1</YS>
+                <YO>0</YO>
+              </UDim2>
+              <string name="Text">NEXT REWARD IN:  00:00:00</string>
+              <Color3 name="TextColor3">
+                <R>1</R>
+                <G>0.882353</G>
+                <B>0.301961</B>
+              </Color3>
+              <bool name="TextScaled">true</bool>
+              <int name="ZIndex">13</int>
+            </Properties>
+            <Item class="UIStroke" referent="1203">
+              <Properties>
+                <string name="Name">TextStroke</string>
+                <token name="ApplyStrokeMode">0</token>
+                <Color3 name="Color">
+                  <R>0</R>
+                  <G>0</G>
+                  <B>0</B>
+                </Color3>
+                <token name="LineJoinMode">0</token>
+                <float name="Thickness">2</float>
+                <float name="Transparency">0</float>
+              </Properties>
+            </Item>
+            <Item class="UITextSizeConstraint" referent="1204">
+              <Properties>
+                <string name="Name">UITextSizeConstraint</string>
+                <int name="MaxTextSize">28</int>
+                <int name="MinTextSize">8</int>
+              </Properties>
+            </Item>
+          </Item>
+        </Item>
+      </Item>
+    </Item>
+    <Item class="Frame" referent="1205">
+      <Properties>
+        <string name="Name">PlayMenu</string>
+        <Vector2 name="AnchorPoint">
+          <X>0.5</X>
+          <Y>0.5</Y>
+        </Vector2>
+        <Color3 name="BackgroundColor3">
+          <R>1</R>
+          <G>1</G>
+          <B>1</B>
+        </Color3>
+        <float name="BackgroundTransparency">0</float>
+        <int name="BorderSizePixel">0</int>
+        <UDim2 name="Position">
+          <XS>0.5</XS>
+          <XO>0</XO>
+          <YS>0.5</YS>
+          <YO>0</YO>
+        </UDim2>
+        <UDim2 name="Size">
+          <XS>0.6</XS>
+          <XO>0</XO>
+          <YS>0.78</YS>
+          <YO>0</YO>
+        </UDim2>
+        <bool name="Visible">false</bool>
+        <int name="ZIndex">10</int>
+      </Properties>
+      <Item class="UIAspectRatioConstraint" referent="1206">
+        <Properties>
+          <string name="Name">UIAspectRatioConstraint</string>
+          <float name="AspectRatio">1.4</float>
+        </Properties>
+      </Item>
+      <Item class="UISizeConstraint" referent="1207">
+        <Properties>
+          <string name="Name">UISizeConstraint</string>
+          <Vector2 name="MaxSize">
+            <X>950</X>
+            <Y>720</Y>
+          </Vector2>
+          <Vector2 name="MinSize">
+            <X>300</X>
+            <Y>200</Y>
+          </Vector2>
+        </Properties>
+      </Item>
+      <Item class="UIScale" referent="1208">
+        <Properties>
+          <string name="Name">OpenScale</string>
+          <float name="Scale">1</float>
+        </Properties>
+      </Item>
+      <Item class="UIGradient" referent="1209">
+        <Properties>
+          <string name="Name">Cut</string>
+          <ColorSequence name="Color">0 0.105882 0.129412 0.329412 0 0.6 0.0862745 0.0588235 0.239216 0 1 0.164706 0.0509804 0.266667 0 </ColorSequence>
+          <float name="Rotation">37.1583</float>
+          <NumberSequence name="Transparency">0 1 0 0.0131737 1 0 0.0136737 0 0 0.986326 0 0 0.986826 1 0 1 1 0 </NumberSequence>
+        </Properties>
+      </Item>
+      <Item class="UIStroke" referent="1210">
+        <Properties>
+          <string name="Name">Border</string>
+          <token name="ApplyStrokeMode">1</token>
+          <Color3 name="Color">
+            <R>1</R>
+            <G>1</G>
+            <B>1</B>
+          </Color3>
+          <token name="LineJoinMode">2</token>
+          <float name="Thickness">3</float>
+        </Properties>
+        <Item class="UIGradient" referent="1211">
+          <Properties>
+            <string name="Name">Cut</string>
+            <ColorSequence name="Color">0 0.223529 0.952941 1 0 0.5 0.478431 0.360784 1 0 1 1 0.239216 0.94902 0 </ColorSequence>
+            <float name="Rotation">37.1583</float>
+            <NumberSequence name="Transparency">0 1 0 0.0113772 1 0 0.0118772 0 0 0.988123 0 0 0.988623 1 0 1 1 0 </NumberSequence>
+          </Properties>
+        </Item>
+      </Item>
+      <Item class="Frame" referent="1212">
+        <Properties>
+          <string name="Name">GlowPink</string>
+          <Vector2 name="AnchorPoint">
+            <X>1</X>
+            <Y>0</Y>
+          </Vector2>
+          <Color3 name="BackgroundColor3">
+            <R>1</R>
+            <G>0.239216</G>
+            <B>0.94902</B>
+          </Color3>
+          <float name="BackgroundTransparency">0</float>
+          <int name="BorderSizePixel">0</int>
+          <UDim2 name="Position">
+            <XS>1</XS>
+            <XO>0</XO>
+            <YS>0</YS>
+            <YO>0</YO>
+          </UDim2>
+          <UDim2 name="Size">
+            <XS>0.55</XS>
+            <XO>0</XO>
+            <YS>0.6</YS>
+            <YO>0</YO>
+          </UDim2>
+          <int name="ZIndex">10</int>
+        </Properties>
+        <Item class="UIGradient" referent="1213">
+          <Properties>
+            <string name="Name">UIGradient</string>
+            <float name="Rotation">135</float>
+            <NumberSequence name="Transparency">0 0.7 0 0.55 1 0 1 1 0 </NumberSequence>
+          </Properties>
+        </Item>
+      </Item>
+      <Item class="Frame" referent="1214">
+        <Properties>
+          <string name="Name">GlowCyan</string>
+          <Vector2 name="AnchorPoint">
+            <X>0</X>
+            <Y>1</Y>
+          </Vector2>
+          <Color3 name="BackgroundColor3">
+            <R>0.223529</R>
+            <G>0.952941</G>
+            <B>1</B>
+          </Color3>
+          <float name="BackgroundTransparency">0</float>
+          <int name="BorderSizePixel">0</int>
+          <UDim2 name="Position">
+            <XS>0</XS>
+            <XO>0</XO>
+            <YS>1</YS>
+            <YO>0</YO>
+          </UDim2>
+          <UDim2 name="Size">
+            <XS>0.55</XS>
+            <XO>0</XO>
+            <YS>0.6</YS>
+            <YO>0</YO>
+          </UDim2>
+          <int name="ZIndex">10</int>
+        </Properties>
+        <Item class="UIGradient" referent="1215">
+          <Properties>
+            <string name="Name">UIGradient</string>
+            <float name="Rotation">-45</float>
+            <NumberSequence name="Transparency">0 0.75 0 0.55 1 0 1 1 0 </NumberSequence>
+          </Properties>
+        </Item>
+      </Item>
+      <Item class="Frame" referent="1216">
+        <Properties>
+          <string name="Name">Header</string>
+          <Color3 name="BackgroundColor3">
+            <R>1</R>
+            <G>1</G>
+            <B>1</B>
+          </Color3>
+          <int name="BorderSizePixel">0</int>
+          <UDim2 name="Position">
+            <XS>0</XS>
+            <XO>0</XO>
+            <YS>0</YS>
+            <YO>0</YO>
+          </UDim2>
+          <UDim2 name="Size">
+            <XS>1</XS>
+            <XO>0</XO>
+            <YS>0.115</YS>
+            <YO>0</YO>
+          </UDim2>
+          <int name="ZIndex">11</int>
+        </Properties>
+        <Item class="UIGradient" referent="1217">
+          <Properties>
+            <string name="Name">Cut</string>
+            <ColorSequence name="Color">0 1 0.239216 0.94902 0 1 1 0.478431 0.239216 0 </ColorSequence>
+            <float name="Rotation">4.98119</float>
+            <NumberSequence name="Transparency">0 1 0 0.0193648 1 0 0.0198648 0 0 0.940631 0 0 0.941131 1 0 1 1 0 </NumberSequence>
+          </Properties>
+        </Item>
+        <Item class="Frame" referent="1218">
+          <Properties>
+            <string name="Name">Stripes</string>
+            <bool name="Active">false</bool>
+            <Color3 name="BackgroundColor3">
+              <R>1</R>
+              <G>1</G>
+              <B>1</B>
+            </Color3>
+            <float name="BackgroundTransparency">0</float>
+            <int name="BorderSizePixel">0</int>
+            <UDim2 name="Size">
+              <XS>0.94</XS>
+              <XO>0</XO>
+              <YS>1</YS>
+              <YO>0</YO>
+            </UDim2>
+            <int name="ZIndex">11</int>
+          </Properties>
+          <Item class="UIGradient" referent="1219">
+            <Properties>
+              <string name="Name">Bands</string>
+              <float name="Rotation">25</float>
+              <NumberSequence name="Transparency">0 1 0 0.0995 1 0 0.1 0.84 0 0.1995 0.84 0 0.2 1 0 0.2995 1 0 0.3 0.84 0 0.3995 0.84 0 0.4 1 0 0.4995 1 0 0.5 0.84 0 0.5995 0.84 0 0.6 1 0 0.6995 1 0 0.7 0.84 0 0.7995 0.84 0 0.8 1 0 0.8995 1 0 0.9 0.84 0 1 0.84 0 </NumberSequence>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Frame" referent="1220">
+          <Properties>
+            <string name="Name">Shine</string>
+            <bool name="Active">false</bool>
+            <Color3 name="BackgroundColor3">
+              <R>1</R>
+              <G>1</G>
+              <B>1</B>
+            </Color3>
+            <int name="BorderSizePixel">0</int>
+            <UDim2 name="Size">
+              <XS>0.94</XS>
+              <XO>0</XO>
+              <YS>1</YS>
+              <YO>0</YO>
+            </UDim2>
+            <int name="ZIndex">12</int>
+          </Properties>
+          <Item class="UIGradient" referent="1221">
+            <Properties>
+              <string name="Name">ShineGradient</string>
+              <Vector2 name="Offset">
+                <X>-1.2</X>
+                <Y>0</Y>
+              </Vector2>
+              <float name="Rotation">20</float>
+              <NumberSequence name="Transparency">0 1 0 0.44 1 0 0.5 0.6 0 0.56 1 0 1 1 0 </NumberSequence>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="Frame" referent="1222">
+          <Properties>
+            <string name="Name">Title</string>
+            <Vector2 name="AnchorPoint">
+              <X>0</X>
+              <Y>0.5</Y>
+            </Vector2>
+            <float name="BackgroundTransparency">1</float>
+            <int name="BorderSizePixel">0</int>
+            <UDim2 name="Position">
+              <XS>0.035</XS>
+              <XO>0</XO>
+              <YS>0.52</YS>
+              <YO>0</YO>
+            </UDim2>
+            <UDim2 name="Size">
+              <XS>0.6</XS>
+              <XO>0</XO>
+              <YS>0.86</YS>
+              <YO>0</YO>
+            </UDim2>
+            <int name="ZIndex">13</int>
+          </Properties>
+          <Item class="TextLabel" referent="1223">
+            <Properties>
+              <string name="Name">Shadow</string>
+              <float name="BackgroundTransparency">1</float>
+              <int name="BorderSizePixel">0</int>
+              <Font name="FontFace">
+                <Family>
+                  <url>rbxasset://fonts/families/Bangers.json</url>
+                </Family>
+                <Weight>400</Weight>
+                <Style>Normal</Style>
+              </Font>
+              <UDim2 name="Position">
+                <XS>0</XS>
+                <XO>4</XO>
+                <YS>0</YS>
+                <YO>4</YO>
+              </UDim2>
+              <UDim2 name="Size">
+                <XS>1</XS>
+                <XO>0</XO>
+                <YS>1</YS>
+                <YO>0</YO>
+              </UDim2>
+              <string name="Text">STAGE SELECT</string>
+              <Color3 name="TextColor3">
+                <R>0.231373</R>
+                <G>0.027451</G>
+                <B>0.313725</B>
+              </Color3>
+              <bool name="TextScaled">true</bool>
+              <token name="TextXAlignment">0</token>
+              <int name="ZIndex">13</int>
+            </Properties>
+            <Item class="UITextSizeConstraint" referent="1224">
+              <Properties>
+                <string name="Name">UITextSizeConstraint</string>
+                <int name="MaxTextSize">64</int>
+                <int name="MinTextSize">8</int>
+              </Properties>
+            </Item>
+          </Item>
+          <Item class="TextLabel" referent="1225">
+            <Properties>
+              <string name="Name">Label</string>
+              <float name="BackgroundTransparency">1</float>
+              <int name="BorderSizePixel">0</int>
+              <Font name="FontFace">
+                <Family>
+                  <url>rbxasset://fonts/families/Bangers.json</url>
+                </Family>
+                <Weight>400</Weight>
+                <Style>Normal</Style>
+              </Font>
+              <UDim2 name="Size">
+                <XS>1</XS>
+                <XO>0</XO>
+                <YS>1</YS>
+                <YO>0</YO>
+              </UDim2>
+              <string name="Text">STAGE SELECT</string>
+              <Color3 name="TextColor3">
+                <R>1</R>
+                <G>1</G>
+                <B>1</B>
+              </Color3>
+              <bool name="TextScaled">true</bool>
+              <token name="TextXAlignment">0</token>
+              <int name="ZIndex">14</int>
+            </Properties>
+            <Item class="UIStroke" referent="1226">
+              <Properties>
+                <string name="Name">TextStroke</string>
+                <token name="ApplyStrokeMode">0</token>
+                <Color3 name="Color">
+                  <R>0.231373</R>
+                  <G>0.027451</G>
+                  <B>0.313725</B>
+                </Color3>
+                <token name="LineJoinMode">0</token>
+                <float name="Thickness">3</float>
+                <float name="Transparency">0</float>
+              </Properties>
+            </Item>
+            <Item class="UITextSizeConstraint" referent="1227">
+              <Properties>
+                <string name="Name">UITextSizeConstraint</string>
+                <int name="MaxTextSize">64</int>
+                <int name="MinTextSize">8</int>
+              </Properties>
+            </Item>
+          </Item>
+          <Item class="UIScale" referent="1228">
+            <Properties>
+              <string name="Name">Pop</string>
+              <float name="Scale">1</float>
+            </Properties>
+          </Item>
+        </Item>
+        <Item class="TextButton" referent="1229">
+          <Properties>
+            <string name="Name">Close</string>
+            <Vector2 name="AnchorPoint">
+              <X>1</X>
+              <Y>0.5</Y>
+            </Vector2>
+            <bool name="AutoButtonColor">false</bool>
+            <float name="BackgroundTransparency">1</float>
+            <int name="BorderSizePixel">0</int>
+            <UDim2 name="Position">
+              <XS>0.985</XS>
+              <XO>0</XO>
+              <YS>0.5</YS>
+              <YO>0</YO>
+            </UDim2>
+            <UDim2 name="Size">
+              <XS>0.08</XS>
+              <XO>0</XO>
+              <YS>0.72</YS>
+              <YO>0</YO>
+            </UDim2>
+            <string name="Text"></string>
+            <int name="ZIndex">14</int>
+          </Properties>
+          <Item class="Frame" referent="1230">
+            <Properties>
+              <string name="Name">Fill</string>
+              <bool name="Active">false</bool>
+              <Color3 name="BackgroundColor3">
+                <R>1</R>
+                <G>1</G>
+                <B>1</B>
+              </Color3>
+              <int name="BorderSizePixel">0</int>
+              <UDim2 name="Size">
+                <XS>1</XS>
+                <XO>0</XO>
+                <YS>1</YS>
+                <YO>0</YO>
+              </UDim2>
+              <bool name="Visible">true</bool>
+              <int name="ZIndex">14</int>
+            </Properties>
+            <Item class="UIGradient" referent="1231">
+              <Properties>
+                <string name="Name">Cut</string>
+                <ColorSequence name="Color">0 1 0.176471 0.333333 0 1 0.839216 0.0784314 0.235294 0 </ColorSequence>
+                <float name="Rotation">38.1114</float>
+                <NumberSequence name="Transparency">0 1 0 0.0663639 1 0 0.0668639 0 0 0.933136 0 0 0.933636 1 0 1 1 0 </NumberSequence>
+              </Properties>
+            </Item>
+          </Item>
+          <Item class="Frame" referent="1232">
+            <Properties>
+              <string name="Name">Hover</string>
+              <bool name="Active">false</bool>
+              <Color3 name="BackgroundColor3">
+                <R>1</R>
+                <G>1</G>
+                <B>1</B>
+              </Color3>
+              <float name="BackgroundTransparency">1</float>
+              <int name="BorderSizePixel">0</int>
+              <UDim2 name="Size">
+                <XS>1</XS>
+                <XO>0</XO>
+                <YS>1</YS>
+                <YO>0</YO>
+              </UDim2>
+              <int name="ZIndex">15</int>
+            </Properties>
+            <Item class="UIGradient" referent="1233">
+              <Properties>
+                <string name="Name">Shape</string>
+                <ColorSequence name="Color">0 1 1 1 0 1 1 1 1 0 </ColorSequence>
+                <float name="Rotation">38.1114</float>
+                <NumberSequence name="Transparency">0 1 0 0.0663639 1 0 0.0668639 0 0 0.933136 0 0 0.933636 1 0 1 1 0 </NumberSequence>
+              </Properties>
+            </Item>
+          </Item>
+          <Item class="TextLabel" referent="1234">
+            <Properties>
+              <string name="Name">Label</string>
+              <float name="BackgroundTransparency">1</float>
+              <int name="BorderSizePixel">0</int>
+              <Font name="FontFace">
+                <Family>
+                  <url>rbxasset://fonts/families/GothamSSm.json</url>
+                </Family>
+                <Weight>900</Weight>
+                <Style>Normal</Style>
+              </Font>
+              <UDim2 name="Size">
+                <XS>1</XS>
+                <XO>0</XO>
+                <YS>1</YS>
+                <YO>0</YO>
+              </UDim2>
+              <string name="Text">✕</string>
+              <Color3 name="TextColor3">
+                <R>1</R>
+                <G>1</G>
+                <B>1</B>
+              </Color3>
+              <bool name="TextScaled">true</bool>
+              <token name="TextXAlignment">2</token>
+              <int name="ZIndex">16</int>
+            </Properties>
+            <Item class="UITextSizeConstraint" referent="1235">
+              <Properties>
+                <string name="Name">UITextSizeConstraint</string>
+                <int name="MaxTextSize">30</int>
+                <int name="MinTextSize">8</int>
+              </Properties>
+            </Item>
+            <Item class="UIPadding" referent="1236">
+              <Properties>
+                <string name="Name">UIPadding</string>
+                <UDim name="PaddingBottom">
+                  <S>0</S>
+                  <O>4</O>
+                </UDim>
+                <UDim name="PaddingLeft">
+                  <S>0</S>
+                  <O>12</O>
+                </UDim>
+                <UDim name="PaddingRight">
+                  <S>0</S>
+                  <O>12</O>
+                </UDim>
+                <UDim name="PaddingTop">
+                  <S>0</S>
+                  <O>4</O>
+                </UDim>
+              </Properties>
+            </Item>
+          </Item>
+          <Item class="UIScale" referent="1237">
+            <Properties>
+              <string name="Name">ReactScale</string>
+              <float name="Scale">1</float>
+            </Properties>
+          </Item>
+          <Item class="UIAspectRatioConstraint" referent="1238">
+            <Properties>
+              <string name="Name">UIAspectRatioConstraint</string>
+              <float name="AspectRatio">1.25</float>
+              <token name="DominantAxis">1</token>
+            </Properties>
+          </Item>
+        </Item>
+      </Item>
+      <Item class="Frame" referent="1239">
+        <Properties>
+          <string name="Name">Content</string>
+          <float name="BackgroundTransparency">1</float>
+          <int name="BorderSizePixel">0</int>
+          <UDim2 name="Position">
+            <XS>0.03</XS>
+            <XO>0</XO>
+            <YS>0.145</YS>
+            <YO>0</YO>
+          </UDim2>
+          <UDim2 name="Size">
+            <XS>0.94</XS>
+            <XO>0</XO>
+            <YS>0.825</YS>
+            <YO>0</YO>
+          </UDim2>
+          <int name="ZIndex">12</int>
+        </Properties>
+        <Item class="Frame" referent="1240">
+          <Properties>
             <string name="Name">Tabs</string>
             <float name="BackgroundTransparency">1</float>
             <int name="BorderSizePixel">0</int>
@@ -17517,7 +20732,7 @@
             </UDim2>
             <int name="ZIndex">13</int>
           </Properties>
-          <Item class="UIListLayout" referent="1051">
+          <Item class="UIListLayout" referent="1241">
             <Properties>
               <string name="Name">UIListLayout</string>
               <token name="FillDirection">0</token>
@@ -17530,7 +20745,7 @@
             </Properties>
           </Item>
         </Item>
-        <Item class="ScrollingFrame" referent="1052">
+        <Item class="ScrollingFrame" referent="1242">
           <Properties>
             <string name="Name">Stages</string>
             <token name="AutomaticCanvasSize">2</token>
@@ -17568,7 +20783,7 @@
             </UDim2>
             <int name="ZIndex">12</int>
           </Properties>
-          <Item class="UICorner" referent="1053">
+          <Item class="UICorner" referent="1243">
             <Properties>
               <string name="Name">UICorner</string>
               <UDim name="BottomLeftRadius">
@@ -17589,7 +20804,7 @@
               </UDim>
             </Properties>
           </Item>
-          <Item class="UIStroke" referent="1054">
+          <Item class="UIStroke" referent="1244">
             <Properties>
               <string name="Name">Border</string>
               <token name="ApplyStrokeMode">1</token>
@@ -17602,7 +20817,7 @@
               <float name="Transparency">0.5</float>
             </Properties>
           </Item>
-          <Item class="UIListLayout" referent="1055">
+          <Item class="UIListLayout" referent="1245">
             <Properties>
               <string name="Name">UIListLayout</string>
               <UDim name="Padding">
@@ -17612,7 +20827,7 @@
               <token name="SortOrder">2</token>
             </Properties>
           </Item>
-          <Item class="UIPadding" referent="1056">
+          <Item class="UIPadding" referent="1246">
             <Properties>
               <string name="Name">UIPadding</string>
               <UDim name="PaddingBottom">
@@ -17634,7 +20849,7 @@
             </Properties>
           </Item>
         </Item>
-        <Item class="Frame" referent="1057">
+        <Item class="Frame" referent="1247">
           <Properties>
             <string name="Name">Details</string>
             <Color3 name="BackgroundColor3">
@@ -17658,7 +20873,7 @@
             </UDim2>
             <int name="ZIndex">12</int>
           </Properties>
-          <Item class="UIGradient" referent="1058">
+          <Item class="UIGradient" referent="1248">
             <Properties>
               <string name="Name">Cut</string>
               <ColorSequence name="Color">0 0.105882 0.129412 0.329412 0 0.6 0.0862745 0.0588235 0.239216 0 1 0.164706 0.0509804 0.266667 0 </ColorSequence>
@@ -17666,7 +20881,7 @@
               <NumberSequence name="Transparency">0 1 0 0.0216079 1 0 0.0221079 0 0 0.977892 0 0 0.978392 1 0 1 1 0 </NumberSequence>
             </Properties>
           </Item>
-          <Item class="UIStroke" referent="1059">
+          <Item class="UIStroke" referent="1249">
             <Properties>
               <string name="Name">Border</string>
               <token name="ApplyStrokeMode">1</token>
@@ -17678,7 +20893,7 @@
               <token name="LineJoinMode">2</token>
               <float name="Thickness">2</float>
             </Properties>
-            <Item class="UIGradient" referent="1060">
+            <Item class="UIGradient" referent="1250">
               <Properties>
                 <string name="Name">Cut</string>
                 <ColorSequence name="Color">0 0.223529 0.952941 1 0 0.5 0.478431 0.360784 1 0 1 1 0.239216 0.94902 0 </ColorSequence>
@@ -17687,7 +20902,7 @@
               </Properties>
             </Item>
           </Item>
-          <Item class="Frame" referent="1061">
+          <Item class="Frame" referent="1251">
             <Properties>
               <string name="Name">StageName</string>
               <float name="BackgroundTransparency">1</float>
@@ -17706,7 +20921,7 @@
               </UDim2>
               <int name="ZIndex">13</int>
             </Properties>
-            <Item class="TextLabel" referent="1062">
+            <Item class="TextLabel" referent="1252">
               <Properties>
                 <string name="Name">Shadow</string>
                 <float name="BackgroundTransparency">1</float>
@@ -17740,7 +20955,7 @@
                 <token name="TextXAlignment">0</token>
                 <int name="ZIndex">13</int>
               </Properties>
-              <Item class="UITextSizeConstraint" referent="1063">
+              <Item class="UITextSizeConstraint" referent="1253">
                 <Properties>
                   <string name="Name">UITextSizeConstraint</string>
                   <int name="MaxTextSize">36</int>
@@ -17748,7 +20963,7 @@
                 </Properties>
               </Item>
             </Item>
-            <Item class="TextLabel" referent="1064">
+            <Item class="TextLabel" referent="1254">
               <Properties>
                 <string name="Name">Label</string>
                 <float name="BackgroundTransparency">1</float>
@@ -17776,7 +20991,7 @@
                 <token name="TextXAlignment">0</token>
                 <int name="ZIndex">14</int>
               </Properties>
-              <Item class="UIStroke" referent="1065">
+              <Item class="UIStroke" referent="1255">
                 <Properties>
                   <string name="Name">TextStroke</string>
                   <token name="ApplyStrokeMode">0</token>
@@ -17790,7 +21005,7 @@
                   <float name="Transparency">0</float>
                 </Properties>
               </Item>
-              <Item class="UITextSizeConstraint" referent="1066">
+              <Item class="UITextSizeConstraint" referent="1256">
                 <Properties>
                   <string name="Name">UITextSizeConstraint</string>
                   <int name="MaxTextSize">36</int>
@@ -17799,7 +21014,7 @@
               </Item>
             </Item>
           </Item>
-          <Item class="TextLabel" referent="1067">
+          <Item class="TextLabel" referent="1257">
             <Properties>
               <string name="Name">Difficulty</string>
               <float name="BackgroundTransparency">1</float>
@@ -17833,7 +21048,7 @@
               <token name="TextXAlignment">0</token>
               <int name="ZIndex">13</int>
             </Properties>
-            <Item class="UITextSizeConstraint" referent="1068">
+            <Item class="UITextSizeConstraint" referent="1258">
               <Properties>
                 <string name="Name">UITextSizeConstraint</string>
                 <int name="MaxTextSize">22</int>
@@ -17841,7 +21056,7 @@
               </Properties>
             </Item>
           </Item>
-          <Item class="TextLabel" referent="1069">
+          <Item class="TextLabel" referent="1259">
             <Properties>
               <string name="Name">Description</string>
               <float name="BackgroundTransparency">1</float>
@@ -17877,7 +21092,7 @@
               <token name="TextYAlignment">0</token>
               <int name="ZIndex">13</int>
             </Properties>
-            <Item class="UITextSizeConstraint" referent="1070">
+            <Item class="UITextSizeConstraint" referent="1260">
               <Properties>
                 <string name="Name">UITextSizeConstraint</string>
                 <int name="MaxTextSize">17</int>
@@ -17885,7 +21100,7 @@
               </Properties>
             </Item>
           </Item>
-          <Item class="TextButton" referent="1071">
+          <Item class="TextButton" referent="1261">
             <Properties>
               <string name="Name">Begin</string>
               <bool name="AutoButtonColor">false</bool>
@@ -17906,7 +21121,7 @@
               <string name="Text"></string>
               <int name="ZIndex">13</int>
             </Properties>
-            <Item class="Frame" referent="1072">
+            <Item class="Frame" referent="1262">
               <Properties>
                 <string name="Name">Fill</string>
                 <bool name="Active">false</bool>
@@ -17925,7 +21140,7 @@
                 <bool name="Visible">true</bool>
                 <int name="ZIndex">13</int>
               </Properties>
-              <Item class="UIGradient" referent="1073">
+              <Item class="UIGradient" referent="1263">
                 <Properties>
                   <string name="Name">Cut</string>
                   <ColorSequence name="Color">0 0.239216 1 0.541176 0 1 0.0941176 0.721569 1 0 </ColorSequence>
@@ -17934,7 +21149,7 @@
                 </Properties>
               </Item>
             </Item>
-            <Item class="Frame" referent="1074">
+            <Item class="Frame" referent="1264">
               <Properties>
                 <string name="Name">Hover</string>
                 <bool name="Active">false</bool>
@@ -17953,7 +21168,7 @@
                 </UDim2>
                 <int name="ZIndex">14</int>
               </Properties>
-              <Item class="UIGradient" referent="1075">
+              <Item class="UIGradient" referent="1265">
                 <Properties>
                   <string name="Name">Shape</string>
                   <ColorSequence name="Color">0 1 1 1 0 1 1 1 1 0 </ColorSequence>
@@ -17962,7 +21177,7 @@
                 </Properties>
               </Item>
             </Item>
-            <Item class="TextLabel" referent="1076">
+            <Item class="TextLabel" referent="1266">
               <Properties>
                 <string name="Name">Label</string>
                 <float name="BackgroundTransparency">1</float>
@@ -17990,14 +21205,14 @@
                 <token name="TextXAlignment">2</token>
                 <int name="ZIndex">15</int>
               </Properties>
-              <Item class="UITextSizeConstraint" referent="1077">
+              <Item class="UITextSizeConstraint" referent="1267">
                 <Properties>
                   <string name="Name">UITextSizeConstraint</string>
                   <int name="MaxTextSize">30</int>
                   <int name="MinTextSize">8</int>
                 </Properties>
               </Item>
-              <Item class="UIPadding" referent="1078">
+              <Item class="UIPadding" referent="1268">
                 <Properties>
                   <string name="Name">UIPadding</string>
                   <UDim name="PaddingBottom">
@@ -18018,7 +21233,7 @@
                   </UDim>
                 </Properties>
               </Item>
-              <Item class="UIStroke" referent="1079">
+              <Item class="UIStroke" referent="1269">
                 <Properties>
                   <string name="Name">TextStroke</string>
                   <token name="ApplyStrokeMode">0</token>
@@ -18032,7 +21247,7 @@
                 </Properties>
               </Item>
             </Item>
-            <Item class="UIScale" referent="1080">
+            <Item class="UIScale" referent="1270">
               <Properties>
                 <string name="Name">ReactScale</string>
                 <float name="Scale">1</float>
@@ -18040,7 +21255,7 @@
             </Item>
           </Item>
         </Item>
-        <Item class="Frame" referent="1081">
+        <Item class="Frame" referent="1271">
           <Properties>
             <string name="Name">Rewards</string>
             <Color3 name="BackgroundColor3">
@@ -18064,7 +21279,7 @@
             </UDim2>
             <int name="ZIndex">12</int>
           </Properties>
-          <Item class="UIGradient" referent="1082">
+          <Item class="UIGradient" referent="1272">
             <Properties>
               <string name="Name">Cut</string>
               <ColorSequence name="Color">0 0.105882 0.129412 0.329412 0 0.6 0.0862745 0.0588235 0.239216 0 1 0.164706 0.0509804 0.266667 0 </ColorSequence>
@@ -18072,7 +21287,7 @@
               <NumberSequence name="Transparency">0 1 0 0.0202713 1 0 0.0207713 0 0 0.979229 0 0 0.979729 1 0 1 1 0 </NumberSequence>
             </Properties>
           </Item>
-          <Item class="UIStroke" referent="1083">
+          <Item class="UIStroke" referent="1273">
             <Properties>
               <string name="Name">Border</string>
               <token name="ApplyStrokeMode">1</token>
@@ -18084,7 +21299,7 @@
               <token name="LineJoinMode">2</token>
               <float name="Thickness">2</float>
             </Properties>
-            <Item class="UIGradient" referent="1084">
+            <Item class="UIGradient" referent="1274">
               <Properties>
                 <string name="Name">Cut</string>
                 <ColorSequence name="Color">0 1 0.882353 0.301961 0 1 1 0.541176 0 0 </ColorSequence>
@@ -18093,7 +21308,7 @@
               </Properties>
             </Item>
           </Item>
-          <Item class="TextLabel" referent="1085">
+          <Item class="TextLabel" referent="1275">
             <Properties>
               <string name="Name">Heading</string>
               <float name="BackgroundTransparency">1</float>
@@ -18127,7 +21342,7 @@
               <token name="TextXAlignment">0</token>
               <int name="ZIndex">13</int>
             </Properties>
-            <Item class="UIStroke" referent="1086">
+            <Item class="UIStroke" referent="1276">
               <Properties>
                 <string name="Name">TextStroke</string>
                 <token name="ApplyStrokeMode">0</token>
@@ -18141,7 +21356,7 @@
                 <float name="Transparency">0</float>
               </Properties>
             </Item>
-            <Item class="UITextSizeConstraint" referent="1087">
+            <Item class="UITextSizeConstraint" referent="1277">
               <Properties>
                 <string name="Name">UITextSizeConstraint</string>
                 <int name="MaxTextSize">24</int>
@@ -18149,7 +21364,7 @@
               </Properties>
             </Item>
           </Item>
-          <Item class="TextLabel" referent="1088">
+          <Item class="TextLabel" referent="1278">
             <Properties>
               <string name="Name">List</string>
               <float name="BackgroundTransparency">1</float>
@@ -18185,7 +21400,7 @@
               <token name="TextYAlignment">0</token>
               <int name="ZIndex">13</int>
             </Properties>
-            <Item class="UITextSizeConstraint" referent="1089">
+            <Item class="UITextSizeConstraint" referent="1279">
               <Properties>
                 <string name="Name">UITextSizeConstraint</string>
                 <int name="MaxTextSize">17</int>
@@ -18196,7 +21411,7 @@
         </Item>
       </Item>
     </Item>
-    <Item class="Frame" referent="1090">
+    <Item class="Frame" referent="1280">
       <Properties>
         <string name="Name">TeleportMenu</string>
         <Vector2 name="AnchorPoint">
@@ -18225,13 +21440,13 @@
         <bool name="Visible">false</bool>
         <int name="ZIndex">10</int>
       </Properties>
-      <Item class="UIAspectRatioConstraint" referent="1091">
+      <Item class="UIAspectRatioConstraint" referent="1281">
         <Properties>
           <string name="Name">UIAspectRatioConstraint</string>
           <float name="AspectRatio">0.95</float>
         </Properties>
       </Item>
-      <Item class="UISizeConstraint" referent="1092">
+      <Item class="UISizeConstraint" referent="1282">
         <Properties>
           <string name="Name">UISizeConstraint</string>
           <Vector2 name="MaxSize">
@@ -18244,13 +21459,13 @@
           </Vector2>
         </Properties>
       </Item>
-      <Item class="UIScale" referent="1093">
+      <Item class="UIScale" referent="1283">
         <Properties>
           <string name="Name">OpenScale</string>
           <float name="Scale">1</float>
         </Properties>
       </Item>
-      <Item class="UIGradient" referent="1094">
+      <Item class="UIGradient" referent="1284">
         <Properties>
           <string name="Name">Cut</string>
           <ColorSequence name="Color">0 0.105882 0.129412 0.329412 0 0.6 0.0862745 0.0588235 0.239216 0 1 0.164706 0.0509804 0.266667 0 </ColorSequence>
@@ -18258,7 +21473,7 @@
           <NumberSequence name="Transparency">0 1 0 0.014471 1 0 0.014971 0 0 0.985029 0 0 0.985529 1 0 1 1 0 </NumberSequence>
         </Properties>
       </Item>
-      <Item class="UIStroke" referent="1095">
+      <Item class="UIStroke" referent="1285">
         <Properties>
           <string name="Name">Border</string>
           <token name="ApplyStrokeMode">1</token>
@@ -18270,7 +21485,7 @@
           <token name="LineJoinMode">2</token>
           <float name="Thickness">3</float>
         </Properties>
-        <Item class="UIGradient" referent="1096">
+        <Item class="UIGradient" referent="1286">
           <Properties>
             <string name="Name">Cut</string>
             <ColorSequence name="Color">0 0.223529 0.952941 1 0 0.5 0.478431 0.360784 1 0 1 1 0.239216 0.94902 0 </ColorSequence>
@@ -18279,7 +21494,7 @@
           </Properties>
         </Item>
       </Item>
-      <Item class="Frame" referent="1097">
+      <Item class="Frame" referent="1287">
         <Properties>
           <string name="Name">GlowPink</string>
           <Vector2 name="AnchorPoint">
@@ -18307,7 +21522,7 @@
           </UDim2>
           <int name="ZIndex">10</int>
         </Properties>
-        <Item class="UIGradient" referent="1098">
+        <Item class="UIGradient" referent="1288">
           <Properties>
             <string name="Name">UIGradient</string>
             <float name="Rotation">135</float>
@@ -18315,7 +21530,7 @@
           </Properties>
         </Item>
       </Item>
-      <Item class="Frame" referent="1099">
+      <Item class="Frame" referent="1289">
         <Properties>
           <string name="Name">GlowCyan</string>
           <Vector2 name="AnchorPoint">
@@ -18343,7 +21558,7 @@
           </UDim2>
           <int name="ZIndex">10</int>
         </Properties>
-        <Item class="UIGradient" referent="1100">
+        <Item class="UIGradient" referent="1290">
           <Properties>
             <string name="Name">UIGradient</string>
             <float name="Rotation">-45</float>
@@ -18351,7 +21566,7 @@
           </Properties>
         </Item>
       </Item>
-      <Item class="Frame" referent="1101">
+      <Item class="Frame" referent="1291">
         <Properties>
           <string name="Name">Header</string>
           <Color3 name="BackgroundColor3">
@@ -18374,7 +21589,7 @@
           </UDim2>
           <int name="ZIndex">11</int>
         </Properties>
-        <Item class="UIGradient" referent="1102">
+        <Item class="UIGradient" referent="1292">
           <Properties>
             <string name="Name">Cut</string>
             <ColorSequence name="Color">0 1 0.239216 0.94902 0 1 1 0.478431 0.239216 0 </ColorSequence>
@@ -18382,7 +21597,7 @@
             <NumberSequence name="Transparency">0 1 0 0.022648 1 0 0.023148 0 0 0.941501 0 0 0.942001 1 0 1 1 0 </NumberSequence>
           </Properties>
         </Item>
-        <Item class="Frame" referent="1103">
+        <Item class="Frame" referent="1293">
           <Properties>
             <string name="Name">Stripes</string>
             <bool name="Active">false</bool>
@@ -18401,7 +21616,7 @@
             </UDim2>
             <int name="ZIndex">11</int>
           </Properties>
-          <Item class="UIGradient" referent="1104">
+          <Item class="UIGradient" referent="1294">
             <Properties>
               <string name="Name">Bands</string>
               <float name="Rotation">25</float>
@@ -18409,7 +21624,7 @@
             </Properties>
           </Item>
         </Item>
-        <Item class="Frame" referent="1105">
+        <Item class="Frame" referent="1295">
           <Properties>
             <string name="Name">Shine</string>
             <bool name="Active">false</bool>
@@ -18427,7 +21642,7 @@
             </UDim2>
             <int name="ZIndex">12</int>
           </Properties>
-          <Item class="UIGradient" referent="1106">
+          <Item class="UIGradient" referent="1296">
             <Properties>
               <string name="Name">ShineGradient</string>
               <Vector2 name="Offset">
@@ -18439,7 +21654,7 @@
             </Properties>
           </Item>
         </Item>
-        <Item class="Frame" referent="1107">
+        <Item class="Frame" referent="1297">
           <Properties>
             <string name="Name">Title</string>
             <Vector2 name="AnchorPoint">
@@ -18462,7 +21677,7 @@
             </UDim2>
             <int name="ZIndex">13</int>
           </Properties>
-          <Item class="TextLabel" referent="1108">
+          <Item class="TextLabel" referent="1298">
             <Properties>
               <string name="Name">Shadow</string>
               <float name="BackgroundTransparency">1</float>
@@ -18496,7 +21711,7 @@
               <token name="TextXAlignment">0</token>
               <int name="ZIndex">13</int>
             </Properties>
-            <Item class="UITextSizeConstraint" referent="1109">
+            <Item class="UITextSizeConstraint" referent="1299">
               <Properties>
                 <string name="Name">UITextSizeConstraint</string>
                 <int name="MaxTextSize">64</int>
@@ -18504,7 +21719,7 @@
               </Properties>
             </Item>
           </Item>
-          <Item class="TextLabel" referent="1110">
+          <Item class="TextLabel" referent="1300">
             <Properties>
               <string name="Name">Label</string>
               <float name="BackgroundTransparency">1</float>
@@ -18532,7 +21747,7 @@
               <token name="TextXAlignment">0</token>
               <int name="ZIndex">14</int>
             </Properties>
-            <Item class="UIStroke" referent="1111">
+            <Item class="UIStroke" referent="1301">
               <Properties>
                 <string name="Name">TextStroke</string>
                 <token name="ApplyStrokeMode">0</token>
@@ -18546,7 +21761,7 @@
                 <float name="Transparency">0</float>
               </Properties>
             </Item>
-            <Item class="UITextSizeConstraint" referent="1112">
+            <Item class="UITextSizeConstraint" referent="1302">
               <Properties>
                 <string name="Name">UITextSizeConstraint</string>
                 <int name="MaxTextSize">64</int>
@@ -18554,14 +21769,14 @@
               </Properties>
             </Item>
           </Item>
-          <Item class="UIScale" referent="1113">
+          <Item class="UIScale" referent="1303">
             <Properties>
               <string name="Name">Pop</string>
               <float name="Scale">1</float>
             </Properties>
           </Item>
         </Item>
-        <Item class="TextButton" referent="1114">
+        <Item class="TextButton" referent="1304">
           <Properties>
             <string name="Name">Close</string>
             <Vector2 name="AnchorPoint">
@@ -18586,7 +21801,7 @@
             <string name="Text"></string>
             <int name="ZIndex">14</int>
           </Properties>
-          <Item class="Frame" referent="1115">
+          <Item class="Frame" referent="1305">
             <Properties>
               <string name="Name">Fill</string>
               <bool name="Active">false</bool>
@@ -18605,7 +21820,7 @@
               <bool name="Visible">true</bool>
               <int name="ZIndex">14</int>
             </Properties>
-            <Item class="UIGradient" referent="1116">
+            <Item class="UIGradient" referent="1306">
               <Properties>
                 <string name="Name">Cut</string>
                 <ColorSequence name="Color">0 1 0.176471 0.333333 0 1 0.839216 0.0784314 0.235294 0 </ColorSequence>
@@ -18614,7 +21829,7 @@
               </Properties>
             </Item>
           </Item>
-          <Item class="Frame" referent="1117">
+          <Item class="Frame" referent="1307">
             <Properties>
               <string name="Name">Hover</string>
               <bool name="Active">false</bool>
@@ -18633,7 +21848,7 @@
               </UDim2>
               <int name="ZIndex">15</int>
             </Properties>
-            <Item class="UIGradient" referent="1118">
+            <Item class="UIGradient" referent="1308">
               <Properties>
                 <string name="Name">Shape</string>
                 <ColorSequence name="Color">0 1 1 1 0 1 1 1 1 0 </ColorSequence>
@@ -18642,7 +21857,7 @@
               </Properties>
             </Item>
           </Item>
-          <Item class="TextLabel" referent="1119">
+          <Item class="TextLabel" referent="1309">
             <Properties>
               <string name="Name">Label</string>
               <float name="BackgroundTransparency">1</float>
@@ -18670,14 +21885,14 @@
               <token name="TextXAlignment">2</token>
               <int name="ZIndex">16</int>
             </Properties>
-            <Item class="UITextSizeConstraint" referent="1120">
+            <Item class="UITextSizeConstraint" referent="1310">
               <Properties>
                 <string name="Name">UITextSizeConstraint</string>
                 <int name="MaxTextSize">30</int>
                 <int name="MinTextSize">8</int>
               </Properties>
             </Item>
-            <Item class="UIPadding" referent="1121">
+            <Item class="UIPadding" referent="1311">
               <Properties>
                 <string name="Name">UIPadding</string>
                 <UDim name="PaddingBottom">
@@ -18699,13 +21914,13 @@
               </Properties>
             </Item>
           </Item>
-          <Item class="UIScale" referent="1122">
+          <Item class="UIScale" referent="1312">
             <Properties>
               <string name="Name">ReactScale</string>
               <float name="Scale">1</float>
             </Properties>
           </Item>
-          <Item class="UIAspectRatioConstraint" referent="1123">
+          <Item class="UIAspectRatioConstraint" referent="1313">
             <Properties>
               <string name="Name">UIAspectRatioConstraint</string>
               <float name="AspectRatio">1.25</float>
@@ -18714,7 +21929,7 @@
           </Item>
         </Item>
       </Item>
-      <Item class="Frame" referent="1124">
+      <Item class="Frame" referent="1314">
         <Properties>
           <string name="Name">Content</string>
           <float name="BackgroundTransparency">1</float>
@@ -18733,7 +21948,7 @@
           </UDim2>
           <int name="ZIndex">12</int>
         </Properties>
-        <Item class="ScrollingFrame" referent="1125">
+        <Item class="ScrollingFrame" referent="1315">
           <Properties>
             <string name="Name">List</string>
             <token name="AutomaticCanvasSize">2</token>
@@ -18765,7 +21980,7 @@
             </UDim2>
             <int name="ZIndex">12</int>
           </Properties>
-          <Item class="UICorner" referent="1126">
+          <Item class="UICorner" referent="1316">
             <Properties>
               <string name="Name">UICorner</string>
               <UDim name="BottomLeftRadius">
@@ -18786,7 +22001,7 @@
               </UDim>
             </Properties>
           </Item>
-          <Item class="UIStroke" referent="1127">
+          <Item class="UIStroke" referent="1317">
             <Properties>
               <string name="Name">Border</string>
               <token name="ApplyStrokeMode">1</token>
@@ -18799,7 +22014,7 @@
               <float name="Transparency">0.5</float>
             </Properties>
           </Item>
-          <Item class="UIListLayout" referent="1128">
+          <Item class="UIListLayout" referent="1318">
             <Properties>
               <string name="Name">UIListLayout</string>
               <UDim name="Padding">
@@ -18809,7 +22024,7 @@
               <token name="SortOrder">2</token>
             </Properties>
           </Item>
-          <Item class="UIPadding" referent="1129">
+          <Item class="UIPadding" referent="1319">
             <Properties>
               <string name="Name">UIPadding</string>
               <UDim name="PaddingBottom">
@@ -18831,7 +22046,7 @@
             </Properties>
           </Item>
         </Item>
-        <Item class="TextLabel" referent="1130">
+        <Item class="TextLabel" referent="1320">
           <Properties>
             <string name="Name">Empty</string>
             <Vector2 name="AnchorPoint">
@@ -18869,7 +22084,7 @@
             <bool name="Visible">false</bool>
             <int name="ZIndex">13</int>
           </Properties>
-          <Item class="UITextSizeConstraint" referent="1131">
+          <Item class="UITextSizeConstraint" referent="1321">
             <Properties>
               <string name="Name">UITextSizeConstraint</string>
               <int name="MaxTextSize">18</int>
