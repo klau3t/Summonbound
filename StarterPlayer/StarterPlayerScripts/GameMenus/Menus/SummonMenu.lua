@@ -284,7 +284,7 @@ function SummonMenu.build(ctx)
 		activeTabKey = key
 		for k, b in pairs(tabButtons) do
 			theme.setBase(b, k == key and C.Accent2 or C.Panel2)
-			b.TextColor3 = k == key and C.Hot or C.Text
+			b.TextColor3 = k == key and C.White or C.Text
 		end
 		refreshShowcase()
 		refreshSummonButtons()

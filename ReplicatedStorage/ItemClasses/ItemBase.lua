@@ -127,15 +127,23 @@ local function applyConstantOutline(ctx, stroke, rarity)
 end
 
 ------------------------------------------------------------------
--- CARD RENDERING
+-- CARD RENDERING  (manga trading card)
+--   rarity-coloured corner tag with the level, rarity screentone, constant
+--   rarity outline wrapped in an ink rim, hard shadow (red when selected),
+--   name in comic lettering and a black rarity tag along the bottom.
 ------------------------------------------------------------------
+local SELECTED_TINT = Color3.fromRGB(255, 243, 190)
+
 function ItemBase:renderCard(ctx, parent, layoutOrder, isSelected)
 	local theme = ctx.theme
 	local C = theme.Colors
+	local INK = C.Ink or C.Outline
+	local WHITE = Color3.new(1, 1, 1)
+	local rarityCol = (self.Rarity and ctx.rarityColor(self.Rarity)) or C.SubText
 
 	local card = theme.new("TextButton", {
 		AutoButtonColor = false,
-		BackgroundColor3 = isSelected and C.PanelHot or C.Panel2,
+		BackgroundColor3 = isSelected and SELECTED_TINT or C.Panel,
 		BorderSizePixel = 0,
 		Text = "",
 		LayoutOrder = layoutOrder,
@@ -154,91 +162,117 @@ function ItemBase:renderCard(ctx, parent, layoutOrder, isSelected)
 		Color = Color3.new(1, 1, 1),
 		Thickness = 3,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		LineJoinMode = Enum.LineJoinMode.Miter,
 		Transparency = 0,
 	}, card)
 	applyConstantOutline(ctx, outline, self.Rarity)
 
-	-- === Selection look (does NOT touch the outline) ================
-	if isSelected then
-		theme.new("Frame", {
-			Name = "SelectionGlow",
-			BackgroundColor3 = Color3.new(1, 1, 1),
-			BackgroundTransparency = 0.88,
-			BorderSizePixel = 0,
-			Active = false,
-			Size = UDim2.fromScale(1, 1),
-			ZIndex = 1,
-		}, card)
+	-- ink rim around the rarity outline + hard comic shadow
+	if theme.deco then
+		local rim = theme.new("Frame", { Name = "InkRim", BackgroundTransparency = 1, ZIndex = 1 })
+		theme.new("UIStroke", {
+			Color = INK, Thickness = 2,
+			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+			LineJoinMode = Enum.LineJoinMode.Miter,
+		}, rim)
+		theme.deco(card, rim, { l = -3, t = -3, r = 3, b = 3 })
+		theme.shadow(card, isSelected and 7 or 5, isSelected and C.Accent or INK, 5)
 	end
 
-	-- === Class tag ==================================================
+	-- rarity-tinted screentone (needs AssetIds.UI.Halftone)
+	if theme.halftone then
+		theme.halftone(card, { color = rarityCol, tile = 20, transparency = 0.5 })
+	end
+
+	-- === Corner tag: rarity triangle + level / amount / class ========
 	local cls = self:getClass()
-	theme.label(card, string.upper(cls), {
-		Position = UDim2.fromScale(0.06, 0.02),
-		Size = UDim2.fromScale(0.88, 0.12),
+	local tagText = string.upper(cls)
+	if cls == "Unit" and self.Level ~= nil then
+		tagText = "LV " .. tostring(self.Level)
+	elseif cls == "Item" and type(self.Amount) == "number" and self.Amount > 1 then
+		tagText = "x" .. tostring(self.Amount)
+	end
+	local corner = theme.cornerTag and theme.cornerTag(card, rarityCol, 40, card.ZIndex + 6)
+	if corner and self.Rarity == "Uber" then
+		local g = corner:FindFirstChildOfClass("UIGradient")
+		if g then g.Color = theme.Gradients.Rainbow end
+	end
+	local tagLabel = theme.label(card, tagText, {
+		Name = "ClassTag",
+		Position = UDim2.fromScale(0.05, 0.025),
+		Size = UDim2.fromScale(0.6, 0.13),
 		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = ctx.classTagColor and ctx.classTagColor(cls) or C.SubText,
-		Font = Enum.Font.GothamBold,
-	}, 14)
+		TextColor3 = WHITE,
+		Font = theme.Fonts and theme.Fonts.Title or Enum.Font.GothamBlack,
+		ZIndex = card.ZIndex + 8,
+	}, 18)
+	tagLabel:SetAttribute("InkAlways", true)
+	if theme.refreshInk then theme.refreshInk(tagLabel) end
 
 	-- === Portrait + name ============================================
 	local hasIcon = self.Icon ~= nil and self.Icon ~= ""
+	local nameProps
 	if hasIcon then
 		theme.new("ImageLabel", {
+			Name = "Icon",
 			BackgroundTransparency = 1,
 			Image = tostring(self.Icon),
 			ScaleType = Enum.ScaleType.Fit,
-			Position = UDim2.fromScale(0.15, 0.14),
-			Size = UDim2.fromScale(0.7, 0.5),
+			Position = UDim2.fromScale(0.12, 0.13),
+			Size = UDim2.fromScale(0.76, 0.52),
+			ZIndex = 2,
 		}, card)
-		theme.label(card, self:getName(), {
-			Position = UDim2.fromScale(0.05, 0.68),
-			Size = UDim2.fromScale(0.9, 0.26),
-			TextWrapped = true,
-			Font = Enum.Font.GothamBold,
-		}, 18)
+		nameProps = { Position = UDim2.fromScale(0.05, 0.66), Size = UDim2.fromScale(0.9, 0.16) }
 	else
-		theme.label(card, self:getName(), {
-			Position = UDim2.fromScale(0.06, 0.24),
-			Size = UDim2.fromScale(0.88, 0.62),
-			TextWrapped = true,
-			Font = Enum.Font.GothamBold,
-		}, 22)
+		nameProps = { Position = UDim2.fromScale(0.07, 0.2), Size = UDim2.fromScale(0.86, 0.58), TextWrapped = true }
+	end
+	nameProps.Name = "ItemName"
+	nameProps.TextColor3 = C.Text
+	nameProps.Font = theme.Fonts and theme.Fonts.Title or Enum.Font.GothamBlack
+	nameProps.ZIndex = 3
+	local nameLabel = theme.label(card, self:getName(), nameProps, hasIcon and 20 or 28)
+	nameLabel:SetAttribute("InkNever", true)
+	if theme.refreshInk then theme.refreshInk(nameLabel) end
+
+	-- === Rarity tag along the bottom =================================
+	if theme.tag then
+		local _, rl = theme.tag(card, string.upper(tostring(self.Rarity or "?")), rarityCol, {
+			Name = "RarityTag",
+			Position = UDim2.fromScale(0.05, 0.84),
+			Size = UDim2.fromScale(0.9, 0.12),
+			ZIndex = 3,
+		}, 12)
+		local rv = ctx.rarityValue and ctx.rarityValue(self.Rarity)
+		if type(rv) == "function" then
+			rl.TextColor3 = WHITE
+			theme.registerAnimated(rl, rv, true)
+		end
 	end
 
-	-- === Equipped badge (dot + label) ===============================
+	-- === Equipped badge: yellow inked check ==========================
 	if self:isEquipped() then
 		local equippedBadge = theme.new("Frame", {
 			Name = "EquippedBadge",
-			BackgroundColor3 = C.Green,
-			BackgroundTransparency = 0.1,
+			BackgroundColor3 = C.Hot,
 			BorderSizePixel = 0,
 			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.fromScale(0.96, 0.02),
-			Size = UDim2.new(0.55, 0, 0, 22),
-			ZIndex = 3,
+			Position = UDim2.new(0.97, 0, 0, 5),
+			Size = UDim2.new(0.2, 0, 0.2, 0),
+			SizeConstraint = Enum.SizeConstraint.RelativeXX,
+			ZIndex = card.ZIndex + 8,
 		}, card)
-		theme.sharpCorner(equippedBadge)
-		theme.outline(equippedBadge, 2)
+		theme.new("UICorner", { CornerRadius = UDim.new(1, 0) }, equippedBadge)
+		theme.outline(equippedBadge, 1)
 
-		theme.label(equippedBadge, "EQUIPPED", {
+		local check = theme.label(equippedBadge, "✓", {
+			Name = "Check",
 			Size = UDim2.fromScale(1, 1),
-			TextColor3 = C.Bg,
-			Font = Enum.Font.GothamBlack,
-			TextScaled = true,
-			TextStrokeTransparency = 0.7,
-		}, 14)
-
-		local dot = theme.new("Frame", {
-			BackgroundColor3 = C.Green,
-			BorderSizePixel = 0,
-			AnchorPoint = Vector2.new(1, 1),
-			Position = UDim2.fromScale(0.95, 0.95),
-			Size = UDim2.new(0, 18, 0, 18),
-			ZIndex = 3,
-		}, card)
-		theme.sharpCorner(dot)
-		theme.outline(dot, 2)
+			TextColor3 = INK,
+			Font = theme.Fonts and theme.Fonts.Title or Enum.Font.GothamBlack,
+			ZIndex = card.ZIndex + 9,
+		}, 18)
+		check:SetAttribute("InkNever", true)
+		if theme.refreshInk then theme.refreshInk(check) end
 	end
 
 	return card
@@ -254,10 +288,10 @@ function ItemBase:renderDetails(ctx, refs)
 	refs.dClass.Text = string.upper(cls)
 	refs.dClass.TextColor3 = ctx.classTagColor and ctx.classTagColor(cls) or C.SubText
 	refs.dName.Text = self:getName()
-	refs.dName.TextColor3 = C.Text
+	refs.dName.TextColor3 = C.Accent
 
 	local rv = ctx.rarityValue(self.Rarity)
-	refs.dRarity.Text = self.Rarity and ("◆ " .. string.upper(tostring(self.Rarity)) .. " ◆") or ""
+	refs.dRarity.Text = self.Rarity and string.upper(tostring(self.Rarity)) or ""
 
 	ctx.theme.clearAnimated(refs.dRarity)
 	if type(rv) == "function" then
@@ -277,7 +311,7 @@ function ItemBase:renderDetails(ctx, refs)
 		i += 1
 		local l = refs.statLabels[i]
 		if not l then return end
-		l.Text = string.format("%s:  %s", name, tostring(value))
+		l.Text = string.upper(tostring(name)) .. "   " .. tostring(value)
 		l.TextColor3 = color or C.SubText
 		l.Visible = true
 	end

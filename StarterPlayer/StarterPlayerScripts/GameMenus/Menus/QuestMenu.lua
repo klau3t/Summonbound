@@ -363,9 +363,9 @@ function QuestMenu.build(ctx)
 			}, 16)
 			if done and not claimed and (not q.Server or q.MenuTurnIn) then
 				theme.setBase(claimBtn, C.Accent2)
-				claimBtn.TextColor3 = C.Hot
+				claimBtn.TextColor3 = Color3.new(1, 1, 1)
 			else
-				theme.setBase(claimBtn, Color3.fromRGB(80, 48, 66))
+				theme.setBase(claimBtn, C.BgAccent)
 				claimBtn.TextColor3 = C.SubText
 			end
 
@@ -413,7 +413,7 @@ function QuestMenu.build(ctx)
 		selectedQuest = nil
 		for i, b in pairs(tabButtons) do
 			theme.setBase(b, i == index and C.Accent2 or C.Panel2)
-			b.TextColor3 = i == index and C.Hot or C.Text
+			b.TextColor3 = i == index and C.White or C.Text
 		end
 		renderList()
 	end

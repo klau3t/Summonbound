@@ -24,6 +24,7 @@
 	  Sounds.Summon        summon reveal + trait roll sounds       (SummonSoundConfig)
 	  Music.Lobby          lobby playlist                          (MusicConfig, LobbyMusic)
 	  Currencies           HUD, quest + daily reward icons         (MenuConfig.Currencies)
+	  UI                   manga UI art: screentone, bursts, ink frames (GameMenus/Theme)
 	  RarityFrames         HUD unit-slot frames                    (MenuConfig.RarityFrames)
 	  Units / Items / Cosmetics
 	                       icons, keyed by the exact Name used in UnitDatabase /
@@ -41,6 +42,7 @@
 	  Currencies.Coins    Assets/GoldCoin/gold_coin_cartoon.png   (or gold_coin.png)
 	  Currencies.Gems     Assets/Gem/gem.png
 	  Currencies.Tickets  Assets/Ticket/ticket.png
+	  UI.*                Assets/UI/Manga/*.png  (manga UI kit, see the UI section)
 ]]
 
 local AssetIds = {}
