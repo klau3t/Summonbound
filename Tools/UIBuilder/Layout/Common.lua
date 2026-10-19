@@ -10,10 +10,7 @@ function Common.templates(S, templates)
 	local C, Seq = S.C, S.Seq
 
 	-- tab button: dark, cyan -> violet when selected
-	S.button(templates, "Tab", "TAB", { Size = UDim2.fromOffset(150, 44) }, {
-		fill = Seq.Dark, selected = Seq.Cool, cut = 12, maxSize = 28,
-		textColor = C.Lavender, textOn = S.White, textOff = C.Lavender, textStroke = C.Plum, textStrokeT = 0.4,
-	})
+	Common.tab(S, templates, "Tab", "TAB", { Size = UDim2.fromOffset(150, 44) })
 
 	-- a full-width list row button (teleports, stages, equip slots...)
 	S.button(templates, "ListButton", "ROW", { Size = UDim2.new(1, 0, 0, 56) }, {
@@ -27,6 +24,15 @@ function Common.templates(S, templates)
 		Size = UDim2.new(1, 0, 0, 34),
 		TextColor3 = C.Lavender,
 	}, "small", 16)
+end
+
+-- A tab button (also used directly for fixed tab rows).
+function Common.tab(S, parent, name, text, props)
+	local C, Seq = S.C, S.Seq
+	return S.button(parent, name, text, props, {
+		fill = Seq.Dark, selected = Seq.Cool, cut = 12, maxSize = 28,
+		textColor = C.Lavender, textOn = S.White, textOff = C.Lavender, textStroke = C.Plum, textStrokeT = 0.4,
+	})
 end
 
 -- SORT control: a button plus a dropdown with one option per sort key.
