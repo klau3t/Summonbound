@@ -24,6 +24,7 @@
 	  Sounds.Summon        summon reveal + trait roll sounds       (SummonSoundConfig)
 	  Music.Lobby          lobby playlist                          (MusicConfig, LobbyMusic)
 	  Currencies           HUD, quest + daily reward icons         (MenuConfig.Currencies)
+	  UI                   manga UI art: screentone, bursts, ink frames (GameMenus/Theme)
 	  RarityFrames         HUD unit-slot frames                    (MenuConfig.RarityFrames)
 	  Units / Items / Cosmetics
 	                       icons, keyed by the exact Name used in UnitDatabase /
@@ -41,6 +42,7 @@
 	  Currencies.Coins    Assets/GoldCoin/gold_coin_cartoon.png   (or gold_coin.png)
 	  Currencies.Gems     Assets/Gem/gem.png
 	  Currencies.Tickets  Assets/Ticket/ticket.png
+	  UI.*                Assets/UI/Manga/*.png  (manga UI kit, see the UI section)
 ]]
 
 local AssetIds = {}
@@ -98,6 +100,23 @@ AssetIds.Currencies = {
 	Coins   = 0,   -- Assets/GoldCoin/gold_coin_cartoon.png
 	Gems    = 0,   -- Assets/Gem/gem.png
 	Tickets = 0,   -- Assets/Ticket/ticket.png
+}
+
+------------------------------------------------------------------
+-- MANGA UI ART  (Assets/UI/Manga/*.png)
+-- The UI already looks right without these (ink outlines and shadows are drawn
+-- in code); each one you upload adds its texture / decoration automatically.
+------------------------------------------------------------------
+AssetIds.UI = {
+	Halftone     = 0,   -- halftone.png       dot screentone inside panels, cards and slots
+	HalftoneFade = 0,   -- halftone_fade.png  dots fading out of each menu's corner
+	SpeedLines   = 0,   -- speedlines.png     radial speed lines (summon reveal, art)
+	Sunburst     = 0,   -- sunburst.png       spinning rays behind character art
+	Burst        = 0,   -- burst.png          action burst behind menu titles
+	Pow          = 0,   -- pow.png            impact star on alerts and highlights
+	InkFrame     = 0,   -- inkframe.png       hand-inked border on menus and HUD panels
+	CardFrame    = 0,   -- cardframe.png      card outline with a rarity-coloured corner tag
+	Paper        = 0,   -- paper.png          paper grain on menu backgrounds
 }
 
 ------------------------------------------------------------------
