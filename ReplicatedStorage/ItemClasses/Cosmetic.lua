@@ -21,7 +21,7 @@ function Cosmetic:onConstruct(data)
 end
 
 function Cosmetic:renderStats(ctx, setStat)
-	local C = ctx.theme.Colors
+	local C = ctx.ui.Colors
 	setStat("Slot", self.Slot, C.Cyan)
 	setStat("Status",
 		self.Equipped and "Equipped" or "Stored",

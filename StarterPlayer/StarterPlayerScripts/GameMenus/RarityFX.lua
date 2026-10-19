@@ -30,7 +30,7 @@
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
-local theme  = require(script.Parent:WaitForChild("Theme"))
+local theme  = require(script.Parent:WaitForChild("UI"))   -- only for theme.new (effect instances)
 local config = require(script.Parent:WaitForChild("MenuConfig"))
 local C = theme.Colors
 

@@ -1,16 +1,18 @@
 --[[
 	InventoryMenu  -  ModuleScript  (GameMenus/Menus)
 
-	LAYOUT
-	  * Tab buttons (Units / Items / Cosmetics) share the left of the tab bar
-	    evenly; the unit storage counter ("UNITS 37 / 50") and the EXPAND
-	    button sit on the right.
-	  * Big grid of everything you own (cells size themselves to the width).
-	  * Character image, stats AND the actions (FEED | EQUIP | INSPECT | SELL,
-	    or USE for items) live in a DETAILS drawer that slides out of the
-	    right side of the menu when you click something. Click the item again
-	    to reopen it. The menu slides left a little to make room.
-	  * FEED / EQUIP / SELL / EXPAND open as centered pop-ups over a dimmed menu.
+	Makes StarterGui > GameMenus > InventoryMenu work (the look lives there).
+
+	LAYOUT (in the ScreenGui)
+	  Header/Search                 filters by name
+	  Content/TabRow                Tabs (copies of Templates/Tab, one per
+	                                MenuConfig.Inventory tab), Capacity counter,
+	                                Expand, Sort (+ SortOptions dropdown)
+	  Content/Grid                  copies of Templates/ItemCard
+	  DrawerClip/Drawer             details: art, name, rarity, XP, stats, actions
+	                                (FEED | EQUIP | INSPECT | SELL, or USE for items);
+	                                slides out of the menu's right edge
+	  Content/FeedPicker, SlotPicker, SellDialog, ExpandDialog   pop-ups over ModalDim
 
 	UNIT STORAGE
 	  Server-enforced cap on units (see ReplicatedStorage/InventoryConfig).
@@ -21,11 +23,9 @@
 	  Opens the inventory on the Units tab, selects that unit, scrolls to it,
 	  pulses it and opens the details. Used by the HUD unit slots.
 
-	Evolution is handled from the Inspect overlay.
-
-	On every InventoryUpdate push, if the currently selected unit's
-	state changed (e.g. evolved), the details drawer and the Inspect
-	overlay both refresh without needing the player to close and reopen.
+	Evolution is handled from the Inspect overlay. On every InventoryUpdate push,
+	if the selected unit changed (e.g. evolved), the details drawer and the
+	Inspect overlay both refresh.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -49,70 +49,6 @@ local function validImage(id)
 	local n = id:match("^rbxassetid://(%d+)$")
 	if n and tonumber(n) > 0 then return id end
 	return nil
-end
-
-local function applyRarityToStroke(ctx, stroke, rarity)
-	local theme = ctx.theme
-	local C = theme.Colors
-
-	if not rarity then
-		stroke.Color = C.Stroke
-		stroke.Thickness = 2
-		return
-	end
-
-	local animated = {
-		Legendary = "pulse",
-		Mythical  = "pulse",
-		Mythic    = "pulse",
-		Uber      = "rainbow",
-		Unknown   = "glitch",
-	}
-	local kind = animated[rarity]
-
-	if kind then
-		local baseColor = ctx.rarityColor(rarity) or C.Hot
-		stroke.Color = baseColor
-		stroke.Thickness = 3
-
-		if kind == "rainbow" then
-			stroke.Color = Color3.new(1, 1, 1)
-			if not stroke:FindFirstChild("RainbowGradient") then
-				theme.new("UIGradient", {
-					Name = "RainbowGradient",
-					Color = theme.Gradients.Rainbow,
-					Rotation = 0,
-				}, stroke)
-			end
-		elseif kind == "pulse" then
-			local base = baseColor
-			theme.registerAnimated(stroke, function()
-				local t = os.clock()
-				local s = (math.sin(t * 3) + 1) * 0.5
-				return base:Lerp(Color3.new(1, 1, 1), s * 0.35)
-			end, false)
-		elseif kind == "glitch" then
-			local palette = {
-				Color3.fromRGB(0, 0, 0),
-				Color3.fromRGB(0, 255, 60),
-				Color3.fromRGB(140, 0, 255),
-				Color3.fromRGB(20, 20, 20),
-				Color3.fromRGB(0, 180, 40),
-				Color3.fromRGB(90, 0, 180),
-			}
-			theme.registerAnimated(stroke, function()
-				if math.random() < 0.2 then
-					return palette[math.random(1, 3)]
-				end
-				return palette[math.random(1, #palette)]
-			end, false)
-		end
-		return
-	end
-
-	local col = ctx.rarityColor(rarity) or C.Stroke
-	stroke.Color = col
-	stroke.Thickness = 2
 end
 
 local function makeComparator(sortState)
@@ -144,197 +80,76 @@ local function makeComparator(sortState)
 	end
 end
 
-local function buildSortControl(theme, C, parent, opts)
-	local sortOptions = { "Name", "Rarity", "Level", "Power" }
-
-	local state = {
-		by    = opts.defaultBy or "Rarity",
-		order = opts.defaultOrder or "desc",
-	}
-
-	local button = theme.button(parent, "", {
-		Position = opts.buttonPosition,
-		Size     = opts.buttonSize,
-		BackgroundColor3 = C.Panel2,
-		ZIndex = opts.buttonZIndex or 5,
-	}, 16)
-
-	local dropdownParent = opts.dropdownParent or parent
-
-	local dropdown = theme.new("Frame", {
-		BackgroundColor3 = C.BgAccent,
-		BackgroundTransparency = 0.02,
-		BorderSizePixel = 0,
-		Position = opts.dropdownPosition,
-		Size = UDim2.new(opts.dropdownWidth.Scale, opts.dropdownWidth.Offset,
-			0, #sortOptions * 32 + 8),
-		Visible = false,
-		ZIndex = opts.zIndex or 100,
-	}, dropdownParent)
-	theme.sharpCorner(dropdown)
-	theme.outline(dropdown, 2)
-	theme.new("UIListLayout", {
-		SortOrder = Enum.SortOrder.LayoutOrder,
-		Padding = UDim.new(0, 2),
-	}, dropdown)
-	theme.padding(dropdown, 4)
-
-	local rows = {}
+-- Sort button + its dropdown of Opt_<Key> buttons.
+local function bindSortControl(UI, button, dropdown, onChange)
+	local state = { by = "Rarity", order = "desc" }
+	local keys = { "Name", "Rarity", "Level", "Power" }
 
 	local function refresh()
 		local arrow = state.order == "asc" and "▲" or "▼"
-		button.Text = "SORT: " .. string.upper(state.by) .. "  " .. arrow
-
-		for _, entry in ipairs(rows) do
-			local name = entry.name
-			local btn = entry.button
-			if name == state.by then
-				btn.Text = (state.order == "asc" and "▲  " or "▼  ") .. name
-				btn.BackgroundColor3 = C.Accent2
-				btn.TextColor3 = C.White
-			else
-				btn.Text = "     " .. name
-				btn.BackgroundColor3 = C.Panel2
-				btn.TextColor3 = C.Text
+		UI.setText(button, "SORT: " .. string.upper(state.by) .. "  " .. arrow)
+		for _, key in ipairs(keys) do
+			local opt = dropdown:FindFirstChild("Opt_" .. key)
+			if opt then
+				local on = key == state.by
+				UI.setText(opt, (on and ((state.order == "asc") and "▲  " or "▼  ") or "     ") .. key)
+				UI.setSelected(opt, on)
 			end
 		end
 	end
 
-	for i, name in ipairs(sortOptions) do
-		local row = theme.button(dropdown, "     " .. name, {
-			Size = UDim2.new(1, 0, 0, 30),
-			LayoutOrder = i,
-			BackgroundColor3 = C.Panel2,
-			TextColor3 = C.Text,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			ZIndex = (opts.zIndex or 100) + 1,
-			NoRipple = true,
-		}, 13)
-		table.insert(rows, { name = name, button = row })
-
-		row.Activated:Connect(function()
-			if state.by == name then
-				state.order = (state.order == "asc") and "desc" or "asc"
-			else
-				state.by = name
-				state.order = "desc"
-			end
-			refresh()
-			dropdown.Visible = false
-			if opts.onChange then opts.onChange() end
-		end)
+	for _, key in ipairs(keys) do
+		local opt = dropdown:FindFirstChild("Opt_" .. key)
+		if opt then
+			opt.Activated:Connect(function()
+				if state.by == key then
+					state.order = (state.order == "asc") and "desc" or "asc"
+				else
+					state.by = key
+					state.order = "desc"
+				end
+				refresh()
+				dropdown.Visible = false
+				if onChange then onChange() end
+			end)
+		end
 	end
 
 	button.Activated:Connect(function()
 		dropdown.Visible = not dropdown.Visible
-		if dropdown.Visible then
-			refresh()
-		end
+		if dropdown.Visible then refresh() end
 	end)
 
+	dropdown.Visible = false
 	refresh()
-
 	return { button = button, dropdown = dropdown, state = state, refresh = refresh }
 end
 
 function InventoryMenu.build(ctx)
-	local theme   = ctx.theme
-	local C       = theme.Colors
+	local UI      = ctx.ui
+	local C       = UI.Colors
 	local manager = ctx.manager
 	local player  = ctx.player
 
-	local content = manager.createMenu(ctx.screen, theme, "Inventory", "INVENTORY", 1.4)
+	local content, menuFrame = manager.bind(UI, "Inventory")
+	local menuScale = menuFrame:FindFirstChild("OpenScale")
 
-	local menuFrame = content.Parent
-	local menuScale = menuFrame:FindFirstChildOfClass("UIScale")
-	local defaultHeader = menuFrame:FindFirstChild("Header")
-	if defaultHeader then defaultHeader.Visible = false end
-	content.Position = UDim2.fromScale(0.03, 0.02)
-	content.Size     = UDim2.fromScale(0.94, 0.95)
-
-	------------------------------------------------------------------
-	-- TOP BAR
-	------------------------------------------------------------------
-	local topBar = theme.new("Frame", {
-		Name = "TopBar",
-		BackgroundTransparency = 1,
-		Position = UDim2.fromScale(0, 0),
-		Size = UDim2.fromScale(1, 0.09),
-		ZIndex = 5,
-	}, content)
-
-	-- the menu's animated burst title, moved into the top bar; the burst
-	-- itself bursts out from behind the main panel and search box
-	if manager.moveTitle then
-		manager.moveTitle("Inventory", topBar,
-			UDim2.fromScale(0, 0.42), UDim2.fromScale(0.22, 1.45),
-			{ burstParent = content, burstY = 0.03, burstZIndex = 1 })
-	end
-
-	local search = theme.textBox(topBar, "Search...", {
-		Name = "Search",
-		Position = UDim2.fromScale(0.24, 0.08),
-		Size = UDim2.fromScale(0.5, 0.84),
-		ZIndex = 6,
-	})
+	local search    = UI.get("Header/Search", menuFrame)
+	local tabRow    = UI.get("TabRow", content)
+	local grid      = UI.get("Grid", content)
+	local gridLayout = grid:FindFirstChildOfClass("UIGridLayout")
+	local emptyLabel = UI.get("Empty", content)
 
 	local renderGrid
 	local renderFeedList
 
-	local mainSort = buildSortControl(theme, C, topBar, {
-		buttonPosition   = UDim2.fromScale(0.76, 0.08),
-		buttonSize       = UDim2.fromScale(0.16, 0.84),
-		buttonZIndex     = 6,
-		dropdownParent   = content,
-		dropdownPosition = UDim2.new(0.76, 0, 0.09, 4),
-		dropdownWidth    = UDim.new(0.16, 0),
-		defaultBy = "Rarity",
-		defaultOrder = "desc",
-		zIndex = 100,
-		onChange = function()
-			if renderGrid then renderGrid() end
-		end,
-	})
-
-	local close = theme.new("TextButton", {
-		Name = "CustomClose",
-		AutoButtonColor = false,
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.fromScale(1, 0.5),
-		Size = UDim2.fromScale(0.06, 0.84),
-		BackgroundColor3 = C.Accent,
-		BorderSizePixel = 0,
-		Text = "✕",
-		TextColor3 = Color3.new(1, 1, 1),
-		Font = theme.Fonts.Title,
-		TextScaled = true,
-		Rotation = 4,
-		ZIndex = 6,
-	}, topBar)
-	theme.sharpCorner(close)
-	theme.outline(close, 3)
-	theme.new("UIAspectRatioConstraint", {
-		AspectRatio = 1, DominantAxis = Enum.DominantAxis.Height,
-	}, close)
-	theme.textLimit(close, 30)
-	close:SetAttribute("InkAlways", true)
-	theme.refreshInk(close)
-	theme.shadow(close, 4)
-	theme.makeReactive(close, { hoverScale = 1.12, ripple = false, tilt = -8 })
-	close.Activated:Connect(function() manager.close() end)
+	local mainSort = bindSortControl(UI, UI.get("Sort", tabRow), UI.get("SortOptions", tabRow), function()
+		if renderGrid then renderGrid() end
+	end)
 
 	------------------------------------------------------------------
-	-- MAIN PANEL  (tabs + big grid, full width)
+	-- TABS
 	------------------------------------------------------------------
-	local mainPanel = theme.panel(content, {
-		Name = "MainPanel",
-		Position = UDim2.fromScale(0, 0.105),
-		Size = UDim2.fromScale(1, 0.895),
-		ZIndex = 2,
-	})
-	mainPanel.BackgroundColor3 = C.BgAccent
-	mainPanel.BackgroundTransparency = 0.1
-
 	local tabsCfg = ctx.asTable(ctx.asTable(ctx.config.Inventory).Tabs)
 	local tabButtons = {}
 	local activeIndex = 1
@@ -342,69 +157,29 @@ function InventoryMenu.build(ctx)
 	local data = {}
 	for i = 1, #tabsCfg do data[i] = {} end
 
-	local tabBar = theme.new("Frame", {
-		Name = "TabBar",
-		BackgroundTransparency = 1,
-		Position = UDim2.fromScale(0.02, 0.02),
-		Size = UDim2.fromScale(0.96, 0.095),
-		ZIndex = 3,
-	}, mainPanel)
-	-- Tabs share the left part of the bar evenly so they always fit.
-	local TAB_AREA, TAB_GAP = 0.56, 0.012
-	local nTabs = math.max(#tabsCfg, 1)
-	local tabW = (TAB_AREA - TAB_GAP * (nTabs - 1)) / nTabs
+	local tabsHolder = UI.get("Tabs", tabRow)
+	UI.clearList(tabsHolder)
 	for i, tab in ipairs(tabsCfg) do
-		local b = theme.button(tabBar, string.upper(tostring(tab.Name or "TAB")), {
-			Position = UDim2.fromScale((i - 1) * (tabW + TAB_GAP), 0),
-			Size = UDim2.fromScale(tabW, 1),
-			BackgroundColor3 = C.Panel2,
-			ZIndex = 4,
-		}, 26)
+		local b = UI.clone("Tab", tabsHolder, { Name = tostring(tab.Name or ("Tab" .. i)), LayoutOrder = i })
+		b.Size = UDim2.new(1 / math.max(#tabsCfg, 1), -10, 1, 0)
+		UI.setText(b, string.upper(tostring(tab.Name or "TAB")))
 		tabButtons[i] = b
 	end
 
-	-- Unit storage counter + expand button (right side of the tab bar)
-	local capacityLabel = theme.label(tabBar, "", {
-		Name = "UnitCapacity",
-		Position = UDim2.fromScale(TAB_AREA + 0.015, 0.1),
-		Size = UDim2.fromScale(0.25, 0.8),
-		TextXAlignment = Enum.TextXAlignment.Right,
-		TextColor3 = C.Text,
-		Font = Enum.Font.GothamBlack,
-		RichText = true,
-		ZIndex = 4,
-	}, 20)
+	local capacityLabel = UI.get("Capacity/Label", tabRow)
+	local expandBtn = UI.get("Expand", tabRow)
 
-	local expandBtn = theme.button(tabBar, "+ EXPAND", {
-		Name = "ExpandStorage",
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(1, 0),
-		Size = UDim2.fromScale(0.16, 1),
-		BackgroundColor3 = C.Hot,
-		ZIndex = 4,
-	}, 18)
-
-	local grid = theme.scroller(mainPanel, {
-		Name = "Grid",
-		Position = UDim2.fromScale(0.02, 0.14),
-		Size = UDim2.fromScale(0.96, 0.84),
-		ZIndex = 3,
-	}, true)
-	local gridLayout = theme.new("UIGridLayout", {
-		CellSize = UDim2.fromOffset(130, 156),
-		CellPadding = UDim2.fromOffset(14, 14),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-	}, grid)
-
-	-- Cells grow to fill the row: as many ~130px cards as fit, stretched evenly.
-	local MIN_CELL, CELL_GAP = 132, 14
+	-- Cells grow to fill the row: as many ~150px cards as fit, stretched evenly.
+	local MIN_CELL = 140
+	local CELL_GAP = gridLayout.CellPadding.X.Offset
+	local CELL_RATIO = gridLayout.CellSize.Y.Offset / math.max(gridLayout.CellSize.X.Offset, 1)
 	local function updateGridCells()
 		local scale = (menuScale and menuScale.Scale > 0) and menuScale.Scale or 1
-		local width = grid.AbsoluteSize.X / scale - 18 - 6 -- scroller padding + scrollbar
+		local width = grid.AbsoluteSize.X / scale - 26 - 6 -- padding + scrollbar
 		if width <= 0 then return end
 		local cols = math.max(1, math.floor((width + CELL_GAP) / (MIN_CELL + CELL_GAP)))
 		local cellW = math.floor((width - CELL_GAP * (cols - 1)) / cols)
-		local cellH = math.floor(cellW * 1.2)
+		local cellH = math.floor(cellW * CELL_RATIO)
 		local current = gridLayout.CellSize
 		if current.X.Offset ~= cellW or current.Y.Offset ~= cellH then
 			gridLayout.CellSize = UDim2.fromOffset(cellW, cellH)
@@ -413,225 +188,56 @@ function InventoryMenu.build(ctx)
 	grid:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateGridCells)
 	task.defer(updateGridCells)
 
-	local emptyLabel = theme.label(mainPanel, "", {
-		Name = "Empty",
-		Position = UDim2.fromScale(0.2, 0.5),
-		Size = UDim2.fromScale(0.6, 0.07),
-		TextColor3 = C.SubText,
-		ZIndex = 4,
-		Visible = false,
-	}, 20)
-
 	------------------------------------------------------------------
 	-- DETAILS DRAWER  (slides out of the menu's right edge)
 	------------------------------------------------------------------
-	local DRAWER_FRAC = 0.42
-	local drawerClip = theme.new("Frame", {
-		Name = "DrawerClip",
-		BackgroundTransparency = 1,
-		ClipsDescendants = true,
-		Position = UDim2.new(1, 0, 0.04, 0),
-		Size = UDim2.new(DRAWER_FRAC, 0, 0.92, 0),
-		ZIndex = 5,
-	}, menuFrame)
+	local drawerClip = UI.get("DrawerClip", menuFrame)
+	local drawer = UI.get("Drawer", drawerClip)
+	local DRAWER_FRAC = drawerClip.Size.X.Scale
+	local OPEN_POS = drawer.Position
+	local CLOSED_POS = UDim2.new(-1, -16, OPEN_POS.Y.Scale, OPEN_POS.Y.Offset)
+	drawer.Position = CLOSED_POS
 
-	local CLOSED_POS = UDim2.new(-1, -16, 0, 6)
-	local OPEN_POS   = UDim2.new(0, 6, 0, 6)
+	local drawerClose = UI.get("Close", drawer)
+	local art = UI.get("Art", drawer)
+	local characterImage = UI.get("Preview", art)
+	local imagePlaceholder = UI.get("Placeholder", art)
+	local artGlow = art:FindFirstChild("Glow")
+	local artLine = art:FindFirstChild("RarityLine")
+	local favoriteBtn = UI.get("Favorite", art)
 
-	local drawer = theme.panel(drawerClip, {
-		Name = "Drawer",
-		Position = CLOSED_POS,
-		Size = UDim2.new(1, -22, 1, -22),
-		ZIndex = 5,
-		NoShadow = true,
-	})
-	drawer.BackgroundColor3 = C.Bg
-	theme.shadow(drawer, 9, C.Accent)
-	theme.halftone(drawer, { tile = 36, transparency = 0.88 })
-
-	theme.label(drawer, "DETAILS", {
-		Position = UDim2.fromScale(0.06, 0.015),
-		Size = UDim2.fromScale(0.6, 0.05),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = C.Hot,
-		Font = Enum.Font.GothamBlack,
-		ZIndex = 6,
-	}, 20)
-
-	local drawerClose = theme.button(drawer, "◀", {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(0.95, 0.012),
-		Size = UDim2.fromScale(0.14, 0.05),
-		BackgroundColor3 = C.Panel2,
-		TextColor3 = C.Hot,
-		ZIndex = 7,
-		NoRipple = true,
-	}, 16)
-
-	local imagePanel = theme.panel(drawer, {
-		Name = "CharacterImage",
-		Position = UDim2.fromScale(0.06, 0.075),
-		Size = UDim2.fromScale(0.88, 0.26),
-		ZIndex = 6,
-	})
-	imagePanel.BackgroundColor3 = C.Panel
-	imagePanel.ClipsDescendants = true
-	local artRays = theme.sunburst(imagePanel, {
-		size = UDim2.fromScale(1.7, 1.7),
-		color = C.Hot,
-		transparency = 0.45,
-		zIndex = 6,
-	})
-
-	local imagePlaceholder = theme.label(imagePanel, "?", {
-		Position = UDim2.fromScale(0.08, 0.1),
-		Size = UDim2.fromScale(0.84, 0.8),
-		TextColor3 = C.Text,
-		Font = theme.Fonts.Title,
-		TextWrapped = true,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		TextYAlignment = Enum.TextYAlignment.Center,
-		ZIndex = 7,
-	}, 90)
-	imagePlaceholder:SetAttribute("InkNever", true)
-	theme.refreshInk(imagePlaceholder)
-
-	local characterImage = theme.new("ImageLabel", {
-		Name = "Preview",
-		BackgroundTransparency = 1,
-		Image = "",
-		ScaleType = Enum.ScaleType.Fit,
-		Position = UDim2.fromScale(0.06, 0.06),
-		Size = UDim2.fromScale(0.88, 0.88),
-		Visible = false,
-		ZIndex = 7,
-	}, imagePanel)
-
-	local favoriteBtn = theme.new("TextButton", {
-		Name = "FavoriteButton",
-		AutoButtonColor = false,
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(0.975, 0.03),
-		Size = UDim2.fromScale(0.14, 0.2),
-		BackgroundColor3 = C.BgAccent,
-		BackgroundTransparency = 0.15,
-		BorderSizePixel = 0,
-		Text = "☆",
-		TextColor3 = C.SubText,
-		Font = Enum.Font.GothamBlack,
-		TextScaled = true,
-		TextStrokeTransparency = 0.6,
-		ZIndex = 8,
-		Visible = false,
-	}, imagePanel)
-	theme.sharpCorner(favoriteBtn)
-	theme.outline(favoriteBtn, 2)
-	theme.makeReactive(favoriteBtn, { hoverScale = 1.15, ripple = false })
-
-	local dClass = theme.label(drawer, "", {
-		Position = UDim2.fromScale(0.06, 0.345),
-		Size = UDim2.fromScale(0.88, 0.028),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Font = Enum.Font.GothamBold,
-		TextColor3 = C.SubText,
-		ZIndex = 6,
-	}, 12)
-
-	local dName = theme.label(drawer, "No item selected", {
-		Position = UDim2.fromScale(0.06, 0.37),
-		Size = UDim2.fromScale(0.88, 0.058),
-		TextXAlignment = Enum.TextXAlignment.Center,
-		TextWrapped = true,
-		Font = theme.Fonts.Title,
-		TextColor3 = C.SubText,
-		ZIndex = 6,
-	}, 34)
-	dName:SetAttribute("InkThickness", 2)
-
-	local dRarity = theme.label(drawer, "", {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.432),
-		Size = UDim2.fromScale(0.5, 0.03),
-		BackgroundTransparency = 0,
-		BackgroundColor3 = C.Ink,
-		TextXAlignment = Enum.TextXAlignment.Center,
-		ZIndex = 6,
-	}, 13)
-	dRarity.FontFace = theme.FontFaces.Heavy
-	dRarity:SetAttribute("InkNever", true)
-	theme.refreshInk(dRarity)
-
-	local refs = { statLabels = {} }
+	local refs = {
+		dClass = UI.get("Class", drawer),
+		dName = UI.get("ItemName", drawer),
+		dRarity = UI.get("Rarity/Label", drawer),
+		dRarityChip = UI.get("Rarity", drawer),
+		dDesc = UI.get("Description", drawer),
+		stats = {},
+	}
 	for i = 1, 6 do
-		local l = theme.label(drawer, "", {
-			Position = UDim2.fromScale(0.06, 0.472 + (i - 1) * 0.036),
-			Size = UDim2.fromScale(0.88, 0.03),
-			TextXAlignment = Enum.TextXAlignment.Left,
-			BackgroundTransparency = 0,
-			BackgroundColor3 = C.Panel,
-			Font = theme.Fonts.Title,
-			TextColor3 = C.SubText,
-			ZIndex = 6,
-		}, 15)
-		theme.outline(l, 1)
-		theme.padding(l, 6, 1)
-		refs.statLabels[i] = l
+		local row = drawer:FindFirstChild("Stats") and drawer.Stats:FindFirstChild("Stat" .. i)
+		if row then
+			refs.stats[i] = { row = row, key = UI.get("Key", row), value = UI.get("Value", row) }
+		end
 	end
 
-	local xpBar = theme.xpBar(drawer, {
-		Position = UDim2.fromScale(0.06, 0.69),
-		Size = UDim2.fromScale(0.88, 0.034),
-		ZIndex = 6,
-	})
-	refs.xpBar = xpBar
-
-	local dDesc = theme.label(drawer, "", {
-		Position = UDim2.fromScale(0.06, 0.732),
-		Size = UDim2.fromScale(0.88, 0.085),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextYAlignment = Enum.TextYAlignment.Top,
-		TextWrapped = true,
-		TextColor3 = C.SubText,
-		Font = Enum.Font.GothamMedium,
-		ZIndex = 6,
-	}, 13)
-
-	-- ACTIONS (inside the drawer): FEED / EQUIP / INSPECT / SELL, or USE for items
-	local actionGrid = theme.new("Frame", {
-		Name = "Actions",
-		BackgroundTransparency = 1,
-		Position = UDim2.fromScale(0.06, 0.83),
-		Size = UDim2.fromScale(0.88, 0.155),
-		ZIndex = 6,
-	}, drawer)
-	theme.new("UIGridLayout", {
-		CellSize = UDim2.fromScale(0.485, 0.46),
-		CellPadding = UDim2.fromScale(0.03, 0.08),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-		HorizontalAlignment = Enum.HorizontalAlignment.Center,
-	}, actionGrid)
-
-	local function makeActionBtn(name, text, color, order)
-		local b = theme.button(actionGrid, text, {
-			LayoutOrder = order,
-			BackgroundColor3 = color,
-			ZIndex = 7,
-			Visible = false,
-		}, 22)
-		b.Name = name
-		return b
+	local xpBarFrame = UI.get("XPBar", drawer)
+	local xpFill = UI.get("Fill", xpBarFrame)
+	local xpLabel = UI.get("Label", xpBarFrame)
+	local function setXp(current, max)
+		current = math.max(0, math.floor(current or 0))
+		max = math.max(1, math.floor(max or 1))
+		local pct = math.clamp(current / max, 0, 1)
+		TweenService:Create(xpFill, TweenInfo.new(0.25), { Size = UDim2.fromScale(pct, 1) }):Play()
+		xpLabel.Text = current .. " / " .. max .. " XP"
 	end
 
-	local feedBtn    = makeActionBtn("FeedBtn",    "FEED",    C.Green,   1)
-	local equipBtn   = makeActionBtn("EquipBtn",   "EQUIP",   C.Accent2, 2)
-	local inspectBtn = makeActionBtn("InspectBtn", "INSPECT", C.Purple,  3)
-	local sellBtn    = makeActionBtn("SellBtn",    "SELL",    C.Red,     4)
-	local actionBtn  = makeActionBtn("ActionBtn",  "USE",     C.Accent2, 5)
-
-	refs.dClass    = dClass
-	refs.dName     = dName
-	refs.dRarity   = dRarity
-	refs.dDesc     = dDesc
+	local actions = UI.get("Actions", drawer)
+	local feedBtn    = UI.get("FeedBtn", actions)
+	local equipBtn   = UI.get("EquipBtn", actions)
+	local inspectBtn = UI.get("InspectBtn", actions)
+	local sellBtn    = UI.get("SellBtn", actions)
+	local actionBtn  = UI.get("ActionBtn", actions)
 	refs.actionBtn = actionBtn
 
 	-- open / close -------------------------------------------------
@@ -673,217 +279,40 @@ function InventoryMenu.build(ctx)
 	drawerClose.Activated:Connect(function() setDrawerOpen(false) end)
 
 	------------------------------------------------------------------
-	-- MODAL POP-UPS  (feed picker, slot picker, sell dialog)
-	-- Centered over the menu with a dimmed backdrop.
+	-- MODAL POP-UPS  (feed picker, slot picker, sell dialog, expand)
 	------------------------------------------------------------------
-	local modalDim = theme.new("Frame", {
-		Name = "ModalDim",
-		BackgroundColor3 = Color3.new(0, 0, 0),
-		BackgroundTransparency = 0.4,
-		BorderSizePixel = 0,
-		Active = true, -- blocks clicks on the menu underneath
-		Size = UDim2.fromScale(1, 1),
-		Visible = false,
-		ZIndex = 9,
-	}, content)
+	local modalDim     = UI.get("ModalDim", content)
+	local feedPicker   = UI.get("FeedPicker", content)
+	local slotPicker   = UI.get("SlotPicker", content)
+	local sellDialog   = UI.get("SellDialog", content)
+	local expandDialog = UI.get("ExpandDialog", content)
 
-	local feedPicker, slotPicker, sellDialog
 	local function refreshModalDim()
-		modalDim.Visible = (feedPicker and feedPicker.Visible)
-			or (slotPicker and slotPicker.Visible)
-			or (sellDialog and sellDialog.Visible)
-			or false
+		modalDim.Visible = feedPicker.Visible or slotPicker.Visible
+			or sellDialog.Visible or expandDialog.Visible
 	end
 
-	-- FEED PICKER  (no client-side cap on selection)
-	feedPicker = theme.panel(content, {
-		Name = "FeedPicker",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.62, 0.96),
-		Visible = false,
-		ZIndex = 10,
-	})
-	feedPicker.BackgroundColor3 = C.Panel
-	theme.stroke(feedPicker, C.Accent, 2.5, 0)
-
-	local headerY = 0.02
-	local headerH = 0.07
-
-	local feedSort = buildSortControl(theme, C, feedPicker, {
-		buttonPosition   = UDim2.fromScale(0.04, headerY),
-		buttonSize       = UDim2.fromScale(0.40, headerH),
-		buttonZIndex     = 12,
-		dropdownParent   = feedPicker,
-		dropdownPosition = UDim2.new(0.04, 0, headerY + headerH + 0.005, 0),
-		dropdownWidth    = UDim.new(0.40, 0),
-		defaultBy = "Rarity",
-		defaultOrder = "desc",
-		zIndex = 30,
-		onChange = function()
-			if renderFeedList and feedPicker.Visible then
-				renderFeedList()
-			end
-		end,
-	})
-
-	local selectAllBtn = theme.button(feedPicker, "SELECT ALL", {
-		Position = UDim2.fromScale(0.46, headerY),
-		Size     = UDim2.fromScale(0.30, headerH),
-		BackgroundColor3 = C.Panel2,
-		TextColor3 = C.Hot,
-		ZIndex = 12,
-	}, 13)
-
-	local cancelFeed = theme.button(feedPicker, "X", {
-		Position = UDim2.fromScale(0.78, headerY),
-		Size     = UDim2.fromScale(0.18, headerH),
-		BackgroundColor3 = C.Red,
-		TextColor3 = C.Text,
-		ZIndex = 12,
-	}, 22)
-
-	local feedTarget = theme.label(feedPicker, "", {
-		Position = UDim2.fromScale(0.05, 0.11),
-		Size = UDim2.fromScale(0.9, 0.05),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = C.SubText,
-		Font = Enum.Font.GothamBold,
-		ZIndex = 11,
-	}, 14)
-
-	local feedSummary = theme.label(feedPicker, "0 selected   •   0 XP", {
-		Position = UDim2.fromScale(0.05, 0.16),
-		Size = UDim2.fromScale(0.9, 0.05),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = C.Hot,
-		Font = Enum.Font.GothamBlack,
-		ZIndex = 11,
-	}, 15)
-
-	local feedList = theme.scroller(feedPicker, {
-		Position = UDim2.fromScale(0.05, 0.22),
-		Size = UDim2.fromScale(0.9, 0.65),
-		ZIndex = 11,
-	})
-
-	local confirmFeed = theme.button(feedPicker, "FEED SELECTED", {
-		Position = UDim2.fromScale(0.05, 0.88),
-		Size = UDim2.fromScale(0.9, 0.09),
-		BackgroundColor3 = C.Green,
-		TextColor3 = C.Bg,
-		ZIndex = 12,
-	}, 18)
+	-- FEED PICKER
+	local feedSort = bindSortControl(UI, UI.get("FeedSort", feedPicker), UI.get("FeedSortOptions", feedPicker), function()
+		if renderFeedList and feedPicker.Visible then renderFeedList() end
+	end)
+	local selectAllBtn = UI.get("SelectAll", feedPicker)
+	local cancelFeed   = UI.get("Cancel", feedPicker)
+	local feedTarget   = UI.get("Target", feedPicker)
+	local feedSummary  = UI.get("Summary", feedPicker)
+	local feedList     = UI.get("List", feedPicker)
+	local confirmFeed  = UI.get("Confirm", feedPicker)
 
 	-- SLOT PICKER
-	slotPicker = theme.panel(content, {
-		Name = "SlotPicker",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.5, 0.7),
-		Visible = false,
-		ZIndex = 10,
-	})
-	slotPicker.BackgroundColor3 = C.Panel
-	theme.stroke(slotPicker, C.Accent, 2.5, 0)
-
-	theme.label(slotPicker, "EQUIP  —  pick a slot", {
-		Position = UDim2.fromScale(0.05, 0.03),
-		Size = UDim2.fromScale(0.75, 0.09),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = C.Hot,
-		Font = Enum.Font.GothamBlack,
-		ZIndex = 11,
-	}, 20)
-
-	local slotTarget = theme.label(slotPicker, "", {
-		Position = UDim2.fromScale(0.05, 0.125),
-		Size = UDim2.fromScale(0.9, 0.07),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = C.SubText,
-		Font = Enum.Font.GothamBold,
-		ZIndex = 11,
-	}, 14)
-
-	local cancelSlot = theme.button(slotPicker, "X", {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(0.975, 0.02),
-		Size = UDim2.fromScale(0.11, 0.1),
-		BackgroundColor3 = C.Red,
-		TextColor3 = C.Text,
-		ZIndex = 12,
-	}, 22)
-
-	local slotList = theme.scroller(slotPicker, {
-		Position = UDim2.fromScale(0.05, 0.22),
-		Size = UDim2.fromScale(0.9, 0.74),
-		ZIndex = 11,
-	})
+	local slotTarget = UI.get("Target", slotPicker)
+	local cancelSlot = UI.get("Cancel", slotPicker)
+	local slotList   = UI.get("List", slotPicker)
 
 	-- SELL CONFIRMATION
-	sellDialog = theme.panel(content, {
-		Name = "SellDialog",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.44, 0.52),
-		Visible = false,
-		ZIndex = 20,
-	})
-	sellDialog.BackgroundColor3 = C.Panel
-	theme.stroke(sellDialog, C.Red, 2.5, 0)
-
-	theme.label(sellDialog, "SELL UNIT", {
-		Position = UDim2.fromScale(0.06, 0.04),
-		Size = UDim2.fromScale(0.88, 0.14),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = C.Hot,
-		Font = Enum.Font.GothamBlack,
-		ZIndex = 21,
-	}, 24)
-
-	local sellNameLabel = theme.label(sellDialog, "", {
-		Position = UDim2.fromScale(0.06, 0.21),
-		Size = UDim2.fromScale(0.88, 0.1),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = C.Text,
-		Font = Enum.Font.GothamBold,
-		ZIndex = 21,
-	}, 18)
-
-	local sellPriceLabel = theme.label(sellDialog, "", {
-		Position = UDim2.fromScale(0.06, 0.34),
-		Size = UDim2.fromScale(0.88, 0.2),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = C.Gold,
-		Font = Enum.Font.GothamBlack,
-		ZIndex = 21,
-	}, 28)
-
-	local sellWarning = theme.label(sellDialog,
-		"This action cannot be undone.", {
-			Position = UDim2.fromScale(0.06, 0.57),
-			Size = UDim2.fromScale(0.88, 0.09),
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextColor3 = C.Red,
-			Font = Enum.Font.GothamBold,
-			ZIndex = 21,
-		}, 15)
-
-	local sellCancel = theme.button(sellDialog, "CANCEL", {
-		Position = UDim2.fromScale(0.06, 0.76),
-		Size = UDim2.fromScale(0.42, 0.16),
-		BackgroundColor3 = C.Panel2,
-		TextColor3 = C.Text,
-		ZIndex = 21,
-	}, 18)
-
-	local sellConfirm = theme.button(sellDialog, "CONFIRM", {
-		Position = UDim2.fromScale(0.52, 0.76),
-		Size = UDim2.fromScale(0.42, 0.16),
-		BackgroundColor3 = C.Red,
-		TextColor3 = C.Text,
-		ZIndex = 21,
-	}, 18)
+	local sellNameLabel  = UI.get("ItemName", sellDialog)
+	local sellPriceLabel = UI.get("Price", sellDialog)
+	local sellCancel     = UI.get("Cancel", sellDialog)
+	local sellConfirm    = UI.get("Confirm", sellDialog)
 
 	local pendingSellUnit = nil
 
@@ -914,9 +343,9 @@ function InventoryMenu.build(ctx)
 		Cosmetic = "Cosmetics",
 	}
 	local CLASS_TAG_COLOR = {
-		Unit     = C.Accent,
+		Unit     = C.Pink,
 		Item     = C.Green,
-		Cosmetic = C.Accent2,
+		Cosmetic = C.Cyan,
 	}
 	ctx.classTagColor = function(cls)
 		return CLASS_TAG_COLOR[cls] or C.SubText
@@ -962,17 +391,10 @@ function InventoryMenu.build(ctx)
 		end
 
 		favoriteBtn.Visible = true
-
 		local isFav = (item.Favorite == true)
-		if isFav then
-			favoriteBtn.Text = "★"
-			favoriteBtn.TextColor3 = C.Gold
-			favoriteBtn.BackgroundColor3 = C.PanelHot
-		else
-			favoriteBtn.Text = "☆"
-			favoriteBtn.TextColor3 = C.SubText
-			favoriteBtn.BackgroundColor3 = C.BgAccent
-		end
+		UI.setText(favoriteBtn, isFav and "★" or "☆")
+		UI.setLook(favoriteBtn, isFav and "On" or nil)
+		UI.setTextColor(favoriteBtn, isFav and Color3.fromRGB(58, 26, 0) or C.SubText)
 	end
 
 	favoriteBtn.Activated:Connect(function()
@@ -1029,20 +451,19 @@ function InventoryMenu.build(ctx)
 	end
 
 	------------------------------------------------------------------
-	-- DETAILS / ACTION BAR
+	-- DETAILS / ACTIONS
 	------------------------------------------------------------------
 	local function clearDetails()
-		dClass.Text = ""
-		dName.Text = "No item selected"
-		dName.TextColor3 = C.SubText
-		dRarity.Text = ""
-		theme.clearAnimated(dRarity)
-		dDesc.Text = ""
-		for _, l in ipairs(refs.statLabels) do
-			l.Text = ""
-			l.Visible = false
+		refs.dClass.Text = ""
+		refs.dName.Text = "No item selected"
+		refs.dRarity.Text = ""
+		refs.dRarityChip.Visible = false
+		UI.clearAnimated(refs.dRarity)
+		refs.dDesc.Text = ""
+		for _, s in ipairs(refs.stats) do
+			s.row.Visible = false
 		end
-		xpBar.set(0, 1)
+		setXp(0, 1)
 		favoriteBtn.Visible = false
 
 		feedBtn.Visible = false
@@ -1060,6 +481,7 @@ function InventoryMenu.build(ctx)
 			return
 		end
 
+		refs.dRarityChip.Visible = true
 		selectedItem:renderDetails(ctx, refs)
 
 		local curXp = 0
@@ -1072,7 +494,7 @@ function InventoryMenu.build(ctx)
 			local ok, res = pcall(selectedItem.getXPToNext, selectedItem)
 			if ok and type(res) == "number" and res > 0 then nextXp = res end
 		end
-		xpBar.set(curXp, nextXp)
+		setXp(curXp, nextXp)
 
 		local cls = selectedItem:getClass()
 		local isUnit = (cls == "Unit")
@@ -1085,20 +507,25 @@ function InventoryMenu.build(ctx)
 		if isUnit then
 			actionBtn.Visible = false
 			if type(selectedItem.EquippedSlot) == "number" then
-				equipBtn.Text = "UNEQUIP"
-				theme.setBase(equipBtn, C.Orange)
+				UI.setText(equipBtn, "UNEQUIP")
+				UI.setLook(equipBtn, "Unequip")
 			else
-				equipBtn.Text = "EQUIP"
-				theme.setBase(equipBtn, C.Accent2)
+				UI.setText(equipBtn, "EQUIP")
+				UI.setLook(equipBtn, nil)
 			end
 		else
 			if selectedItem.Action then
-				actionBtn.Text = string.upper(tostring(selectedItem.Action))
+				UI.setText(actionBtn, string.upper(tostring(selectedItem.Action)))
 				actionBtn.Visible = true
 			else
 				actionBtn.Visible = false
 			end
 		end
+
+		-- art box takes the rarity colour
+		local rc = ctx.rarityColor(selectedItem:getRarity()) or C.Cyan
+		if artGlow then artGlow.BackgroundColor3 = rc end
+		if artLine then artLine.BackgroundColor3 = rc end
 
 		updateFavoriteButton()
 	end
@@ -1139,9 +566,9 @@ function InventoryMenu.build(ctx)
 		end
 
 		if selectableCount > 0 and count >= selectableCount then
-			selectAllBtn.Text = "DESELECT ALL"
+			UI.setText(selectAllBtn, "DESELECT ALL")
 		else
-			selectAllBtn.Text = "SELECT ALL"
+			UI.setText(selectAllBtn, "SELECT ALL")
 		end
 	end
 
@@ -1153,17 +580,12 @@ function InventoryMenu.build(ctx)
 			end
 		end
 
-		local allSelected = (#selectable > 0)
-			and (function()
-				local n = 0
-				for _ in pairs(feedSelections) do n += 1 end
-				return n >= #selectable
-			end)()
+		local n = 0
+		for _ in pairs(feedSelections) do n += 1 end
+		local allSelected = (#selectable > 0) and n >= #selectable
 
-		if allSelected then
-			feedSelections = {}
-		else
-			feedSelections = {}
+		feedSelections = {}
+		if not allSelected then
 			for _, c in ipairs(selectable) do
 				feedSelections[c:getId()] = c
 			end
@@ -1178,7 +600,7 @@ function InventoryMenu.build(ctx)
 			previouslySelected[id] = true
 		end
 
-		theme.clearList(feedList)
+		UI.clearList(feedList)
 		feedSelections = {}
 		feedOrderedCandidates = {}
 
@@ -1203,11 +625,8 @@ function InventoryMenu.build(ctx)
 		feedOrderedCandidates = candidates
 
 		if #candidates == 0 then
-			theme.label(feedList, "Nothing to feed", {
-				Size = UDim2.new(1, 0, 0, 30),
-				TextColor3 = C.SubText,
-				ZIndex = 12,
-			}, 15)
+			local e = UI.clone("EmptyText", feedList)
+			e.Text = "Nothing to feed"
 			updateFeedSummary()
 			return
 		end
@@ -1218,97 +637,44 @@ function InventoryMenu.build(ctx)
 			local cls = candidate:getClass()
 			local rarity = candidate:getRarity()
 			local isFav = (candidate.Favorite == true)
-
 			local wasSelected = previouslySelected[id] == true and not isFav
 
-			local row = theme.button(feedList, "", {
-				Size = UDim2.new(1, 0, 0, 54),
-				LayoutOrder = i,
-				BackgroundColor3 = wasSelected and C.PanelHot
-					or (isFav and C.Panel or C.Panel2),
-				ZIndex = 12,
-				NoRipple = true,
-			}, 16)
-
-			local rarityStroke = theme.stroke(row, C.Stroke, 2, 0)
-			applyRarityToStroke(ctx, rarityStroke, rarity)
-
-			local checkbox = theme.new("Frame", {
-				Name = "Checkbox",
-				BackgroundColor3 = C.BgAccent,
-				BorderSizePixel = 0,
-				Position = UDim2.new(0, 8, 0.5, -11),
-				Size = UDim2.new(0, 22, 0, 22),
-				ZIndex = 13,
-			}, row)
-			theme.sharpCorner(checkbox)
-			theme.outline(checkbox, 2)
-
-			local checkmark = theme.label(checkbox, wasSelected and "✓" or "", {
-				Size = UDim2.fromScale(1, 1),
-				TextColor3 = C.Green,
-				Font = Enum.Font.GothamBlack,
-				TextScaled = true,
-				ZIndex = 14,
-			}, 18)
-
+			local row = UI.clone("FeedRow", feedList, { LayoutOrder = i })
+			UI.setRarityStroke(UI.get("RarityStroke", row), rarity, ctx)
+			UI.setSelected(row, wasSelected)
+			local check = UI.get("Checkbox/Check", row)
+			check.Text = wasSelected and "✓" or ""
 			if wasSelected then
 				feedSelections[id] = candidate
 			end
 
-			theme.label(row, "[" .. cls .. "]  " .. candidate:getName(), {
-				Position = UDim2.new(0, 40, 0, 4),
-				Size = UDim2.new(1, -140, 0.5, 0),
-				TextXAlignment = Enum.TextXAlignment.Left,
-				Font = Enum.Font.GothamBold,
-				TextColor3 = isFav and C.SubText or C.Text,
-				ZIndex = 13,
-			}, 17)
+			local nameLabel = UI.get("ItemName", row)
+			nameLabel.Text = "[" .. cls .. "]  " .. candidate:getName()
+			if isFav then nameLabel.TextColor3 = C.SubText end
 
-			local rarityColor = ctx.rarityColor(rarity) or C.SubText
-			theme.label(row,
-				"◆ " .. string.upper(tostring(rarity or "?")) .. " ◆",
-				{
-					Position = UDim2.new(0, 40, 0.5, 0),
-					Size = UDim2.new(1, -140, 0.45, 0),
-					TextXAlignment = Enum.TextXAlignment.Left,
-					Font = Enum.Font.GothamBold,
-					TextColor3 = isFav and C.SubText or rarityColor,
-					ZIndex = 13,
-				}, 12)
+			local rarityText = UI.get("RarityText", row)
+			rarityText.Text = string.upper(tostring(rarity or "?"))
+			rarityText.TextColor3 = isFav and C.SubText or (ctx.rarityColor(rarity) or C.SubText)
 
+			local fav = row:FindFirstChild("Favorite")
+			if fav then fav.Visible = isFav end
+			local xpLbl = UI.get("XP", row)
+			xpLbl.Text = "+" .. xp .. " XP"
 			if isFav then
-				theme.label(row, "★ FAVORITE", {
-					AnchorPoint = Vector2.new(1, 0.5),
-					Position = UDim2.new(1, -10, 0.3, 0),
-					Size = UDim2.new(0, 100, 0.35, 0),
-					TextXAlignment = Enum.TextXAlignment.Right,
-					TextColor3 = C.Gold,
-					Font = Enum.Font.GothamBlack,
-					ZIndex = 13,
-				}, 13)
+				xpLbl.TextColor3 = C.SubText
+				xpLbl.Position = UDim2.new(xpLbl.Position.X.Scale, xpLbl.Position.X.Offset, 0.7, 0)
 			end
-
-			theme.label(row, "+" .. xp .. " XP", {
-				AnchorPoint = Vector2.new(1, 0.5),
-				Position = UDim2.new(1, -10, isFav and 0.7 or 0.5, 0),
-				Size = UDim2.new(0, 90, 0.35, 0),
-				TextXAlignment = Enum.TextXAlignment.Right,
-				TextColor3 = isFav and C.SubText or C.Gold,
-				Font = Enum.Font.GothamBlack,
-				ZIndex = 13,
-			}, 15)
 
 			if not isFav then
 				row.Activated:Connect(function()
 					if feedSelections[id] then
 						feedSelections[id] = nil
-						checkmark.Text = ""
-						theme.setBase(row, C.Panel2)
+						check.Text = ""
+						UI.setSelected(row, false)
 					else
 						feedSelections[id] = candidate
-						checkmark.Text = "✓"
-						theme.setBase(row, C.PanelHot)
+						check.Text = "✓"
+						UI.setSelected(row, true)
 					end
 					updateFeedSummary()
 				end)
@@ -1359,7 +725,7 @@ function InventoryMenu.build(ctx)
 	cancelSlot.Activated:Connect(closeSlotPicker)
 
 	local function renderSlotList()
-		theme.clearList(slotList)
+		UI.clearList(slotList)
 		if not slotTargetItem then return end
 
 		local numSlots = ctx.unitSlots.getNumSlots()
@@ -1372,17 +738,9 @@ function InventoryMenu.build(ctx)
 				label = label .. "  (empty)"
 			end
 
-			local b = theme.button(slotList, label, {
-				Size = UDim2.new(1, 0, 0, 56),
-				LayoutOrder = i,
-				BackgroundColor3 = C.Panel2,
-				TextXAlignment = Enum.TextXAlignment.Left,
-				ZIndex = 12,
-			}, 20)
-
-			if occupant == slotTargetItem then
-				theme.setBase(b, C.Green)
-			end
+			local b = UI.clone("ListButton", slotList, { LayoutOrder = i })
+			UI.setText(b, label)
+			UI.setSelected(b, occupant == slotTargetItem)
 
 			b.Activated:Connect(function()
 				local wasEquippedHere = (slotTargetItem.EquippedSlot == i)
@@ -1477,7 +835,7 @@ function InventoryMenu.build(ctx)
 	-- GRID RENDER
 	------------------------------------------------------------------
 	renderGrid = function()
-		theme.clearList(grid)
+		UI.clearList(grid)
 		cardsById = {}
 
 		local items = getSorted()
@@ -1512,8 +870,6 @@ function InventoryMenu.build(ctx)
 		if selectedItem then
 			image = validImage(selectedItem.Preview) or validImage(selectedItem.Icon)
 		end
-		local rayColor = (selectedItem and ctx.rarityColor(selectedItem:getRarity())) or C.Hot
-		theme.setBurstColor(artRays, rayColor)
 		if image then
 			characterImage.Image = image
 			characterImage.Visible = true
@@ -1521,6 +877,7 @@ function InventoryMenu.build(ctx)
 		else
 			characterImage.Visible = false
 			imagePlaceholder.Visible = true
+			imagePlaceholder.Text = selectedItem and string.sub(selectedItem:getName(), 1, 1) or "?"
 		end
 	end
 
@@ -1528,8 +885,7 @@ function InventoryMenu.build(ctx)
 		activeIndex = index
 		selectedItem = nil
 		for i, b in pairs(tabButtons) do
-			theme.setBase(b, i == index and C.Accent2 or C.Panel2)
-			b.TextColor3 = i == index and Color3.new(1, 1, 1) or C.Text
+			UI.setSelected(b, i == index)
 		end
 		renderGrid()
 	end
@@ -1561,80 +917,35 @@ function InventoryMenu.build(ctx)
 		return count, cap, upgrades
 	end
 
-	local expandDialog = theme.panel(content, {
-		Name = "ExpandDialog",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.44, 0.5),
-		Visible = false,
-		ZIndex = 20,
-	})
-	expandDialog.BackgroundColor3 = C.Panel
-	theme.stroke(expandDialog, C.Accent, 2.5, 0)
-
-	theme.label(expandDialog, "EXPAND UNIT STORAGE", {
-		Position = UDim2.fromScale(0.06, 0.05),
-		Size = UDim2.fromScale(0.88, 0.14),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = C.Hot,
-		Font = Enum.Font.GothamBlack,
-		ZIndex = 21,
-	}, 24)
-	local expandInfo = theme.label(expandDialog, "", {
-		Position = UDim2.fromScale(0.06, 0.24),
-		Size = UDim2.fromScale(0.88, 0.14),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = C.Text,
-		Font = Enum.Font.GothamBold,
-		ZIndex = 21,
-	}, 20)
-	local expandCost = theme.label(expandDialog, "", {
-		Position = UDim2.fromScale(0.06, 0.42),
-		Size = UDim2.fromScale(0.88, 0.16),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = C.Gold,
-		Font = Enum.Font.GothamBlack,
-		ZIndex = 21,
-	}, 26)
-	local expandCancel = theme.button(expandDialog, "CANCEL", {
-		Position = UDim2.fromScale(0.06, 0.74),
-		Size = UDim2.fromScale(0.42, 0.18),
-		BackgroundColor3 = C.Panel2,
-		TextColor3 = C.Text,
-		ZIndex = 21,
-	}, 18)
-	local expandConfirm = theme.button(expandDialog, "EXPAND", {
-		Position = UDim2.fromScale(0.52, 0.74),
-		Size = UDim2.fromScale(0.42, 0.18),
-		BackgroundColor3 = C.Green,
-		TextColor3 = C.Bg,
-		ZIndex = 21,
-	}, 18)
+	local expandInfo    = UI.get("Info", expandDialog)
+	local expandCost    = UI.get("Cost", expandDialog)
+	local expandCancel  = UI.get("Cancel", expandDialog)
+	local expandConfirm = UI.get("Confirm", expandDialog)
 
 	local function closeExpand()
 		expandDialog.Visible = false
-		modalDim.Visible = feedPicker.Visible or slotPicker.Visible or sellDialog.Visible
+		refreshModalDim()
 	end
 	expandCancel.Activated:Connect(closeExpand)
 
 	local function refreshCapacity()
 		local count, cap, upgrades = storageNumbers()
 		local full = count >= cap
-		capacityLabel.Text = string.format('UNITS  <font color="#%s">%d</font> / %d',
-			(full and C.Red or C.Accent):ToHex(), count, cap)
+		capacityLabel.Text = string.format('UNITS <font color="#%s">%d</font> / %d',
+			(full and C.Red or C.Cyan):ToHex(), count, cap)
 
 		local cost = InventoryConfig.getUpgradeCost(upgrades)
 		if cost then
-			expandBtn.Text = "+ EXPAND"
-			theme.setBase(expandBtn, C.Hot)
+			UI.setText(expandBtn, "EXPAND")
+			UI.setLook(expandBtn, nil)
 		else
-			expandBtn.Text = "MAXED"
-			theme.setBase(expandBtn, C.Panel2)
+			UI.setText(expandBtn, "MAXED")
+			UI.setLook(expandBtn, "Maxed")
 		end
 	end
 
 	expandBtn.Activated:Connect(function()
-		local count, cap, upgrades = storageNumbers()
+		local _, cap, upgrades = storageNumbers()
 		local cost = InventoryConfig.getUpgradeCost(upgrades)
 		if not cost then
 			ctx.notify("Unit storage is already at the maximum (" .. cap .. ").")
@@ -1647,7 +958,7 @@ function InventoryMenu.build(ctx)
 		slotPicker.Visible = false
 		sellDialog.Visible = false
 		expandDialog.Visible = true
-		modalDim.Visible = true
+		refreshModalDim()
 	end)
 
 	expandConfirm.Activated:Connect(function()
@@ -1689,27 +1000,30 @@ function InventoryMenu.build(ctx)
 		local cellH = gridLayout.CellSize.Y.Offset
 		local scale = (menuScale and menuScale.Scale > 0) and menuScale.Scale or 1
 		local view = grid.AbsoluteWindowSize.Y / scale
-		local y = 6 + row * (cellH + CELL_GAP)
+		local y = 10 + row * (cellH + CELL_GAP)
 		local target = math.max(0, y - (view - cellH) / 2)
 
 		TweenService:Create(grid, TweenInfo.new(0.45, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
 			{ CanvasPosition = Vector2.new(0, target) }):Play()
 
-		-- locator pulse on the card: a yellow ring outside its ink rim
-		local holder = theme.new("Frame", { Name = "LocatorPulse", BackgroundTransparency = 1, ZIndex = 9 })
-		local ring = theme.new("UIStroke", {
-			Color = C.Hot,
-			Thickness = 7,
-			Transparency = 0,
-			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-			LineJoinMode = Enum.LineJoinMode.Miter,
-		}, holder)
-		theme.deco(entry.card, holder, { l = -6, t = -6, r = 6, b = 6 })
-		local tw = TweenService:Create(ring,
-			TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 3, true),
-			{ Thickness = 2, Transparency = 0.7 })
-		tw.Completed:Connect(function() holder:Destroy() end)
-		tw:Play()
+		-- locator pulse: the card's selection ring flashes yellow a few times
+		local ring = entry.card:FindFirstChild("SelectedRing")
+		local stroke = ring and ring:FindFirstChildOfClass("UIStroke")
+		if stroke then
+			ring.Visible = true
+			local oldColor, oldThickness = stroke.Color, stroke.Thickness
+			stroke.Color = C.Hot
+			stroke.Thickness = 7
+			local tw = TweenService:Create(stroke,
+				TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 3, true),
+				{ Thickness = 2, Transparency = 0.7 })
+			tw.Completed:Connect(function()
+				stroke.Color = oldColor
+				stroke.Thickness = oldThickness
+				stroke.Transparency = 0.2
+			end)
+			tw:Play()
+		end
 	end
 
 	ctx.inventoryFocusUnit = function(unitId)

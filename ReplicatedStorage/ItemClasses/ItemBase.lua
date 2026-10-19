@@ -9,7 +9,7 @@
 		  and never changes on click / selection / re-render.
 		- Selection is shown WITHOUT touching the outline: brighter
 		  background, a soft white overlay, and a slight scale-up.
-		- Cards are reactive (Theme.makeReactive): hover grow, press squish.
+		- Cards are reactive (UI.reactTree): hover grow, press squish.
 		- When an item is equipped, a green dot and an "EQUIPPED" badge
 		  are shown on the card.
 		- The xN amount badge is NOT drawn on the card.
@@ -91,239 +91,123 @@ function ItemBase:isEquipped()
 end
 
 ------------------------------------------------------------------
--- CONSTANT OUTLINE HELPERS
+-- CARD RENDERING
+--   Copies StarterGui > GameMenus > Templates > ItemCard and fills it in.
+--   The card's look (colours, fonts, layout) is edited in the ScreenGui.
+--     Icon / Initial   picture, or the first letter when there is none
+--     Level/Label      "LV n" (hidden for things without a level)
+--     ItemName, RarityText, RarityStroke (constant MenuConfig.RarityOutline),
+--     Glow (rarity tint), Equipped (check badge), SelectedRing
 ------------------------------------------------------------------
-local function buildSequence(colors)
-	local n = #colors
-	if n == 1 then
-		return ColorSequence.new(colors[1])
-	end
-	local keys = {}
-	for i, c in ipairs(colors) do
-		keys[i] = ColorSequenceKeypoint.new((i - 1) / (n - 1), c)
-	end
-	return ColorSequence.new(keys)
+local function validImage(id)
+	if type(id) ~= "string" then return nil end
+	local n = id:match("^rbxassetid://(%d+)$")
+	if n and tonumber(n) > 0 then return id end
+	return nil
 end
-
--- Gives `stroke` a fixed gradient for the rarity. Never animated.
-local function applyConstantOutline(ctx, stroke, rarity)
-	local old = stroke:FindFirstChildOfClass("UIGradient")
-	if old then old:Destroy() end
-
-	local map = ctx.config and ctx.config.RarityOutline
-	local colors = map and rarity and map[rarity]
-
-	if colors and #colors > 0 then
-		stroke.Color = Color3.new(1, 1, 1)
-		local g = Instance.new("UIGradient")
-		g.Color = buildSequence(colors)
-		g.Rotation = (#colors <= 2) and 90 or 45
-		g.Parent = stroke
-	else
-		-- Fallback: flat color from the theme
-		local fallback = rarity and ctx.rarityColor(rarity)
-		stroke.Color = fallback or ctx.theme.Colors.Stroke
-	end
-end
-
-------------------------------------------------------------------
--- CARD RENDERING  (manga trading card)
---   rarity-coloured corner tag with the level, rarity screentone, constant
---   rarity outline wrapped in an ink rim, hard shadow (red when selected),
---   name in comic lettering and a black rarity tag along the bottom.
-------------------------------------------------------------------
-local SELECTED_TINT = Color3.fromRGB(255, 243, 190)
 
 function ItemBase:renderCard(ctx, parent, layoutOrder, isSelected)
-	local theme = ctx.theme
-	local C = theme.Colors
-	local INK = C.Ink or C.Outline
-	local WHITE = Color3.new(1, 1, 1)
-	local rarityCol = (self.Rarity and ctx.rarityColor(self.Rarity)) or C.SubText
+	local UI = ctx.ui
+	local C = UI.Colors
+	local rarity = self.Rarity
+	local rarityCol = (rarity and ctx.rarityColor(rarity)) or C.SubText
 
-	local card = theme.new("TextButton", {
-		AutoButtonColor = false,
-		BackgroundColor3 = isSelected and SELECTED_TINT or C.Panel,
-		BorderSizePixel = 0,
-		Text = "",
-		LayoutOrder = layoutOrder,
-		ZIndex = isSelected and 2 or 1, -- selected card draws above neighbors
-	}, parent)
-	theme.sharpCorner(card)
+	local card = UI.clone("ItemCard", nil, {
+		Name = tostring(self:getId() or self:getName()),
+		LayoutOrder = layoutOrder or 0,
+	})
 
-	-- Reactive: grows on hover, squishes on press. Selected cards rest larger.
-	if theme.makeReactive then
-		theme.makeReactive(card, { baseScale = isSelected and 1.05 or 1 })
+	UI.setRarityStroke(UI.get("RarityStroke", card), rarity, ctx)
+	local glow = card:FindFirstChild("Glow")
+	if glow then glow.BackgroundColor3 = rarityCol end
+	local ring = card:FindFirstChild("SelectedRing")
+	if ring then ring.Visible = isSelected == true end
+
+	local image = validImage(self.Icon)
+	local icon = card:FindFirstChild("Icon")
+	local initial = card:FindFirstChild("Initial")
+	if icon then
+		icon.Image = image or ""
+		icon.Visible = image ~= nil
+	end
+	if initial then
+		initial.Visible = image == nil
+		initial.Text = string.upper(string.sub(self:getName(), 1, 1))
 	end
 
-	-- === Permanent rarity outline (constant, never touched again) ===
-	local outline = theme.new("UIStroke", {
-		Name = "RarityStroke",
-		Color = Color3.new(1, 1, 1),
-		Thickness = 3,
-		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		LineJoinMode = Enum.LineJoinMode.Miter,
-		Transparency = 0,
-	}, card)
-	applyConstantOutline(ctx, outline, self.Rarity)
-
-	-- ink rim around the rarity outline + hard comic shadow
-	if theme.deco then
-		local rim = theme.new("Frame", { Name = "InkRim", BackgroundTransparency = 1, ZIndex = 1 })
-		theme.new("UIStroke", {
-			Color = INK, Thickness = 2,
-			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-			LineJoinMode = Enum.LineJoinMode.Miter,
-		}, rim)
-		theme.deco(card, rim, { l = -3, t = -3, r = 3, b = 3 })
-		theme.shadow(card, isSelected and 7 or 5, isSelected and C.Accent or INK, 5)
+	local level = card:FindFirstChild("Level")
+	local lv = type(self.getLevel) == "function" and self:getLevel() or nil
+	if level then
+		level.Visible = lv ~= nil
+		if lv then UI.setText(level, "LV " .. tostring(lv)) end
 	end
 
-	-- rarity-tinted screentone (needs AssetIds.UI.Halftone)
-	if theme.halftone then
-		theme.halftone(card, { color = rarityCol, tile = 20, transparency = 0.5 })
-	end
+	UI.get("ItemName", card).Text = self:getName()
 
-	-- === Corner tag: rarity triangle + level / amount / class ========
-	local cls = self:getClass()
-	local tagText = string.upper(cls)
-	if cls == "Unit" and self.Level ~= nil then
-		tagText = "LV " .. tostring(self.Level)
-	elseif cls == "Item" and type(self.Amount) == "number" and self.Amount > 1 then
-		tagText = "x" .. tostring(self.Amount)
-	end
-	local corner = theme.cornerTag and theme.cornerTag(card, rarityCol, 40, card.ZIndex + 6)
-	if corner and self.Rarity == "Uber" then
-		local g = corner:FindFirstChildOfClass("UIGradient")
-		if g then g.Color = theme.Gradients.Rainbow end
-	end
-	local tagLabel = theme.label(card, tagText, {
-		Name = "ClassTag",
-		Position = UDim2.fromScale(0.05, 0.025),
-		Size = UDim2.fromScale(0.6, 0.13),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = WHITE,
-		Font = theme.Fonts and theme.Fonts.Title or Enum.Font.GothamBlack,
-		ZIndex = card.ZIndex + 8,
-	}, 18)
-	tagLabel:SetAttribute("InkAlways", true)
-	if theme.refreshInk then theme.refreshInk(tagLabel) end
-
-	-- === Portrait + name ============================================
-	local hasIcon = self.Icon ~= nil and self.Icon ~= ""
-	local nameProps
-	if hasIcon then
-		theme.new("ImageLabel", {
-			Name = "Icon",
-			BackgroundTransparency = 1,
-			Image = tostring(self.Icon),
-			ScaleType = Enum.ScaleType.Fit,
-			Position = UDim2.fromScale(0.12, 0.13),
-			Size = UDim2.fromScale(0.76, 0.52),
-			ZIndex = 2,
-		}, card)
-		nameProps = { Position = UDim2.fromScale(0.05, 0.66), Size = UDim2.fromScale(0.9, 0.16) }
+	local rl = UI.get("RarityText", card)
+	rl.Text = string.upper(tostring(rarity or "?"))
+	local rv = ctx.rarityValue and ctx.rarityValue(rarity)
+	if type(rv) == "function" then
+		rl.TextColor3 = Color3.new(1, 1, 1)
+		UI.registerAnimated(rl, rv, true)
 	else
-		nameProps = { Position = UDim2.fromScale(0.07, 0.2), Size = UDim2.fromScale(0.86, 0.58), TextWrapped = true }
-	end
-	nameProps.Name = "ItemName"
-	nameProps.TextColor3 = C.Text
-	nameProps.Font = theme.Fonts and theme.Fonts.Title or Enum.Font.GothamBlack
-	nameProps.ZIndex = 3
-	local nameLabel = theme.label(card, self:getName(), nameProps, hasIcon and 20 or 28)
-	nameLabel:SetAttribute("InkNever", true)
-	if theme.refreshInk then theme.refreshInk(nameLabel) end
-
-	-- === Rarity tag along the bottom =================================
-	if theme.tag then
-		local _, rl = theme.tag(card, string.upper(tostring(self.Rarity or "?")), rarityCol, {
-			Name = "RarityTag",
-			Position = UDim2.fromScale(0.05, 0.84),
-			Size = UDim2.fromScale(0.9, 0.12),
-			ZIndex = 3,
-		}, 12)
-		local rv = ctx.rarityValue and ctx.rarityValue(self.Rarity)
-		if type(rv) == "function" then
-			rl.TextColor3 = WHITE
-			theme.registerAnimated(rl, rv, true)
-		end
+		rl.TextColor3 = rarityCol
 	end
 
-	-- === Equipped badge: yellow inked check ==========================
-	if self:isEquipped() then
-		local equippedBadge = theme.new("Frame", {
-			Name = "EquippedBadge",
-			BackgroundColor3 = C.Hot,
-			BorderSizePixel = 0,
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.new(0.97, 0, 0, 5),
-			Size = UDim2.new(0.2, 0, 0.2, 0),
-			SizeConstraint = Enum.SizeConstraint.RelativeXX,
-			ZIndex = card.ZIndex + 8,
-		}, card)
-		theme.new("UICorner", { CornerRadius = UDim.new(1, 0) }, equippedBadge)
-		theme.outline(equippedBadge, 1)
+	local eq = card:FindFirstChild("Equipped")
+	if eq then eq.Visible = self:isEquipped() end
 
-		local check = theme.label(equippedBadge, "✓", {
-			Name = "Check",
-			Size = UDim2.fromScale(1, 1),
-			TextColor3 = INK,
-			Font = theme.Fonts and theme.Fonts.Title or Enum.Font.GothamBlack,
-			ZIndex = card.ZIndex + 9,
-		}, 18)
-		check:SetAttribute("InkNever", true)
-		if theme.refreshInk then theme.refreshInk(check) end
-	end
-
+	card.Parent = parent
 	return card
 end
 
 ------------------------------------------------------------------
 -- DETAILS PANEL
+--   refs come from InventoryMenu: dClass, dName, dRarity (chip label),
+--   dDesc, stats = { {row, key, value}, ... }, actionBtn
 ------------------------------------------------------------------
 function ItemBase:renderDetails(ctx, refs)
-	local C = ctx.theme.Colors
+	local UI = ctx.ui
+	local C = UI.Colors
 	local cls = self:getClass()
 
 	refs.dClass.Text = string.upper(cls)
 	refs.dClass.TextColor3 = ctx.classTagColor and ctx.classTagColor(cls) or C.SubText
 	refs.dName.Text = self:getName()
-	refs.dName.TextColor3 = C.Accent
 
 	local rv = ctx.rarityValue(self.Rarity)
 	refs.dRarity.Text = self.Rarity and string.upper(tostring(self.Rarity)) or ""
-
-	ctx.theme.clearAnimated(refs.dRarity)
-	if type(rv) == "function" then
-		refs.dRarity.TextColor3 = Color3.new(1, 1, 1)
-		ctx.theme.registerAnimated(refs.dRarity, rv, true)
-	else
-		refs.dRarity.TextColor3 = ctx.rarityColor(self.Rarity) or C.SubText
+	-- the chip takes the rarity colour (animated rarities cycle it)
+	local chip = refs.dRarityChip
+	local chipColors = chip and chip:FindFirstChild("Colors")
+	if chip then
+		UI.clearAnimated(chip)
+		chip.BackgroundColor3 = Color3.new(1, 1, 1)
+		if chipColors then chipColors.Enabled = false end
+		if type(rv) == "function" then
+			UI.registerAnimated(chip, rv, false)
+		else
+			chip.BackgroundColor3 = ctx.rarityColor(self.Rarity) or C.SubText
+		end
 	end
 
-	for _, l in ipairs(refs.statLabels) do
-		l.Text = ""
-		l.Visible = false
+	for _, s in ipairs(refs.stats) do
+		s.row.Visible = false
 	end
 
 	local i = 0
 	local function setStat(name, value, color)
 		i += 1
-		local l = refs.statLabels[i]
-		if not l then return end
-		l.Text = string.upper(tostring(name)) .. "   " .. tostring(value)
-		l.TextColor3 = color or C.SubText
-		l.Visible = true
+		local s = refs.stats[i]
+		if not s then return end
+		s.key.Text = string.upper(tostring(name))
+		s.value.Text = tostring(value)
+		s.value.TextColor3 = color or C.Text
+		s.row.Visible = true
 	end
 	self:renderStats(ctx, setStat)
 
 	refs.dDesc.Text = tostring(self.Description or "")
-	if self.Action then
-		refs.actionBtn.Text = string.upper(tostring(self.Action))
-		refs.actionBtn.Visible = true
-	else
-		refs.actionBtn.Visible = false
-	end
 end
 
 return ItemBase
