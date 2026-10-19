@@ -104,7 +104,7 @@ function PassiveMenu.build(ctx)
 	}, true)
 	theme.new("UIGridLayout", {
 		CellSize = UDim2.fromOffset(90, 118),
-		CellPadding = UDim2.fromOffset(8, 8),
+		CellPadding = UDim2.fromOffset(13, 13),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}, grid)
 
@@ -760,9 +760,9 @@ function PassiveMenu.build(ctx)
 			ZIndex = 2,
 		}, ref.frame)
 
-		-- darker top/bottom edges so it reads like a reel drum
+		-- top/bottom edges fade into the paper so it reads like a reel drum
 		local shade = theme.new("Frame", {
-			BackgroundColor3 = Color3.new(0, 0, 0),
+			BackgroundColor3 = C.Bg,
 			BorderSizePixel = 0,
 			Size = UDim2.fromScale(1, 1),
 			ZIndex = 4,

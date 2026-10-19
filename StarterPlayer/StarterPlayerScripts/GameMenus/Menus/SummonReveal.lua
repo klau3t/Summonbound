@@ -277,7 +277,7 @@ end
 -- ---------------------------------------------------------------
 local function edgeFade(theme, parent, leftSide)
 	local f = theme.new("Frame", {
-		BackgroundColor3 = Color3.new(0, 0, 0),
+		BackgroundColor3 = theme.Colors.Bg,
 		BorderSizePixel = 0,
 		AnchorPoint = Vector2.new(leftSide and 0 or 1, 0),
 		Position = UDim2.fromScale(leftSide and 0 or 1, 0),
@@ -304,20 +304,45 @@ local function buildOnce(ctx)
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Color3.new(0, 0, 0),
-		BackgroundTransparency = 0.25,
+		BackgroundColor3 = C.Ink or Color3.new(0, 0, 0),
+		BackgroundTransparency = 0.2,
 		BorderSizePixel = 0,
 		Visible = false,
 		ZIndex = 500,
 	}, ctx.screen)
 
-	SummonReveal._header = theme.label(gui, "SUMMONING...", {
-		Position = UDim2.fromScale(0, 0.06),
-		Size = UDim2.fromScale(1, 0.06),
-		TextColor3 = C.Hot,
-		Font = Enum.Font.GothamBlack,
-		TextStrokeTransparency = 0.5,
-	}, 26)
+	-- white manga speed lines rushing at the reel (spun slowly while open)
+	SummonReveal._speed = theme.sunburst(gui, {
+		lines = true,
+		color = Color3.new(1, 1, 1),
+		transparency = 0.55,
+		position = UDim2.fromScale(0.5, 0.42),
+		size = UDim2.fromScale(1.5, 1.5),
+		zIndex = 500,
+	})
+
+	-- big yellow comic header with an ink outline and drop shadow
+	local headerWrap, headerLabel, headerShade = theme.titleText(gui, "SUMMONING...", {
+		name = "Header",
+		anchor = Vector2.new(0.5, 0),
+		position = UDim2.fromScale(0.5, 0.05),
+		size = UDim2.fromScale(0.6, 0.09),
+		rotation = -2,
+		color = C.Hot,
+		depth = 5,
+		maxSize = 64,
+		zIndex = 501,
+	})
+	SummonReveal._header = headerLabel
+	RunService.RenderStepped:Connect(function(dt)
+		if gui.Visible and SummonReveal._speed then
+			SummonReveal._speed.Rotation = (SummonReveal._speed.Rotation + dt * 8) % 360
+		end
+	end)
+	-- keep the drop shadow's text in step with the header
+	headerLabel:GetPropertyChangedSignal("Text"):Connect(function()
+		headerShade.Text = headerLabel.Text
+	end)
 
 	local reelFrame = theme.new("Frame", {
 		Name = "ReelFrame",
@@ -362,51 +387,54 @@ local function buildOnce(ctx)
 	edgeFade(theme, reelFrame, true)
 	edgeFade(theme, reelFrame, false)
 
-	-- marker: line + triangles
+	-- marker: red line with an ink edge + inked triangles
 	local marker = theme.new("Frame", {
 		Name = "Marker",
-		BackgroundColor3 = C.Hot,
+		BackgroundColor3 = C.Accent,
 		BorderSizePixel = 0,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.new(0, 3, 1, 0),
+		Size = UDim2.new(0, 4, 1, 0),
 		ZIndex = 510,
 	}, reelFrame)
 	theme.new("UIStroke", {
-		Color = C.Hot, Thickness = 2, Transparency = 0.6,
+		Color = C.Ink, Thickness = 1.5, Transparency = 0,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 	}, marker)
 	local topTri = theme.label(reelFrame, "▼", {
 		AnchorPoint = Vector2.new(0.5, 0),
 		Position = UDim2.fromScale(0.5, 0),
-		Size = UDim2.fromOffset(34, 22),
-		TextColor3 = C.Hot,
+		Size = UDim2.fromOffset(38, 26),
+		TextColor3 = C.Accent,
 		ZIndex = 511,
-	}, 22)
+	}, 26)
 	local botTri = theme.label(reelFrame, "▲", {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.fromScale(0.5, 1),
-		Size = UDim2.fromOffset(34, 22),
-		TextColor3 = C.Hot,
+		Size = UDim2.fromOffset(38, 26),
+		TextColor3 = C.Accent,
 		ZIndex = 511,
-	}, 22)
+	}, 26)
+	topTri:SetAttribute("InkAlways", true)
+	botTri:SetAttribute("InkAlways", true)
+	theme.refreshInk(topTri)
+	theme.refreshInk(botTri)
 
 	SummonReveal._progress = theme.label(gui, "", {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.fromScale(0.5, 0.78),
 		Size = UDim2.fromScale(0.4, 0.05),
-		TextColor3 = C.SubText,
-		Font = Enum.Font.GothamBold,
-	}, 16)
+		TextColor3 = Color3.new(1, 1, 1),
+		Font = theme.Fonts.Title,
+	}, 22)
 
 	SummonReveal._skipBtn = theme.button(gui, "SKIP  ▶", {
 		AnchorPoint = Vector2.new(0.5, 1),
 		Position = UDim2.fromScale(0.5, 0.94),
 		Size = UDim2.fromScale(0.14, 0.06),
 		BackgroundColor3 = C.Accent2,
-		TextColor3 = C.Text,
 		ZIndex = 600,
-	}, 18)
+	}, 24)
 
 	local results = theme.new("Frame", {
 		Name = "Results",
@@ -421,15 +449,31 @@ local function buildOnce(ctx)
 	}, gui)
 	theme.sharpCorner(results)
 	theme.outline(results, 4)
-	theme.stroke(results, C.Accent, 2, 0)
+	theme.shadow(results, 10)
+	local resultDots = theme.halftone(results, { fade = true, corner = "BR", size = 300, transparency = 0.8 })
+	if resultDots then resultDots.ZIndex = 550 end
 
-	theme.label(results, "RESULTS", {
-		Position = UDim2.fromScale(0, 0.02),
-		Size = UDim2.fromScale(1, 0.08),
-		TextColor3 = C.Hot,
-		Font = Enum.Font.GothamBlack,
-		TextStrokeTransparency = 0.5,
-	}, 26)
+	-- tilted red comic title in a yellow burst
+	theme.burst(results, {
+		name = "TitleBurst",
+		anchor = Vector2.new(0.5, 0.5),
+		position = UDim2.fromScale(0.5, 0.03),
+		size = UDim2.fromScale(0.3, 0.16),
+		rotation = -2,
+		aspect = 2.6,
+		zIndex = 551,
+	})
+	theme.titleText(results, "RESULTS", {
+		name = "Title",
+		anchor = Vector2.new(0.5, 0.5),
+		position = UDim2.fromScale(0.5, 0.035),
+		size = UDim2.fromScale(0.3, 0.09),
+		rotation = -3,
+		color = C.Accent,
+		depth = 5,
+		maxSize = 56,
+		zIndex = 553,
+	})
 
 	local grid = theme.scroller(results, {
 		Position = UDim2.fromScale(0.04, 0.12),
@@ -437,7 +481,7 @@ local function buildOnce(ctx)
 	}, true)
 	theme.new("UIGridLayout", {
 		CellSize = UDim2.fromOffset(110, 140),
-		CellPadding = UDim2.fromOffset(8, 8),
+		CellPadding = UDim2.fromOffset(14, 14),
 		SortOrder = Enum.SortOrder.LayoutOrder,
 	}, grid)
 
@@ -446,9 +490,9 @@ local function buildOnce(ctx)
 		Position = UDim2.fromScale(0.5, 0.97),
 		Size = UDim2.fromScale(0.4, 0.09),
 		BackgroundColor3 = C.Green,
-		TextColor3 = C.Bg,
 		ZIndex = 560,
-	}, 20)
+		Shadow = 5,
+	}, 28)
 
 	SummonReveal._reel      = reel
 	SummonReveal._reelFrame = reelFrame
@@ -463,6 +507,21 @@ end
 -- ---------------------------------------------------------------
 -- CARD BUILDERS
 -- ---------------------------------------------------------------
+-- Manga card dressing: ink rim outside the rarity outline, hard shadow,
+-- rarity-tinted screentone.
+local function inkCard(theme, card, col)
+	local INK = theme.Colors.Ink
+	local rim = theme.new("Frame", { Name = "InkRim", BackgroundTransparency = 1, ZIndex = card.ZIndex })
+	theme.new("UIStroke", {
+		Color = INK, Thickness = 2,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		LineJoinMode = Enum.LineJoinMode.Miter,
+	}, rim)
+	theme.deco(card, rim, { l = -3, t = -3, r = 3, b = 3 })
+	theme.shadow(card, 5, INK, 5)
+	local dots = theme.halftone(card, { color = col, tile = 18, transparency = 0.55 })
+	if dots then dots.ZIndex = card.ZIndex end
+end
 -- Returns the card and a record the reactive loop animates.
 local function makeReelCard(ctx, template, index, parentReel)
 	local theme = ctx.theme
@@ -486,6 +545,7 @@ local function makeReelCard(ctx, template, index, parentReel)
 	local scale = theme.new("UIScale", { Scale = 1 }, card)
 
 	local rarityCol = addRarityOutline(ctx, card, template.Rarity)
+	inkCard(theme, card, col)
 
 	local hasIcon = type(template.Icon) == "string" and template.Icon ~= ""
 	local portrait = theme.new("ImageLabel", {
@@ -563,6 +623,7 @@ local function makeResultCard(ctx, template, layoutOrder)
 	}, card)
 
 	local rarityCol = addRarityOutline(ctx, card, template.Rarity)
+	inkCard(theme, card, col)
 
 	local hasIcon = type(template.Icon) == "string" and template.Icon ~= ""
 	local portrait = theme.new("ImageLabel", {

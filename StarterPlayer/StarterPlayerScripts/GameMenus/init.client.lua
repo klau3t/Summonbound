@@ -65,7 +65,7 @@ local function reportProblem(msg)
 		errorLabel = Instance.new("TextButton")
 		errorLabel.Size = UDim2.fromScale(0.7, 0.45)
 		errorLabel.Position = UDim2.fromScale(0.15, 0.05)
-		errorLabel.BackgroundColor3 = Color3.fromRGB(90, 20, 26)
+		errorLabel.BackgroundColor3 = Color3.fromRGB(150, 20, 40)
 		errorLabel.BorderSizePixel = 0
 		errorLabel.TextColor3 = Color3.new(1, 1, 1)
 		errorLabel.Font = Enum.Font.GothamBold
@@ -240,12 +240,14 @@ Theme.new("UIListLayout", {
 local nextLayoutOrder = 0
 local activeAlerts = {}   -- ordered oldest -> newest
 
--- Build one alert card. Returns the frame and a function to dismiss it.
+-- Build one alert card: a small comic panel (paper, ink border, hard shadow)
+-- with a yellow star badge. Returns the frame.
 local function buildAlert(msg)
+	local C = Theme.Colors
 	local card = Theme.new("Frame", {
 		Name = "Alert",
-		BackgroundColor3 = Theme.Colors.Panel,
-		BackgroundTransparency = 0.05,
+		BackgroundColor3 = C.Panel,
+		BackgroundTransparency = 0,
 		BorderSizePixel = 0,
 		Size = UDim2.new(0, 300, 0, ALERT_HEIGHT),
 		LayoutOrder = nextLayoutOrder,
@@ -253,28 +255,38 @@ local function buildAlert(msg)
 	}, alertStack)
 	nextLayoutOrder += 1
 	Theme.sharpCorner(card)
-	Theme.stroke(card, Theme.Colors.Accent, 2, 0)
-	Theme.outline(card, 3)
+	Theme.outline(card, 2)
+	if Theme.shadow then Theme.shadow(card, 5) end
 
-	-- Left accent stripe
-	local stripe = Theme.new("Frame", {
-		BackgroundColor3 = Color3.new(1, 1, 1),
+	-- yellow star badge on the left
+	local badge = Theme.new("Frame", {
+		Name = "Badge",
+		BackgroundColor3 = C.Hot,
 		BorderSizePixel = 0,
-		Position = UDim2.fromScale(0, 0),
-		Size = UDim2.new(0, 4, 1, 0),
+		AnchorPoint = Vector2.new(0, 0.5),
+		Position = UDim2.new(0, 7, 0.5, 0),
+		Size = UDim2.new(0, ALERT_HEIGHT - 16, 0, ALERT_HEIGHT - 16),
 		ZIndex = 202,
 	}, card)
-	Theme.new("UIGradient", { Color = Theme.Gradients.Hot, Rotation = 90 }, stripe)
+	Theme.new("UICorner", { CornerRadius = UDim.new(1, 0) }, badge)
+	Theme.outline(badge, 1)
+	local star = Theme.label(badge, "★", {
+		Name = "Star",
+		TextColor3 = C.Ink or C.Outline,
+		ZIndex = 203,
+	}, 18)
+	star:SetAttribute("InkNever", true)
 
 	-- Text
-	Theme.label(card, "▶  " .. msg, {
-		Position = UDim2.new(0, 12, 0, 0),
-		Size = UDim2.new(1, -20, 1, 0),
+	Theme.label(card, msg, {
+		Name = "Message",
+		Position = UDim2.new(0, ALERT_HEIGHT - 2, 0, 3),
+		Size = UDim2.new(1, -(ALERT_HEIGHT + 6), 1, -6),
 		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = Theme.Colors.Hot,
+		TextColor3 = C.Text,
 		Font = Enum.Font.GothamBold,
 		TextWrapped = true,
-		TextStrokeTransparency = 0.6,
+		ZIndex = 202,
 	}, 18)
 
 	return card
@@ -302,7 +314,7 @@ local function dismissAlert(entry, animate)
 			})
 		tw.Completed:Connect(finish)
 		tw:Play()
-		-- also fade the text inside
+		-- also fade everything inside (text, badge, shadow, ink borders)
 		for _, d in ipairs(entry.card:GetDescendants()) do
 			if d:IsA("TextLabel") then
 				TweenService:Create(d, TweenInfo.new(0.18),
@@ -310,6 +322,9 @@ local function dismissAlert(entry, animate)
 			elseif d:IsA("Frame") then
 				TweenService:Create(d, TweenInfo.new(0.18),
 					{ BackgroundTransparency = 1 }):Play()
+			elseif d:IsA("UIStroke") and d.Name ~= "TextInk" then
+				TweenService:Create(d, TweenInfo.new(0.18),
+					{ Transparency = 1 }):Play()
 			end
 		end
 	else
@@ -336,7 +351,7 @@ local function notify(msg)
 		{ Position = UDim2.new(0, 0, 0, 0) }):Play()
 	TweenService:Create(card,
 		TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-		{ BackgroundTransparency = 0.05 }):Play()
+		{ BackgroundTransparency = 0 }):Play()
 
 	-- Track it
 	local entry = { card = card }

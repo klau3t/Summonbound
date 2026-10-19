@@ -116,7 +116,7 @@ function PlayMenu.build(ctx)
 		activeIndex = index
 		for i, b in pairs(tabButtons) do
 			theme.setBase(b, i == index and C.Accent2 or C.Panel2)
-			b.TextColor3 = i == index and C.Hot or C.Text
+			b.TextColor3 = i == index and C.White or C.Text
 		end
 		theme.clearList(levelList)
 		clearDisplay()
@@ -137,7 +137,7 @@ function PlayMenu.build(ctx)
 					other.TextColor3 = C.Text
 				end
 				theme.setBase(b, C.Accent2)
-				b.TextColor3 = C.Hot
+				b.TextColor3 = C.White
 				selectLevel(level)
 			end)
 		end
@@ -149,7 +149,7 @@ function PlayMenu.build(ctx)
 			}, 16)
 		else
 			theme.setBase(buttons[1], C.Accent2)
-			buttons[1].TextColor3 = C.Hot
+			buttons[1].TextColor3 = C.White
 			selectLevel(levels[1])
 		end
 	end

@@ -75,6 +75,15 @@ ReplicatedStorage** (do this before the files that use it, or they will report i
   in them. Saved units refresh their icon from it too (`ServerStorage/ItemSchemas`).
 - Upload the art in `Assets/` (coin, gem, ticket), then paste each id into `Currencies`.
 
+## UI look (Manga Action)
+
+The whole UI is drawn by `GameMenus/Theme.lua` (colours, fonts, ink outlines, hard shadows,
+reactive buttons) and `GameMenus/MenuManager.lua` (the menu shell with the action-burst
+title). It looks complete with no uploads. The optional art kit in `Assets/UI/Manga/`
+(screentone, bursts, speed lines, sunburst, hand-inked frames, paper grain) adds texture: upload
+any of the PNGs and paste its id into `AssetIds.UI`; each one switches on by itself.
+`make_manga_ui.py` regenerates the PNGs.
+
 ## Not in the repo yet (source was never shared)
 
 - `StarterPlayer/StarterPlayerScripts/GrassController.client.lua` (starts `GrassWind` on the client and hooks `workspace.DescendantAdded` / `DescendantRemoving`). Part-based grass won't sway until it exists.
