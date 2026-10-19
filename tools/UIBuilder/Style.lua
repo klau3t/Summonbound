@@ -1,7 +1,7 @@
 --[[
 	Style  -  Sketch A "Neon Shonen" building blocks  (UI BUILDER ONLY)
 
-	This code never runs in the game. Tools/UIBuilder/build.py runs it once to
+	This code never runs in the game. tools/UIBuilder/dev/tool.py (gen) runs it once to
 	produce Assets/UI/GameMenus.rbxmx, the ScreenGui you import into StarterGui.
 	After that, the ScreenGui is edited in Studio like any other GUI.
 

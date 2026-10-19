@@ -29,7 +29,7 @@ def long_str(s):
 
 def collect_sources():
     sources = {}
-    for base in ("ReplicatedStorage", "StarterPlayer/StarterPlayerScripts", "Tools/UIBuilder"):
+    for base in ("ReplicatedStorage", "StarterPlayer/StarterPlayerScripts", "tools/UIBuilder"):
         for root, _, files in os.walk(os.path.join(REPO, base)):
             if "/dev" in root.replace(os.sep, "/"):
                 continue

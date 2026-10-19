@@ -207,10 +207,10 @@ for _, r in ipairs(REMOTES) do
 	e.Parent = remotes
 end
 
--- UI builder sources (Tools/UIBuilder) -> ServerStorage.UIBuilder
+-- UI builder sources (tools/UIBuilder) -> ServerStorage.UIBuilder
 local SS = M.getService("ServerStorage")
 for path, _ in pairs(SOURCES) do
-	local rel = path:match("^Tools/UIBuilder/(.+)%.lua$")
+	local rel = path:match("^tools/UIBuilder/(.+)%.lua$")
 	if rel then
 		local dir, name = rel:match("^(.*)/([^/]+)$")
 		local parent = folderFor(SS, "UIBuilder" .. (dir and ("/" .. dir) or ""))

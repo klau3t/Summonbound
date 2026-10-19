@@ -1,7 +1,7 @@
 --[[
 	Build  -  creates the whole GameMenus ScreenGui  (UI BUILDER ONLY)
 
-	Run by Tools/UIBuilder/build.py. Each Layout module adds its part of the
+	Run by tools/UIBuilder/dev/tool.py (gen). Each Layout module adds its part of the
 	screen plus the templates its menu clones at runtime (Templates frame,
 	hidden).
 ]]

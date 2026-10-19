@@ -9236,13 +9236,13 @@
               <float name="BackgroundTransparency">0</float>
               <int name="BorderSizePixel">0</int>
               <UDim2 name="Position">
-                <XS>0.635</XS>
+                <XS>0.655</XS>
                 <XO>0</XO>
                 <YS>0.5</YS>
                 <YO>0</YO>
               </UDim2>
               <UDim2 name="Size">
-                <XS>0.13</XS>
+                <XS>0.15</XS>
                 <XO>0</XO>
                 <YS>0.8</YS>
                 <YO>0</YO>
@@ -9293,7 +9293,7 @@
               <Item class="UITextSizeConstraint" referent="562">
                 <Properties>
                   <string name="Name">UITextSizeConstraint</string>
-                  <int name="MaxTextSize">18</int>
+                  <int name="MaxTextSize">17</int>
                   <int name="MinTextSize">8</int>
                 </Properties>
               </Item>
@@ -9337,7 +9337,7 @@
                 <YO>0</YO>
               </UDim2>
               <UDim2 name="Size">
-                <XS>0.13</XS>
+                <XS>0.12</XS>
                 <XO>0</XO>
                 <YS>0.8</YS>
                 <YO>0</YO>
@@ -9368,8 +9368,8 @@
                 <Properties>
                   <string name="Name">Cut</string>
                   <ColorSequence name="Color">0 0.239216 1 0.541176 0 1 0.0941176 0.788235 0.415686 0 </ColorSequence>
-                  <float name="Rotation">21.2496</float>
-                  <NumberSequence name="Transparency">0 1 0 0.0620217 1 0 0.0625217 0 0 0.937478 0 0 0.937978 1 0 1 1 0 </NumberSequence>
+                  <float name="Rotation">22.8446</float>
+                  <NumberSequence name="Transparency">0 1 0 0.0656582 1 0 0.0661582 0 0 0.933842 0 0 0.934342 1 0 1 1 0 </NumberSequence>
                 </Properties>
               </Item>
             </Item>
@@ -9396,8 +9396,8 @@
                 <Properties>
                   <string name="Name">Shape</string>
                   <ColorSequence name="Color">0 1 1 1 0 1 1 1 1 0 </ColorSequence>
-                  <float name="Rotation">21.2496</float>
-                  <NumberSequence name="Transparency">0 1 0 0.0620217 1 0 0.0625217 0 0 0.937478 0 0 0.937978 1 0 1 1 0 </NumberSequence>
+                  <float name="Rotation">22.8446</float>
+                  <NumberSequence name="Transparency">0 1 0 0.0656582 1 0 0.0661582 0 0 0.933842 0 0 0.934342 1 0 1 1 0 </NumberSequence>
                 </Properties>
               </Item>
             </Item>
@@ -9424,8 +9424,8 @@
                 <Properties>
                   <string name="Name">Cut</string>
                   <ColorSequence name="Color">0 0.12549 0.0941176 0.290196 0 1 0.12549 0.0941176 0.290196 0 </ColorSequence>
-                  <float name="Rotation">21.2496</float>
-                  <NumberSequence name="Transparency">0 1 0 0.0620217 1 0 0.0625217 0 0 0.937478 0 0 0.937978 1 0 1 1 0 </NumberSequence>
+                  <float name="Rotation">22.8446</float>
+                  <NumberSequence name="Transparency">0 1 0 0.0656582 1 0 0.0661582 0 0 0.933842 0 0 0.934342 1 0 1 1 0 </NumberSequence>
                 </Properties>
               </Item>
             </Item>

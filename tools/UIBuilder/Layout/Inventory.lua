@@ -26,8 +26,8 @@ function Inventory.build(S, screen, templates, env)
 
 	local store = S.frame(bar, "Capacity", {
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.fromScale(0.635, 0.5),
-		Size = UDim2.fromScale(0.13, 0.8),
+		Position = UDim2.fromScale(0.655, 0.5),
+		Size = UDim2.fromScale(0.15, 0.8),
 		BackgroundTransparency = 0,
 		BackgroundColor3 = C.Store,
 		ZIndex = 13,
@@ -36,13 +36,13 @@ function Inventory.build(S, screen, templates, env)
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, store)
 	S.text(store, "Label", 'UNITS <font color="#39F3FF">15</font> / 50', {
 		RichText = true, ZIndex = 14, TextColor3 = C.Lavender,
-	}, "value", 18)
+	}, "value", 17)
 	S.pad(store:FindFirstChild("Label"), 6, 2)
 
 	S.button(bar, "Expand", "EXPAND", {
 		AnchorPoint = Vector2.new(1, 0.5),
 		Position = UDim2.fromScale(0.785, 0.5),
-		Size = UDim2.fromScale(0.13, 0.8),
+		Size = UDim2.fromScale(0.12, 0.8),
 		ZIndex = 13,
 	}, S.btnOpts("go", { cut = 10, maxSize = 24, looks = { Maxed = Seq.Dark } }))
 

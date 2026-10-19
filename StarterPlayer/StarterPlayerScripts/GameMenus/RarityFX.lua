@@ -30,9 +30,9 @@
 local RunService = game:GetService("RunService")
 local TweenService = game:GetService("TweenService")
 
-local theme  = require(script.Parent:WaitForChild("UI"))   -- only for theme.new (effect instances)
+local UI = require(script.Parent:WaitForChild("UI"))   -- only for UI.new (effect instances)
 local config = require(script.Parent:WaitForChild("MenuConfig"))
-local C = theme.Colors
+local C = UI.Colors
 
 local RarityFX = {}
 
@@ -119,17 +119,17 @@ local function makeSparkles(slot, count, color, sizeMin, sizeMax, lifeMin, lifeM
 
 	local now = os.clock()
 	for i = 1, count do
-		local root = theme.new("Frame", {
+		local root = UI.new("Frame", {
 			BackgroundTransparency = 1,
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Size = UDim2.fromOffset(14, 14),
 			ZIndex = FX_Z + 1,
 			Visible = false,
 		}, slot.fx)
-		local scale = theme.new("UIScale", { Scale = 1 }, root)
+		local scale = UI.new("UIScale", { Scale = 1 }, root)
 
 		local function bar(size, col)
-			return theme.new("Frame", {
+			return UI.new("Frame", {
 				BackgroundColor3 = col,
 				BorderSizePixel = 0,
 				AnchorPoint = Vector2.new(0.5, 0.5),
@@ -191,14 +191,14 @@ local function buildEpic(slot)
 	local PURPLE = Color3.fromRGB(175, 70, 255)
 	local layers = {}
 	for i, cfg in ipairs({ { 3, 0.55 }, { 7, 0.78 }, { 12, 0.9 } }) do
-		local fr = theme.new("Frame", {
+		local fr = UI.new("Frame", {
 			BackgroundTransparency = 1,
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.new(1, 6, 1, 6),
 			ZIndex = FX_Z,
 		}, slot.fx)
-		local s = theme.new("UIStroke", {
+		local s = UI.new("UIStroke", {
 			Color = PURPLE,
 			Thickness = cfg[1] * slot.scale,
 			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
@@ -239,7 +239,7 @@ local function buildLegendary(slot)
 	local softShine = Color3.fromRGB(255, 236, 160)
 
 	-- Metallic gold outline: two highlight bands that sweep across it
-	local strokeGrad = theme.new("UIGradient", {
+	local strokeGrad = UI.new("UIGradient", {
 		Color = ColorSequence.new({
 			ColorSequenceKeypoint.new(0,    base),
 			ColorSequenceKeypoint.new(0.18, bright),
@@ -255,14 +255,14 @@ local function buildLegendary(slot)
 	}, st)
 
 	-- Faint constant glow (no pulsing)
-	local glow = theme.new("Frame", {
+	local glow = UI.new("Frame", {
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
 		Size = UDim2.new(1, 6, 1, 6),
 		ZIndex = FX_Z,
 	}, slot.fx)
-	theme.new("UIStroke", {
+	UI.new("UIStroke", {
 		Color = Color3.fromRGB(255, 196, 40),
 		Thickness = 6,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
@@ -270,13 +270,13 @@ local function buildLegendary(slot)
 	}, glow)
 
 	-- Glossy sheen band that glides across the whole slot
-	local sheen = theme.new("Frame", {
+	local sheen = UI.new("Frame", {
 		BackgroundColor3 = Color3.new(1, 1, 1),
 		BorderSizePixel = 0,
 		Size = UDim2.fromScale(1, 1),
 		ZIndex = FX_Z,
 	}, slot.fx)
-	local sheenGrad = theme.new("UIGradient", {
+	local sheenGrad = UI.new("UIGradient", {
 		Rotation = 25,
 		Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0,    1),
@@ -330,7 +330,7 @@ local function buildMythical(slot)
 	local tongues = {}
 	for ei, e in ipairs(EDGES) do
 		for i = 1, e.n do
-			local f = theme.new("Frame", {
+			local f = UI.new("Frame", {
 				BackgroundColor3 = Color3.new(1, 1, 1),
 				BorderSizePixel = 0,
 				ZIndex = FX_Z,
@@ -349,7 +349,7 @@ local function buildMythical(slot)
 				f.AnchorPoint = Vector2.new(0, 0.5)
 				f.Position = UDim2.new(1, -3, frac, 0)
 			end
-			theme.new("UIGradient", {
+			UI.new("UIGradient", {
 				Color = flameColor, Transparency = flameAlpha, Rotation = e.rot,
 			}, f)
 			tongues[#tongues + 1] = {
@@ -378,7 +378,7 @@ local function buildMythical(slot)
 	end
 	local now = os.clock()
 	for i = 1, 16 do
-		local f = theme.new("Frame", {
+		local f = UI.new("Frame", {
 			BorderSizePixel = 0,
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Size = UDim2.fromOffset(3, 3),
@@ -431,7 +431,7 @@ local function buildUber(slot)
 	local st = slot.stroke
 	st.Color = Color3.new(1, 1, 1)
 	st.Transparency = 0.3
-	local grad = theme.new("UIGradient", { Color = theme.Gradients.Rainbow }, st)
+	local grad = UI.new("UIGradient", { Color = UI.Gradients.Rainbow }, st)
 
 	local HEADS, SEG = 2, 26
 	local SPEED, SPACING = 260, 6 -- px/sec, px between trail segments
@@ -440,7 +440,7 @@ local function buildUber(slot)
 	for h = 1, HEADS do
 		segs[h] = {}
 		for j = 1, SEG do
-			segs[h][j] = theme.new("Frame", {
+			segs[h][j] = UI.new("Frame", {
 				BackgroundColor3 = Color3.new(1, 1, 1),
 				BorderSizePixel = 0,
 				AnchorPoint = Vector2.new(0.5, 0.5),
@@ -493,14 +493,14 @@ local function buildUnknown(slot)
 	-- RGB-split ghost outlines
 	local ghosts = {}
 	for i, col in ipairs({ Color3.fromRGB(0, 255, 60), Color3.fromRGB(140, 0, 255) }) do
-		local fr = theme.new("Frame", {
+		local fr = UI.new("Frame", {
 			BackgroundTransparency = 1,
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.5),
 			Size = UDim2.fromScale(1, 1),
 			ZIndex = FX_Z,
 		}, fx)
-		local gs = theme.new("UIStroke", {
+		local gs = UI.new("UIStroke", {
 			Color = col, Thickness = 2,
 			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 			Transparency = 1,
@@ -509,7 +509,7 @@ local function buildUnknown(slot)
 	end
 
 	-- signal dropout overlay
-	local dropout = theme.new("Frame", {
+	local dropout = UI.new("Frame", {
 		BackgroundColor3 = Color3.new(0, 0, 0),
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
@@ -520,7 +520,7 @@ local function buildUnknown(slot)
 	-- torn horizontal slices (extend past the slot)
 	local bars = {}
 	for i = 1, 5 do
-		bars[i] = theme.new("Frame", {
+		bars[i] = UI.new("Frame", {
 			BackgroundColor3 = gcol(),
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
@@ -532,7 +532,7 @@ local function buildUnknown(slot)
 	-- static blocks around / on the slot
 	local blocks = {}
 	for i = 1, 9 do
-		blocks[i] = theme.new("Frame", {
+		blocks[i] = UI.new("Frame", {
 			BackgroundColor3 = gcol(),
 			BackgroundTransparency = 1,
 			BorderSizePixel = 0,
@@ -542,7 +542,7 @@ local function buildUnknown(slot)
 	end
 
 	-- constant TV scanline
-	local scan = theme.new("Frame", {
+	local scan = UI.new("Frame", {
 		BackgroundColor3 = Color3.fromRGB(180, 255, 200),
 		BackgroundTransparency = 0.8,
 		BorderSizePixel = 0,
@@ -698,7 +698,7 @@ function RarityFX.attach(target, stroke, rarity, opts)
 		return handle
 	end
 
-	local container = theme.new("Frame", {
+	local container = UI.new("Frame", {
 		Name = "RarityFX",
 		BackgroundTransparency = 1,
 		Active = false,

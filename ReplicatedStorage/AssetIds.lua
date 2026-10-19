@@ -24,7 +24,7 @@
 	  Sounds.Summon        summon reveal + trait roll sounds       (SummonSoundConfig)
 	  Music.Lobby          lobby playlist                          (MusicConfig, LobbyMusic)
 	  Currencies           HUD, quest + daily reward icons         (MenuConfig.Currencies)
-	  UI                   manga UI art: screentone, bursts, ink frames (GameMenus/Theme)
+	  UI                   manga UI art (not used by the Sketch A ScreenGui)
 	  RarityFrames         HUD unit-slot frames                    (MenuConfig.RarityFrames)
 	  Units / Items / Cosmetics
 	                       icons, keyed by the exact Name used in UnitDatabase /
@@ -104,8 +104,8 @@ AssetIds.Currencies = {
 
 ------------------------------------------------------------------
 -- MANGA UI ART  (Assets/UI/Manga/*.png)
--- The UI already looks right without these (ink outlines and shadows are drawn
--- in code); each one you upload adds its texture / decoration automatically.
+-- Not used by the current (Sketch A) GameMenus ScreenGui. Kept so the ids
+-- aren't lost if you want to drop these images into the ScreenGui yourself.
 ------------------------------------------------------------------
 AssetIds.UI = {
 	Halftone     = 0,   -- halftone.png       dot screentone inside panels, cards and slots
