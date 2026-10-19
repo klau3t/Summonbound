@@ -549,17 +549,19 @@ end
 --   Header   pink -> orange strip: Stripes, Shine (animated), Title, Close
 --   Content  where the menu's own boxes go
 ------------------------------------------------------------------
-function S.menu(screen, key, title, aspect)
+-- opts.name / opts.size / opts.maxSize override the defaults.
+function S.menu(screen, key, title, aspect, opts)
+	opts = opts or {}
 	local frame = new("Frame", {
-		Name = key .. "Menu",
+		Name = opts.name or (key .. "Menu"),
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.6, 0.78),
-		Visible = false,
+		Size = opts.size or UDim2.fromScale(0.6, 0.78),
+		Visible = opts.visible == true,
 		ZIndex = 10,
 	}, screen)
 	new("UIAspectRatioConstraint", { AspectRatio = aspect or 1.4 }, frame)
-	new("UISizeConstraint", { MaxSize = Vector2.new(950, 720), MinSize = Vector2.new(300, 200) }, frame)
+	new("UISizeConstraint", { MaxSize = opts.maxSize or Vector2.new(950, 720), MinSize = Vector2.new(300, 200) }, frame)
 	new("UIScale", { Name = "OpenScale", Scale = 1 }, frame)
 	S.dress(frame, { cut = 22, thickness = 3 })
 
