@@ -24,7 +24,6 @@
 	  Sounds.Summon        summon reveal + trait roll sounds       (SummonSoundConfig)
 	  Music.Lobby          lobby playlist                          (MusicConfig, LobbyMusic)
 	  Currencies           HUD, quest + daily reward icons         (MenuConfig.Currencies)
-	  UI                   manga UI art: screentone, bursts, ink frames (GameMenus/Theme)
 	  RarityFrames         HUD unit-slot frames                    (MenuConfig.RarityFrames)
 	  Units / Items / Cosmetics
 	                       icons, keyed by the exact Name used in UnitDatabase /
@@ -42,7 +41,9 @@
 	  Currencies.Coins    Assets/GoldCoin/gold_coin_cartoon.png   (or gold_coin.png)
 	  Currencies.Gems     Assets/Gem/gem.png
 	  Currencies.Tickets  Assets/Ticket/ticket.png
-	  UI.*                Assets/UI/Manga/*.png  (manga UI kit, see the UI section)
+	  
+	  HELLO FROM ROJO
+
 ]]
 
 local AssetIds = {}
@@ -100,23 +101,6 @@ AssetIds.Currencies = {
 	Coins   = 0,   -- Assets/GoldCoin/gold_coin_cartoon.png
 	Gems    = 0,   -- Assets/Gem/gem.png
 	Tickets = 0,   -- Assets/Ticket/ticket.png
-}
-
-------------------------------------------------------------------
--- MANGA UI ART  (Assets/UI/Manga/*.png)
--- The UI already looks right without these (ink outlines and shadows are drawn
--- in code); each one you upload adds its texture / decoration automatically.
-------------------------------------------------------------------
-AssetIds.UI = {
-	Halftone     = 0,   -- halftone.png       dot screentone inside panels, cards and slots
-	HalftoneFade = 0,   -- halftone_fade.png  dots fading out of each menu's corner
-	SpeedLines   = 0,   -- speedlines.png     radial speed lines (summon reveal, art)
-	Sunburst     = 0,   -- sunburst.png       spinning rays behind character art
-	Burst        = 0,   -- burst.png          action burst behind menu titles
-	Pow          = 0,   -- pow.png            impact star on alerts and highlights
-	InkFrame     = 0,   -- inkframe.png       hand-inked border on menus and HUD panels
-	CardFrame    = 0,   -- cardframe.png      card outline with a rarity-coloured corner tag
-	Paper        = 0,   -- paper.png          paper grain on menu backgrounds
 }
 
 ------------------------------------------------------------------
@@ -218,6 +202,12 @@ AssetIds.Animations = {
 -- Turns every value above into "rbxassetid://<number>", or "" when unset,
 -- so the rest of the game never has to worry about the format.
 ------------------------------------------------------------------
+local function reportAssetIdWarning(message)
+	if _G.warn then
+		_G.warn(message)
+	end
+end
+
 local function id(value, label)
 	if type(value) == "number" then
 		if value >= 1 and value == math.floor(value) then
@@ -229,7 +219,7 @@ local function id(value, label)
 		return ""
 	end
 	if type(value) ~= "string" then
-		warn(string.format("[AssetIds] %s should be a number, got a %s. Ignoring it.", label or "?", type(value)))
+		reportAssetIdWarning(string.format("[AssetIds] %s should be a number, got a %s. Ignoring it.", label or "?", type(value)))
 		return ""
 	end
 
@@ -246,7 +236,7 @@ local function id(value, label)
 		return s   -- a built-in Roblox client file, e.g. rbxasset://sounds/button.wav
 	end
 
-	warn(string.format("[AssetIds] %s = %q is not a valid asset id. Ignoring it.", label or "?", s))
+	reportAssetIdWarning(string.format("[AssetIds] %s = %q is not a valid asset id. Ignoring it.", label or "?", s))
 	return ""
 end
 
