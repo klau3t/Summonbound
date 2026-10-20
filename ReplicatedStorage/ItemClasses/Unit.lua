@@ -443,7 +443,7 @@ Unit.feedValue = Unit.getXpValue
 -- RENDERING
 ------------------------------------------------------------------
 function Unit:renderStats(ctx, setStat)
-	local C = ctx.theme.Colors
+	local C = ctx.ui.Colors
 	setStat("Level", self.Level .. " / " .. self.MaxLevel, C.Hot)
 	setStat("Power", ctx.commas(self:getPower()), C.Gold)
 	setStat("Element", tostring(self.Element), C.Cyan)

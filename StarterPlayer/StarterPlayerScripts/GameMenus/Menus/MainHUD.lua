@@ -1,11 +1,17 @@
 --[[
 	MainHUD  -  ModuleScript  (GameMenus/Menus)
 
-	Nav buttons, currency display, inventory button, unit slots.
-	Manga look: paper buttons with ink badges, currency rows with yellow value
-	boxes, a red tilted INVENTORY button and a yellow inked UNITS header.
+	Makes the HUD in the GameMenus ScreenGui work (the look is in the
+	ScreenGui: StarterGui > GameMenus > HUD).
 
-	UNIT SLOT OUTLINES
+	  HUD/Nav/Play, Party, Teleport, Quests   open their menus
+	  HUD/Currencies/<Name>                    live values (a row per currency in
+	                                           MenuConfig.Currencies; missing rows are
+	                                           copied from Templates/CurrencyRow)
+	  HUD/InventoryButton                      opens the inventory
+	  HUD/Units/Slot1..3                       equipped units
+
+	UNIT SLOT OUTLINES  (each slot's "RarityStroke")
 	  Common, Uncommon : constant gradient outline (MenuConfig.RarityOutline),
 	                 or a rarity frame image if MenuConfig.RarityFrames has one.
 	  Rare         : blue outline + twinkling sparkles
@@ -18,214 +24,75 @@
 	The effects live in the shared GameMenus/RarityFX module (also used by the
 	passive menu and the inspect overlay). Only slots holding an animated
 	rarity run any per-frame work.
-	Inventory / summon cards are NOT affected: they keep their constant outlines.
 ]]
 
-local RunService        = game:GetService("RunService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local RarityFX = require(script.Parent.Parent:WaitForChild("RarityFX"))
 
 local MainHUD = {}
 
+local DEFAULT_EMOJI = { Gems = "💎", Coins = "🪙", Tickets = "🎟️" }
+
 function MainHUD.build(ctx)
-	local theme   = ctx.theme
-	local C       = theme.Colors
-	local INK     = C.Ink or C.Outline
-	local WHITE   = Color3.new(1, 1, 1)
-	local hud     = ctx.hud
+	local UI      = ctx.ui
 	local player  = ctx.player
 	local manager = ctx.manager
 	local config  = ctx.config
 
 	------------------------------------------------------------------
-	-- LEFT NAV  (paper buttons, ink icon badge, Luckiest Guy lettering)
+	-- NAV
 	------------------------------------------------------------------
-	local nav = theme.new("Frame", {
-		Name = "Nav",
-		BackgroundTransparency = 1,
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromScale(0.012, 0.48),
-		Size = UDim2.fromScale(0.11, 0.38),
-	}, hud)
-	theme.new("UIListLayout", {
-		Padding = UDim.new(0.045, 0), SortOrder = Enum.SortOrder.LayoutOrder,
-	}, nav)
-	theme.new("UISizeConstraint", { MaxSize = Vector2.new(200, 320) }, nav)
-
-	local navItems = {
-		{ text = "PLAY",     icon = "▶", menu = "Play", color = C.Hot },
-		{ text = "PARTY",    icon = "✦", menu = "Party" },
-		{ text = "TELEPORT", icon = "◎", menu = "Teleport" },
-		{ text = "QUESTS",   icon = "!", menu = "Quest" },
-	}
-	for i, item in ipairs(navItems) do
-		local b = theme.button(nav, "", {
-			Name = item.text,
-			Size = UDim2.fromScale(1, 0.21),
-			LayoutOrder = i,
-			BackgroundColor3 = item.color or C.Panel,
-			Shadow = 6,
-		}, 22)
-		-- round ink badge with a white glyph
-		local badge = theme.new("Frame", {
-			Name = "Badge",
-			BackgroundColor3 = INK,
-			BorderSizePixel = 0,
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.fromScale(0, 0.5),
-			Size = UDim2.fromScale(0.78, 0.78),
-			SizeConstraint = Enum.SizeConstraint.RelativeYY,
-			ZIndex = 3,
-		}, b)
-		theme.new("UICorner", { CornerRadius = UDim.new(1, 0) }, badge)
-		local glyph = theme.label(badge, item.icon, {
-			Name = "Glyph",
-			AnchorPoint = Vector2.new(0.5, 0.5),
-			Position = UDim2.fromScale(0.5, 0.5),
-			Size = UDim2.fromScale(0.62, 0.62),
-			TextColor3 = WHITE,
-			ZIndex = 4,
-		}, 22)
-		glyph:SetAttribute("InkNever", true)
-		theme.refreshInk(glyph)
-
-		local label = theme.label(b, item.text, {
-			Name = "Label",
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.fromScale(0.3, 0.54),
-			Size = UDim2.fromScale(0.7, 0.62),
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextColor3 = C.Text,
-			Font = theme.Fonts.Nav,
-			ZIndex = 3,
-		}, 24)
-		label:SetAttribute("InkNever", true)
-		theme.refreshInk(label)
-
-		b.Activated:Connect(function()
-			manager.toggle(item.menu)
-		end)
+	local NAV = { Play = "Play", Party = "Party", Teleport = "Teleport", Quests = "Quest" }
+	for buttonName, menu in pairs(NAV) do
+		local b = UI.find("HUD/Nav/" .. buttonName)
+		if b and b:IsA("GuiButton") then
+			b.Activated:Connect(function() manager.toggle(menu) end)
+		end
 	end
 
 	------------------------------------------------------------------
-	-- CURRENCIES  (paper rows, yellow value boxes)
+	-- CURRENCIES
 	------------------------------------------------------------------
-	local currencies = ctx.asTable(config.Currencies)
-	local stats = theme.new("Frame", {
-		Name = "Currencies",
-		BackgroundTransparency = 1,
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.fromScale(0.012, 0.985),
-		Size = UDim2.fromScale(0.16, 0.19),
-	}, hud)
-	theme.new("UIListLayout", {
-		Padding = UDim.new(0.07, 0), SortOrder = Enum.SortOrder.LayoutOrder,
-	}, stats)
-	theme.new("UISizeConstraint", { MaxSize = Vector2.new(280, 170) }, stats)
-
-	local rowHeight = (1 - 0.07 * math.max(#currencies - 1, 0)) / math.max(#currencies, 1)
-	rowHeight = math.min(rowHeight, 0.29)
-	for i, c in ipairs(currencies) do
+	local stats = UI.get("HUD/Currencies")
+	for i, c in ipairs(ctx.asTable(config.Currencies)) do
 		local cname = tostring(c.Name or "?")
-		local row = theme.panel(stats, {
-			Name = cname,
-			Size = UDim2.fromScale(1, rowHeight), LayoutOrder = i,
-			Shadow = 5,
-		})
-		row.BackgroundColor3 = C.Panel
-
-		theme.label(row, string.upper(cname), {
-			Name = "CurrencyName",
-			Position = UDim2.fromScale(0.05, 0.14),
-			Size = UDim2.fromScale(0.36, 0.72),
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextColor3 = C.Text,
-			Font = theme.Fonts.Title,
-		}, 22)
-
-		-- yellow value box
-		local box = theme.new("Frame", {
-			Name = "ValueBox",
-			BackgroundColor3 = C.Hot,
-			BorderSizePixel = 0,
-			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.fromScale(0.82, 0.5),
-			Size = UDim2.fromScale(0.42, 0.7),
-			ZIndex = 2,
-		}, row)
-		theme.outline(box, 2)
-		local value = theme.label(box, "0", {
-			Name = "Value",
-			Position = UDim2.fromScale(0.06, 0.04),
-			Size = UDim2.fromScale(0.88, 0.92),
-			TextColor3 = C.Text,
-			Font = theme.Fonts.Title,
-			ZIndex = 3,
-		}, 26)
-		value:SetAttribute("InkNever", true)
-		theme.refreshInk(value)
-
-		-- Currency icon at the end of the row.
-		-- Uses c.Icon from MenuConfig.Currencies (which reads AssetIds.Currencies) if set,
-		-- otherwise c.Emoji, otherwise a built-in emoji for known currencies.
-		local iconHolder = theme.new("Frame", {
-			Name = "CurrencyIcon",
-			BackgroundTransparency = 1,
-			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.fromScale(0.985, 0.5),
-			Size = UDim2.fromScale(0.15, 0.92),
-			ZIndex = 3,
-		}, row)
-		theme.new("UIAspectRatioConstraint", { AspectRatio = 1, DominantAxis = Enum.DominantAxis.Height }, iconHolder)
-
-		local iconId = type(c.Icon) == "string" and c.Icon:match("^rbxassetid://%d+$") and c.Icon or nil
-		if iconId and iconId ~= "rbxassetid://0" then
-			theme.new("ImageLabel", {
-				BackgroundTransparency = 1,
-				Image = iconId,
-				ScaleType = Enum.ScaleType.Fit,
-				Size = UDim2.fromScale(1, 1),
-				ZIndex = 3,
-			}, iconHolder)
-		else
-			local DEFAULT_EMOJI = { Gems = "💎", Coins = "🪙", Tickets = "🎟️" }
-			theme.label(iconHolder, tostring(c.Emoji or DEFAULT_EMOJI[cname] or "◆"), {
-				Size = UDim2.fromScale(1, 1),
-				TextColor3 = c.Color or C.Hot,
-				ZIndex = 3,
-			}, 30)
+		local row = stats:FindFirstChild(cname)
+		if not row then
+			row = UI.clone("CurrencyRow", stats, { Name = cname, LayoutOrder = i })
+			row.Size = UDim2.fromScale(1, 0.29)
+			local n = row:FindFirstChild("CurrencyName")
+			if n then n.Text = string.upper(cname) end
 		end
 
+		-- icon: c.Icon (AssetIds.Currencies through MenuConfig) or an emoji
+		local icon = row:FindFirstChild("Icon")
+		local image = icon and icon:FindFirstChild("Image")
+		local emoji = icon and icon:FindFirstChild("Emoji")
+		local iconId = type(c.Icon) == "string" and c.Icon:match("^rbxassetid://%d+$") and c.Icon or nil
+		if image then
+			image.Image = iconId or ""
+			image.Visible = iconId ~= nil
+		end
+		if emoji then
+			emoji.Visible = iconId == nil
+			emoji.Text = tostring(c.Emoji or DEFAULT_EMOJI[cname] or emoji.Text)
+		end
+
+		local value = row:FindFirstChild("Value")
 		local function refresh()
 			local v = player:GetAttribute(cname)
 			if type(v) ~= "number" then v = 0 end
-			value.Text = ctx.commas(v)
+			if value then value.Text = ctx.commas(v) end
 		end
 		refresh()
 		player:GetAttributeChangedSignal(cname):Connect(refresh)
 	end
 
 	------------------------------------------------------------------
-	-- INVENTORY BUTTON  (red, tilted, inked white lettering)
+	-- INVENTORY BUTTON
 	------------------------------------------------------------------
-	local inv = theme.button(hud, "INVENTORY", {
-		Name = "InventoryButton",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 0.975),
-		Size = UDim2.fromScale(0.14, 0.075),
-		BackgroundColor3 = C.Accent,
-		Rotation = -2,
-		Font = theme.Fonts.Title,
-		Shadow = 6,
-	}, 40)
-	local invInk = inv:FindFirstChild("InkStroke")
-	if invInk then invInk.Thickness = 4 end
-	inv:SetAttribute("InkThickness", 2.5)
-	theme.refreshInk(inv)
-	theme.new("UISizeConstraint", {
-		MaxSize = Vector2.new(260, 62), MinSize = Vector2.new(100, 34),
-	}, inv)
+	local inv = UI.get("HUD/InventoryButton")
 	inv.Activated:Connect(function()
 		ctx.fireRemote("OpenInventory")
 		manager.toggle("Inventory")
@@ -234,29 +101,6 @@ function MainHUD.build(ctx)
 	------------------------------------------------------------------
 	-- UNIT SLOTS
 	------------------------------------------------------------------
-	local unitBox = theme.new("Frame", {
-		Name = "Units",
-		BackgroundTransparency = 1,
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.fromScale(0.988, 0.5),
-		Size = UDim2.fromScale(0.13, 0.55),
-	}, hud)
-	theme.new("UIListLayout", {
-		Padding = UDim.new(0.035, 0), SortOrder = Enum.SortOrder.LayoutOrder,
-		HorizontalAlignment = Enum.HorizontalAlignment.Center,
-	}, unitBox)
-	theme.new("UISizeConstraint", { MaxSize = Vector2.new(240, 440) }, unitBox)
-	-- yellow comic header, tilted, with an ink drop shadow
-	theme.titleText(unitBox, "UNITS", {
-		name = "UnitsHeader",
-		size = UDim2.fromScale(0.62, 0.1),
-		rotation = -3,
-		color = C.Hot,
-		depth = 4,
-		ink = 3,
-		maxSize = 40,
-	}).LayoutOrder = 0
-
 	local unitSlots = {}
 
 	-- Returns a usable image id for the rarity, or nil if not set yet.
@@ -269,15 +113,23 @@ function MainHUD.build(ctx)
 		return id
 	end
 
-	------------------------------------------------------------------
-	-- SLOT RARITY APPLICATION
-	------------------------------------------------------------------
+	-- the slot's look when empty (exactly as it is in the ScreenGui)
+	local function rememberEmptyLook(slot)
+		local g = slot.stroke:FindFirstChildOfClass("UIGradient")
+		slot.empty = {
+			strokeColor = slot.stroke.Color,
+			gradient = g and g.Color,
+			gradientRotation = g and g.Rotation,
+			glow = slot.glow and slot.glow.BackgroundColor3,
+			sub = slot.sub and slot.sub.TextColor3,
+		}
+	end
+
 	local function applyRarity(slot, rarity)
 		-- Don't rebuild (and restart animations) if nothing changed.
 		local key = rarity or ""
 		if slot.appliedKey == key then return end
 		slot.appliedKey = key
-		slot.rarity = rarity
 
 		if slot.fxHandle then
 			slot.fxHandle:destroy()
@@ -285,176 +137,88 @@ function MainHUD.build(ctx)
 		end
 
 		if not rarity then
-			slot.frameImage.Visible = false
-			RarityFX.applyStatic(slot.stroke, nil)
-			slot.stroke.Color = INK
-			slot.rarityLabel.Text = "EQUIP A UNIT"
-			slot.rarityLabel.TextColor3 = WHITE
-			if slot.dots then slot.dots.ImageColor3 = INK end
+			if slot.frameImage then slot.frameImage.Visible = false end
+			local g = slot.stroke:FindFirstChildOfClass("UIGradient")
+			slot.stroke.Enabled = true
+			slot.stroke.Color = slot.empty.strokeColor
+			if g then
+				g.Enabled = slot.empty.gradient ~= nil
+				if slot.empty.gradient then
+					g.Color = slot.empty.gradient
+					g.Rotation = slot.empty.gradientRotation
+				end
+			end
+			if slot.glow and slot.empty.glow then slot.glow.BackgroundColor3 = slot.empty.glow end
+			if slot.sub and slot.empty.sub then slot.sub.TextColor3 = slot.empty.sub end
 			return
 		end
 
-		local colors = config.RarityOutline and config.RarityOutline[rarity]
+		local labelColor = UI.setRarityStroke(slot.stroke, rarity, ctx)
+		slot.stroke.Enabled = true
 
 		if RarityFX.isAnimated(rarity) then
 			-- Animated tier: effects replace images / constant outline
-			slot.frameImage.Visible = false
+			if slot.frameImage then slot.frameImage.Visible = false end
 			slot.fxHandle = RarityFX.attach(slot.card, slot.stroke, rarity, { zIndex = 5 })
 		else
 			local image = getFrameImage(rarity)
-			if image then
+			if image and slot.frameImage then
 				slot.frameImage.Image = image
 				slot.frameImage.Visible = true
 				slot.stroke.Enabled = false
-			else
+			elseif slot.frameImage then
 				slot.frameImage.Visible = false
-				RarityFX.applyStatic(slot.stroke, rarity)
 			end
 		end
 
-		-- Constant label color: bright end of the rarity gradient (it sits on
-		-- the black tag, so light colours read best)
-		local labelColor
-		if colors then
-			labelColor = (#colors <= 2) and colors[1] or Color3.new(1, 1, 1)
-		else
-			labelColor = ctx.rarityColor(rarity) or C.SubText
-		end
-		slot.rarityLabel.TextColor3 = labelColor
-		if slot.dots then slot.dots.ImageColor3 = ctx.rarityColor(rarity) or labelColor end
-		slot.rarityText = string.upper(tostring(rarity))
+		local col = ctx.rarityColor(rarity) or labelColor
+		if slot.glow then slot.glow.BackgroundColor3 = col end
+		if slot.sub then slot.sub.TextColor3 = col end
 	end
 
-	local function applySlotData(slot, index, item, isPending)
-		slot.data = item
+	local function applySlotData(slot, item, isPending)
 		if item then
 			local name = "Unnamed"
 			if type(item.getName) == "function" then
 				name = item:getName()
 			end
-			slot.nameLabel.Text = name
+			slot.name.Text = name
 			applyRarity(slot, item.Rarity)
 			local level = type(item.getLevel) == "function" and item:getLevel() or nil
-			slot.rarityLabel.Text = (level and ("LV " .. tostring(level) .. "  ·  ") or "") .. (slot.rarityText or "")
+			if slot.sub then
+				slot.sub.Text = (level and ("LV " .. tostring(level) .. "  ·  ") or "")
+					.. string.upper(tostring(item.Rarity or ""))
+			end
 		else
-			slot.nameLabel.Text = isPending and "SELECT A UNIT..." or "EMPTY"
+			slot.name.Text = isPending and "SELECT A UNIT..." or "EMPTY"
+			if slot.sub then slot.sub.Text = "EQUIP A UNIT" end
 			applyRarity(slot, nil)
 		end
-		slot.plus.Visible = item == nil
-
-		slot.pendingStroke.Transparency = isPending and 0 or 1
+		if slot.plus then slot.plus.Visible = item == nil end
+		if slot.pending then slot.pending.Visible = isPending == true end
 	end
 
 	local function refreshSlotsFromState()
 		local pendingSlot = ctx.unitSlots.getPending()
 		for i, slot in ipairs(unitSlots) do
-			applySlotData(slot, i, ctx.unitSlots.get(i), pendingSlot == i)
+			applySlotData(slot, ctx.unitSlots.get(i), pendingSlot == i)
 		end
 	end
 
 	for i = 1, ctx.numUnitSlots do
-		local card = theme.new("TextButton", {
-			Name = "Unit" .. i,
-			AutoButtonColor = false,
-			BackgroundColor3 = C.Panel,
-			BorderSizePixel = 0,
-			Text = "",
-			Size = UDim2.fromScale(1, 0.28),
-			LayoutOrder = i,
-		}, unitBox)
-		theme.sharpCorner(card)
-		if theme.makeReactive then
-			theme.makeReactive(card, { hoverScale = 1.04, ripple = false, tilt = -1.5 })
-		end
-
-		-- Main outline (constant gradient or animated by fx), wrapped in a thin
-		-- ink rim, then a hard comic shadow
-		local st = theme.new("UIStroke", {
-			Name = "RarityStroke",
-			Color = C.Stroke,
-			Thickness = 4,
-			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-			LineJoinMode = Enum.LineJoinMode.Miter,
-			Transparency = 0,
-		}, card)
-		local rim = theme.new("Frame", { Name = "InkRim", BackgroundTransparency = 1, ZIndex = 1 })
-		theme.new("UIStroke", {
-			Color = INK, Thickness = 2,
-			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-			LineJoinMode = Enum.LineJoinMode.Miter,
-		}, rim)
-		theme.deco(card, rim, { l = -4, t = -4, r = 4, b = 4 })
-		theme.shadow(card, 6, INK, 6)
-
-		-- Pending-selection highlight: a yellow ring outside the ink rim
-		-- (separate so it never fights the rarity look)
-		local pendingRing = theme.new("Frame", { Name = "PendingRing", BackgroundTransparency = 1, ZIndex = 1 })
-		local pendingStroke = theme.new("UIStroke", {
-			Name = "PendingStroke",
-			Color = C.Hot,
-			Thickness = 5,
-			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-			LineJoinMode = Enum.LineJoinMode.Miter,
-			Transparency = 1,
-		}, pendingRing)
-		theme.deco(card, pendingRing, { l = -6, t = -6, r = 6, b = 6 })
-
-		-- rarity-tinted screentone (needs AssetIds.UI.Halftone)
-		local dots = theme.halftone(card, { tile = 22, transparency = 0.55, zIndex = 1 })
-
-		-- Rarity frame image (Common / Uncommon only, if you provide ids)
-		local frameImage = theme.new("ImageLabel", {
-			Name = "RarityFrame",
-			BackgroundTransparency = 1,
-			Image = "",
-			ScaleType = Enum.ScaleType.Stretch,
-			Size = UDim2.fromScale(1, 1),
-			Position = UDim2.fromScale(0, 0),
-			ZIndex = 1,
-			Visible = false,
-		}, card)
-
-		local nameLabel = theme.label(card, "EMPTY", {
-			Position = UDim2.fromScale(0.07, 0.14),
-			Size = UDim2.fromScale(0.86, 0.42),
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextColor3 = C.Text,
-			Font = theme.Fonts.Title,
-			ZIndex = 2,
-		}, 26)
-		nameLabel:SetAttribute("InkNever", true)
-		theme.refreshInk(nameLabel)
-
-		-- black tag: "LV 42  ·  LEGENDARY" in the rarity colour
-		local tag, rarityLabel = theme.tag(card, "", WHITE, {
-			Name = "RarityTag",
-			Position = UDim2.fromScale(0.07, 0.62),
-			Size = UDim2.fromScale(0.86, 0.22),
-			ZIndex = 2,
-		}, 13)
-		rarityLabel.TextXAlignment = Enum.TextXAlignment.Left
-
-		-- big ink "+" on empty slots
-		local plus = theme.label(card, "+", {
-			Name = "Plus",
-			AnchorPoint = Vector2.new(1, 0.5),
-			Position = UDim2.fromScale(0.95, 0.36),
-			Size = UDim2.fromScale(0.3, 0.5),
-			TextXAlignment = Enum.TextXAlignment.Right,
-			TextColor3 = C.Text,
-			Font = theme.Fonts.Title,
-			ZIndex = 2,
-		}, 40)
-		plus:SetAttribute("InkNever", true)
-		theme.refreshInk(plus)
-
+		local card = UI.get("HUD/Units/Slot" .. i)
 		local slot = {
-			card = card, fxHandle = nil,
-			stroke = st, pendingStroke = pendingStroke, frameImage = frameImage,
-			rarityLabel = rarityLabel, nameLabel = nameLabel, tag = tag, plus = plus, dots = dots,
-			rarity = nil, appliedKey = false,
-			data = nil, index = i,
+			card = card,
+			stroke = UI.get("RarityStroke", card),
+			glow = card:FindFirstChild("Glow"),
+			frameImage = card:FindFirstChild("RarityFrame"),
+			name = UI.get("UnitName", card),
+			sub = card:FindFirstChild("Sub"),
+			plus = card:FindFirstChild("Plus"),
+			pending = card:FindFirstChild("PendingRing"),
+			appliedKey = false,
 		}
+		rememberEmptyLook(slot)
 		unitSlots[i] = slot
 
 		-- Clicking a slot takes you to that unit in your inventory (selected,

@@ -10,6 +10,12 @@
 	DETAILS  Right side: a small REWARDS box (one reward per row, stacked, with an
 	         image of the reward on the right of each row) and a big REQUIREMENTS box
 	         with large bold text.
+
+	LAYOUT (StarterGui > GameMenus > QuestMenu)
+	  Content/TopBar/Tabs, DailyRewards   tabs are copies of Templates/Tab
+	  Content/List                        copies of Templates/QuestRow
+	  Content/Rewards/List                copies of Templates/RewardRow
+	  Content/Requirements/Scroll/Text
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -35,10 +41,9 @@ local function validImage(id)
 end
 
 function QuestMenu.build(ctx)
-	local theme = ctx.theme
-	local C = theme.Colors
+	local UI = ctx.ui
 	local player = ctx.player
-	local content = ctx.manager.createMenu(ctx.screen, theme, "Quest", "QUEST LOG", 1.45)
+	local content = ctx.manager.bind(UI, "Quest")
 
 	local ItemDatabase     = safeRequire("ItemDatabase")
 	local CosmeticDatabase = safeRequire("CosmeticDatabase")
@@ -102,73 +107,10 @@ function QuestMenu.build(ctx)
 	------------------------------------------------------------------
 	-- LAYOUT
 	------------------------------------------------------------------
-	local tabBar = theme.new("Frame", {
-		BackgroundTransparency = 1, Size = UDim2.fromScale(1, 0.1),
-	}, content)
-	local list = theme.scroller(content, {
-		Position = UDim2.fromScale(0, 0.13), Size = UDim2.fromScale(0.6, 0.87),
-	})
-
-	-- REWARDS: small box, rows stacked, picture on the right of each row
-	local rewardPanel = theme.panel(content, {
-		Position = UDim2.fromScale(0.62, 0.13), Size = UDim2.fromScale(0.38, 0.425),
-	})
-	rewardPanel.BackgroundColor3 = C.Panel
-	theme.label(rewardPanel, "★  REWARDS", {
-		Position = UDim2.fromScale(0.06, 0.04), Size = UDim2.fromScale(0.88, 0.12),
-		TextColor3 = C.Gold,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Font = Enum.Font.GothamBlack,
-	}, 17)
-
-	local rewardList = theme.new("ScrollingFrame", {
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		Position = UDim2.fromScale(0.05, 0.19),
-		Size = UDim2.fromScale(0.9, 0.78),
-		CanvasSize = UDim2.new(),
-		AutomaticCanvasSize = Enum.AutomaticSize.Y,
-		ScrollingDirection = Enum.ScrollingDirection.Y,
-		ScrollBarThickness = 3,
-		ScrollBarImageColor3 = C.Accent,
-	}, rewardPanel)
-	theme.new("UIListLayout", { Padding = UDim.new(0, 4), SortOrder = Enum.SortOrder.LayoutOrder }, rewardList)
-
-	-- REQUIREMENTS: big box, big bold text
-	local reqPanel = theme.panel(content, {
-		Position = UDim2.fromScale(0.62, 0.575), Size = UDim2.fromScale(0.38, 0.425),
-	})
-	reqPanel.BackgroundColor3 = C.Panel
-	theme.label(reqPanel, "REQUIREMENTS", {
-		Position = UDim2.fromScale(0.06, 0.04), Size = UDim2.fromScale(0.88, 0.12),
-		TextColor3 = C.SubText,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Font = Enum.Font.GothamBlack,
-	}, 18)
-
-	local reqScroll = theme.new("ScrollingFrame", {
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		Position = UDim2.fromScale(0.06, 0.19),
-		Size = UDim2.fromScale(0.88, 0.78),
-		CanvasSize = UDim2.new(),
-		AutomaticCanvasSize = Enum.AutomaticSize.Y,
-		ScrollingDirection = Enum.ScrollingDirection.Y,
-		ScrollBarThickness = 4,
-		ScrollBarImageColor3 = C.Accent,
-	}, reqPanel)
-	local reqText = theme.new("TextLabel", {
-		BackgroundTransparency = 1,
-		Size = UDim2.new(1, -6, 0, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
-		Text = "",
-		TextColor3 = C.Text,
-		Font = Enum.Font.GothamBold,
-		TextSize = 22,
-		TextWrapped = true,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextYAlignment = Enum.TextYAlignment.Top,
-	}, reqScroll)
+	local tabBar     = UI.get("TopBar/Tabs", content)
+	local list       = UI.get("List", content)
+	local rewardList = UI.get("Rewards/List", content)
+	local reqText    = UI.get("Requirements/Scroll/Text", content)
 
 	------------------------------------------------------------------
 	-- REWARD ROWS
@@ -210,61 +152,25 @@ function QuestMenu.build(ctx)
 	end
 
 	local function renderRewards(entries)
-		theme.clearList(rewardList)
+		UI.clearList(rewardList)
 		if not entries or #entries == 0 then
-			theme.label(rewardList, "—", {
-				Size = UDim2.new(1, 0, 0, 30), TextColor3 = C.SubText,
-			}, 18)
+			local e = UI.clone("EmptyText", rewardList)
+			e.Text = "—"
 			return
 		end
 
 		for i, entry in ipairs(entries) do
-			local row = theme.new("Frame", {
-				BackgroundColor3 = C.BgAccent,
-				BackgroundTransparency = 0.35,
-				BorderSizePixel = 0,
-				Size = UDim2.new(1, -4, 0, 40),
-				LayoutOrder = i,
-			}, rewardList)
-			theme.sharpCorner(row)
-
-			theme.new("TextLabel", {
-				BackgroundTransparency = 1,
-				Position = UDim2.new(0, 10, 0, 0),
-				Size = UDim2.new(1, -62, 1, 0),
-				Text = rewardLabel(entry),
-				TextColor3 = C.Hot,
-				Font = Enum.Font.GothamBold,
-				TextSize = 18,
-				TextWrapped = true,
-				TextXAlignment = Enum.TextXAlignment.Left,
-			}, row)
+			local row = UI.clone("RewardRow", rewardList, { LayoutOrder = i })
+			UI.get("Label", row).Text = rewardLabel(entry)
 
 			-- picture of the reward on the right
-			local holder = theme.new("Frame", {
-				AnchorPoint = Vector2.new(1, 0.5),
-				Position = UDim2.new(1, -5, 0.5, 0),
-				Size = UDim2.fromOffset(32, 32),
-				BackgroundColor3 = C.Panel2,
-				BorderSizePixel = 0,
-			}, row)
-			theme.sharpCorner(holder)
-
 			local image, emoji = iconFor(entry)
-			if image then
-				theme.new("ImageLabel", {
-					BackgroundTransparency = 1,
-					Image = image,
-					ScaleType = Enum.ScaleType.Fit,
-					Size = UDim2.fromScale(1, 1),
-				}, holder)
-			else
-				theme.label(holder, emoji or string.upper(string.sub(tostring(entry.name or "★"), 1, 1)), {
-					Size = UDim2.fromScale(1, 1),
-					TextColor3 = C.Gold,
-					Font = Enum.Font.GothamBlack,
-				}, 22)
-			end
+			local img = UI.get("Icon/Image", row)
+			local em = UI.get("Icon/Emoji", row)
+			img.Image = image or ""
+			img.Visible = image ~= nil
+			em.Visible = image == nil
+			em.Text = emoji or string.upper(string.sub(tostring(entry.name or "★"), 1, 1))
 		end
 	end
 
@@ -296,7 +202,7 @@ function QuestMenu.build(ctx)
 	------------------------------------------------------------------
 	renderList = function()
 		local pos = list.CanvasPosition
-		theme.clearList(list)
+		UI.clearList(list)
 		local quests = currentQuests()
 
 		-- keep the selection valid for this tab
@@ -314,41 +220,15 @@ function QuestMenu.build(ctx)
 			local isSel = selectedQuest == q
 			local goal = goalOf(q)
 			local prog = progressOf(q)
-			local row = theme.new("TextButton", {
-				AutoButtonColor = false,
-				BackgroundColor3 = isSel and C.PanelHot or C.Panel2,
-				BorderSizePixel = 0,
-				Text = "",
-				Size = UDim2.new(1, 0, 0, 70),
-				LayoutOrder = i,
-			}, list)
-			theme.sharpCorner(row)
-			theme.outline(row, isSel and 3 or 2)
-			theme.stroke(row, isSel and C.Accent or C.Stroke, isSel and 2 or 1, 0)
-			theme.makeReactive(row, { hoverScale = 1.02, pressScale = 0.98, ripple = false })
+			local row = UI.clone("QuestRow", list, { LayoutOrder = i })
+			UI.setSelected(row, isSel)
+			local stripe = row:FindFirstChild("Stripe")
+			if stripe then stripe.Visible = isSel end
 
-			if isSel then
-				local stripe = theme.new("Frame", {
-					BackgroundColor3 = Color3.new(1, 1, 1),
-					BorderSizePixel = 0,
-					Size = UDim2.fromScale(0.012, 0.8),
-					Position = UDim2.fromScale(0, 0.1),
-					ZIndex = 2,
-				}, row)
-				theme.new("UIGradient", { Color = theme.Gradients.Hot, Rotation = 90 }, stripe)
-			end
-
-			theme.label(row, tostring(q.Description or "Unnamed quest"), {
-				Position = UDim2.fromScale(0.04, 0.1), Size = UDim2.fromScale(0.6, 0.48),
-				TextXAlignment = Enum.TextXAlignment.Left,
-				Font = Enum.Font.GothamBold,
-			}, 18)
-			theme.label(row, string.format("PROGRESS  %d / %d", math.min(prog, goal), goal), {
-				Position = UDim2.fromScale(0.04, 0.62), Size = UDim2.fromScale(0.6, 0.26),
-				TextXAlignment = Enum.TextXAlignment.Left,
-				TextColor3 = C.SubText,
-				Font = Enum.Font.GothamMedium,
-			}, 13)
+			UI.get("Title", row).Text = tostring(q.Description or "Unnamed quest")
+			UI.get("Progress", row).Text = string.format("PROGRESS  %d / %d", math.min(prog, goal), goal)
+			local barFill = row:FindFirstChild("Bar") and row.Bar:FindFirstChild("Fill")
+			if barFill then barFill.Size = UDim2.fromScale(math.clamp(prog / goal, 0, 1), 1) end
 
 			local done = prog >= goal
 			local claimed = isClaimed(q)
@@ -356,18 +236,12 @@ function QuestMenu.build(ctx)
 			if q.Server then
 				claimLabel = done and (q.MenuTurnIn and "⚔ CLAIM" or "AT NPC") or "IN PROGRESS"
 			end
-			local claimBtn = theme.button(row, claimLabel, {
-				AnchorPoint = Vector2.new(1, 0.5),
-				Position = UDim2.fromScale(0.97, 0.5),
-				Size = UDim2.fromScale(0.3, 0.66),
-			}, 16)
-			if done and not claimed and (not q.Server or q.MenuTurnIn) then
-				theme.setBase(claimBtn, C.Accent2)
-				claimBtn.TextColor3 = Color3.new(1, 1, 1)
-			else
-				theme.setBase(claimBtn, C.BgAccent)
-				claimBtn.TextColor3 = C.SubText
-			end
+			local claimBtn = UI.get("Claim", row)
+			UI.setText(claimBtn, claimLabel)
+			local ready = done and not claimed and (not q.Server or q.MenuTurnIn)
+			UI.setLook(claimBtn, ready and "Ready" or nil)
+			local tc = claimBtn:GetAttribute(ready and "TextReady" or "TextIdle")
+			if typeof(tc) == "Color3" then UI.setTextColor(claimBtn, tc) end
 
 			claimBtn.Activated:Connect(function()
 				selectedQuest = q
@@ -398,11 +272,8 @@ function QuestMenu.build(ctx)
 			end)
 		end
 		if #quests == 0 then
-			theme.label(list, "No quests here yet", {
-				Size = UDim2.new(1, 0, 0, 30),
-				TextColor3 = C.SubText,
-				LayoutOrder = 1,
-			}, 16)
+			local e = UI.clone("EmptyText", list, { LayoutOrder = 1 })
+			e.Text = "No quests here yet"
 		end
 		updateDetails()
 		list.CanvasPosition = pos
@@ -412,30 +283,21 @@ function QuestMenu.build(ctx)
 		activeIndex = index
 		selectedQuest = nil
 		for i, b in pairs(tabButtons) do
-			theme.setBase(b, i == index and C.Accent2 or C.Panel2)
-			b.TextColor3 = i == index and C.White or C.Text
+			UI.setSelected(b, i == index)
 		end
 		renderList()
 	end
 
-	local tabW, tabStep = theme.tabGeometry(#tabsCfg, 0.62, 0.14, 0.01)
+	UI.clearList(tabBar)
 	for i, tab in ipairs(tabsCfg) do
-		local b = theme.button(tabBar, string.upper(tostring(tab.Name or "TAB")), {
-			Position = UDim2.fromScale((i - 1) * tabStep, 0),
-			Size = UDim2.fromScale(tabW, 1),
-		}, 16)
+		local b = UI.clone("Tab", tabBar, { LayoutOrder = i })
+		b.Size = UDim2.new(math.min(0.3, 1 / math.max(#tabsCfg, 1)), -10, 1, 0)
+		UI.setText(b, string.upper(tostring(tab.Name or "TAB")))
 		tabButtons[i] = b
 		b.Activated:Connect(function() setTab(i) end)
 	end
 
-	local dailyBtn = theme.button(tabBar, "★  DAILY REWARDS  ▶", {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(1, 0),
-		Size = UDim2.fromScale(0.34, 1),
-		BackgroundColor3 = C.Accent,
-		TextColor3 = C.Bg,
-	}, 16)
-	dailyBtn.Activated:Connect(function() ctx.manager.open("Daily") end)
+	UI.get("TopBar/DailyRewards", content).Activated:Connect(function() ctx.manager.open("Daily") end)
 
 	player.AttributeChanged:Connect(function(attr)
 		if string.sub(attr, 1, 5) == "Quest" then renderList() end

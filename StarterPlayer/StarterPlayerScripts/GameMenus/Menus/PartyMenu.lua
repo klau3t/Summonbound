@@ -12,6 +12,12 @@
 	       Incoming invites pop up with ACCEPT / DECLINE.
 
 	Other menus read the current party from ctx.partyState (nil when solo).
+
+	LAYOUT (StarterGui > GameMenus)
+	  PartyMenu/Content/Search, FriendsOnly, Players   (Templates/PlayerRow)
+	  PartyMenu/Content/Members/Title, List            (Templates/MemberRow)
+	  PartyMenu/Content/Commands/Buttons/Kick, Leave, Ready
+	  PartyInvitePopup                                 Face, Message, Accept, Decline
 ]]
 
 local Players = game:GetService("Players")
@@ -19,10 +25,10 @@ local Players = game:GetService("Players")
 local PartyMenu = {}
 
 function PartyMenu.build(ctx)
-	local theme = ctx.theme
-	local C = theme.Colors
+	local UI = ctx.ui
+	local C = UI.Colors
 	local player = ctx.player
-	local content = ctx.manager.createMenu(ctx.screen, theme, "Party", "PARTY", 1.4)
+	local content = ctx.manager.bind(UI, "Party")
 
 	local friendOnly = false
 	local friendCache = {}
@@ -37,92 +43,33 @@ function PartyMenu.build(ctx)
 	-- FACES  (headshot thumbnails, cached)
 	------------------------------------------------------------------
 	local thumbCache = {}
-	local function addFace(parent, userId, size)
-		local img = theme.new("ImageLabel", {
-			BackgroundColor3 = C.BgAccent,
-			BorderSizePixel = 0,
-			Size = UDim2.fromOffset(size, size),
-			AnchorPoint = Vector2.new(0, 0.5),
-			Position = UDim2.new(0, 8, 0.5, 0),
-			Image = "",
-			ZIndex = 3,
-		}, parent)
-		theme.new("UICorner", { CornerRadius = UDim.new(0, 6) }, img)
-		theme.stroke(img, C.Stroke, 1.5, 0.3)
-
+	local function setFace(img, userId)
+		if not img then return end
 		local cached = thumbCache[userId]
 		if cached then
 			img.Image = cached
-		else
-			task.spawn(function()
-				local ok, url = pcall(function()
-					return Players:GetUserThumbnailAsync(userId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size100x100)
-				end)
-				if ok and url then
-					thumbCache[userId] = url
-					if img.Parent then img.Image = url end
-				end
-			end)
+			return
 		end
-		return img
+		img.Image = ""
+		task.spawn(function()
+			local ok, url = pcall(function()
+				return Players:GetUserThumbnailAsync(userId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size100x100)
+			end)
+			if ok and url then
+				thumbCache[userId] = url
+				if img.Parent then img.Image = url end
+			end
+		end)
 	end
 
-	------------------------------------------------------------------
-	-- LEFT: SEARCH + PLAYER LIST
-	------------------------------------------------------------------
-	local search = theme.textBox(content, "Search players...", {
-		Name = "Search",
-		Position = UDim2.fromScale(0, 0),
-		Size = UDim2.fromScale(0.33, 0.11),
-	})
-	local friendBtn = theme.button(content, "FRIENDS ONLY", {
-		Position = UDim2.fromScale(0.34, 0),
-		Size = UDim2.fromScale(0.18, 0.11),
-	}, 14)
-
-	local nameList = theme.scroller(content, {
-		Position = UDim2.fromScale(0, 0.15), Size = UDim2.fromScale(0.5, 0.85),
-	})
-
-	------------------------------------------------------------------
-	-- RIGHT: PARTY + COMMANDS
-	------------------------------------------------------------------
-	local display = theme.panel(content, {
-		Position = UDim2.fromScale(0.53, 0), Size = UDim2.fromScale(0.47, 0.72),
-	})
-	display.BackgroundColor3 = C.Panel
-	local partyTitle = theme.label(display, "PARTY", {
-		Position = UDim2.fromScale(0.05, 0.03), Size = UDim2.fromScale(0.9, 0.1),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = C.Hot, Font = Enum.Font.GothamBlack,
-	}, 16)
-	local partyList = theme.new("ScrollingFrame", {
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		Position = UDim2.fromScale(0.05, 0.15),
-		Size = UDim2.fromScale(0.9, 0.82),
-		CanvasSize = UDim2.new(),
-		AutomaticCanvasSize = Enum.AutomaticSize.Y,
-		ScrollingDirection = Enum.ScrollingDirection.Y,
-		ScrollBarThickness = 3,
-		ScrollBarImageColor3 = C.Accent,
-	}, display)
-	theme.new("UIListLayout", { Padding = UDim.new(0, 6), SortOrder = Enum.SortOrder.LayoutOrder }, partyList)
-
-	local commands = theme.panel(content, {
-		Position = UDim2.fromScale(0.53, 0.76), Size = UDim2.fromScale(0.47, 0.24),
-	})
-	commands.BackgroundColor3 = C.Panel
-	local grid = theme.new("Frame", {
-		BackgroundTransparency = 1,
-		Position = UDim2.fromScale(0.04, 0.15),
-		Size = UDim2.fromScale(0.92, 0.7),
-	}, commands)
-	theme.new("UIGridLayout", {
-		CellSize = UDim2.fromScale(0.31, 1),
-		CellPadding = UDim2.fromScale(0.035, 0),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-	}, grid)
+	local search     = UI.get("Search", content)
+	local friendBtn  = UI.get("FriendsOnly", content)
+	local nameList   = UI.get("Players", content)
+	local partyTitle = UI.get("Members/Title", content)
+	local partyList  = UI.get("Members/List", content)
+	local kickBtn    = UI.get("Commands/Buttons/Kick", content)
+	local leaveBtn   = UI.get("Commands/Buttons/Leave", content)
+	local readyBtn   = UI.get("Commands/Buttons/Ready", content)
 
 	------------------------------------------------------------------
 	-- HELPERS
@@ -160,36 +107,21 @@ function PartyMenu.build(ctx)
 	-- PLAYER LIST  ([face] name ........ [INVITE])
 	------------------------------------------------------------------
 	refreshNames = function()
-		theme.clearList(nameList)
+		UI.clearList(nameList)
 		local q = search.Text:lower()
 		local shown = 0
 		for _, c in ipairs(getCandidates()) do
 			local matches = (q == "") or (c.name:lower():find(q, 1, true) ~= nil)
 			if matches and ((not friendOnly) or c.friend) then
 				shown += 1
-				local row = theme.new("Frame", {
-					BackgroundColor3 = C.Panel2,
-					BorderSizePixel = 0,
-					Size = UDim2.new(1, 0, 0, 52),
-					LayoutOrder = shown,
-				}, nameList)
-				theme.sharpCorner(row)
-				theme.outline(row, 2)
+				local row = UI.clone("PlayerRow", nameList, { LayoutOrder = shown })
+				setFace(row:FindFirstChild("Face"), c.userId)
 
-				addFace(row, c.userId, 38)
-
-				theme.new("TextLabel", {
-					BackgroundTransparency = 1,
-					Position = UDim2.new(0, 54, 0, 0),
-					Size = UDim2.new(1, -184, 1, 0),
-					Text = c.name .. (c.friend and "  ★" or ""),
-					TextColor3 = c.friend and C.Gold or C.Text,
-					Font = Enum.Font.GothamBold,
-					TextSize = 18,
-					TextTruncate = Enum.TextTruncate.AtEnd,
-					TextXAlignment = Enum.TextXAlignment.Left,
-					ZIndex = 3,
-				}, row)
+				local nameLabel = UI.get("PlayerName", row)
+				nameLabel.Text = c.name .. (c.friend and "  ★" or "")
+				if c.friend then
+					nameLabel.TextColor3 = nameLabel:GetAttribute("FriendColor") or C.Gold
+				end
 
 				-- INVITE on the right
 				local label, enabled
@@ -205,15 +137,10 @@ function PartyMenu.build(ctx)
 					label, enabled = "INVITE", true
 				end
 
-				local btn = theme.button(row, label, {
-					AnchorPoint = Vector2.new(1, 0.5),
-					Position = UDim2.new(1, -8, 0.5, 0),
-					Size = UDim2.fromOffset(116, 36),
-					BackgroundColor3 = enabled and C.Green or C.Panel,
-					TextColor3 = enabled and C.Bg or C.SubText,
-					ZIndex = 3,
-					NoRipple = true,
-				}, 15)
+				local btn = UI.get("Action", row)
+				UI.setText(btn, label)
+				UI.setLook(btn, enabled and nil or "Off")
+				if not enabled then UI.setTextColor(btn, C.SubText) end
 				btn.Activated:Connect(function()
 					if not enabled then return end
 					ctx.fireRemote("PartyInvite", c.userId)
@@ -224,28 +151,17 @@ function PartyMenu.build(ctx)
 			end
 		end
 		if shown == 0 then
-			theme.label(nameList, "No players found", {
-				Size = UDim2.new(1, 0, 0, 30),
-				TextColor3 = C.SubText,
-				LayoutOrder = 1,
-			}, 16)
+			local e = UI.clone("EmptyText", nameList, { LayoutOrder = 1 })
+			e.Text = "No players found"
 		end
 	end
 
 	------------------------------------------------------------------
 	-- PARTY LIST  ([face] name  LEADER/READY  [KICK])
 	------------------------------------------------------------------
-	local kickBtn, readyBtn
-
 	local function refreshCommands()
-		if not kickBtn then return end
-		if kickMode then
-			kickBtn.Text = "CANCEL"
-			theme.setBase(kickBtn, C.Panel2)
-		else
-			kickBtn.Text = "KICK"
-			theme.setBase(kickBtn, C.Red)
-		end
+		UI.setText(kickBtn, kickMode and "CANCEL" or "KICK")
+		UI.setLook(kickBtn, kickMode and "Cancel" or nil)
 
 		local myReady = false
 		if party then
@@ -253,12 +169,12 @@ function PartyMenu.build(ctx)
 				if m.userId == me() then myReady = m.ready end
 			end
 		end
-		readyBtn.Text = myReady and "UNREADY" or "READY"
-		theme.setBase(readyBtn, myReady and C.Green or C.Accent)
+		UI.setText(readyBtn, myReady and "UNREADY" or "READY")
+		UI.setLook(readyBtn, myReady and "On" or nil)
 	end
 
 	renderParty = function()
-		theme.clearList(partyList)
+		UI.clearList(partyList)
 
 		local count = party and #party.members or 1
 		partyTitle.Text = string.format("PARTY  (%d/%d)", count, party and party.maxSize or ctx.maxPartySize)
@@ -269,29 +185,9 @@ function PartyMenu.build(ctx)
 		}
 
 		for i, m in ipairs(members) do
-			local row = theme.new("Frame", {
-				BackgroundColor3 = C.Panel2,
-				BorderSizePixel = 0,
-				Size = UDim2.new(1, -4, 0, 52),
-				LayoutOrder = i,
-			}, partyList)
-			theme.sharpCorner(row)
-			theme.outline(row, 2)
-
-			addFace(row, m.userId, 38)
-
-			theme.new("TextLabel", {
-				BackgroundTransparency = 1,
-				Position = UDim2.new(0, 54, 0, 4),
-				Size = UDim2.new(1, -170, 0, 26),
-				Text = m.name,
-				TextColor3 = C.Text,
-				Font = Enum.Font.GothamBold,
-				TextSize = 18,
-				TextTruncate = Enum.TextTruncate.AtEnd,
-				TextXAlignment = Enum.TextXAlignment.Left,
-				ZIndex = 3,
-			}, row)
+			local row = UI.clone("MemberRow", partyList, { LayoutOrder = i })
+			setFace(row:FindFirstChild("Face"), m.userId)
+			UI.get("PlayerName", row).Text = m.name
 
 			local status, statusColor
 			if m.leader then
@@ -301,29 +197,14 @@ function PartyMenu.build(ctx)
 			else
 				status, statusColor = "NOT READY", C.SubText
 			end
-			theme.new("TextLabel", {
-				BackgroundTransparency = 1,
-				Position = UDim2.new(0, 54, 0, 28),
-				Size = UDim2.new(1, -170, 0, 20),
-				Text = status,
-				TextColor3 = statusColor,
-				Font = Enum.Font.GothamBlack,
-				TextSize = 14,
-				TextXAlignment = Enum.TextXAlignment.Left,
-				ZIndex = 3,
-			}, row)
+			local statusLabel = UI.get("Status", row)
+			statusLabel.Text = status
+			statusLabel.TextColor3 = statusColor
 
 			-- KICK appears on the right of every other member while kicking
-			if kickMode and amLeader() and m.userId ~= me() then
-				local k = theme.button(row, "KICK", {
-					AnchorPoint = Vector2.new(1, 0.5),
-					Position = UDim2.new(1, -8, 0.5, 0),
-					Size = UDim2.fromOffset(86, 36),
-					BackgroundColor3 = C.Red,
-					TextColor3 = C.Text,
-					ZIndex = 3,
-					NoRipple = true,
-				}, 16)
+			local k = UI.get("Kick", row)
+			k.Visible = kickMode and amLeader() and m.userId ~= me()
+			if k.Visible then
 				k.Activated:Connect(function()
 					ctx.fireRemote("PartyKick", m.userId)
 					kickMode = false
@@ -340,15 +221,7 @@ function PartyMenu.build(ctx)
 	------------------------------------------------------------------
 	-- COMMANDS
 	------------------------------------------------------------------
-	local function cmd(text, color, order, fn)
-		local b = theme.button(grid, text, {
-			LayoutOrder = order, BackgroundColor3 = color,
-		}, 16)
-		b.Activated:Connect(fn)
-		return b
-	end
-
-	kickBtn = cmd("KICK", C.Red, 1, function()
+	kickBtn.Activated:Connect(function()
 		if not party then ctx.notify("You're not in a party"); return end
 		if not amLeader() then ctx.notify("Only the party leader can kick"); return end
 		if #party.members <= 1 then ctx.notify("There's nobody to kick"); return end
@@ -357,13 +230,13 @@ function PartyMenu.build(ctx)
 		renderParty()
 	end)
 
-	cmd("LEAVE", C.Orange, 2, function()
+	leaveBtn.Activated:Connect(function()
 		if not party then ctx.notify("You're not in a party"); return end
 		kickMode = false
 		ctx.fireRemote("PartyLeave")
 	end)
 
-	readyBtn = cmd("READY", C.Accent, 3, function()
+	readyBtn.Activated:Connect(function()
 		if not party then ctx.notify("Invite someone to start a party first"); return end
 		if amLeader() then ctx.notify("The leader doesn't need to ready up"); return end
 		local myReady = false
@@ -391,62 +264,20 @@ function PartyMenu.build(ctx)
 	search:GetPropertyChangedSignal("Text"):Connect(refreshNames)
 	friendBtn.Activated:Connect(function()
 		friendOnly = not friendOnly
-		theme.setBase(friendBtn, friendOnly and C.Green or C.Panel2)
+		UI.setLook(friendBtn, friendOnly and "On" or nil)
+		UI.setTextColor(friendBtn, friendOnly and Color3.fromRGB(6, 42, 23) or C.Pale)
 		refreshNames()
 	end)
 
 	------------------------------------------------------------------
 	-- INCOMING INVITE POP-UP
 	------------------------------------------------------------------
-	local popup = theme.new("Frame", {
-		Name = "PartyInvitePopup",
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.new(0.5, 0, 0, 24),
-		Size = UDim2.fromOffset(420, 92),
-		BackgroundColor3 = C.Bg,
-		BackgroundTransparency = 0,
-		BorderSizePixel = 0,
-		Visible = false,
-		ZIndex = 180,
-	}, ctx.screen)
-	-- comic panel with a yellow inner line
-	theme.sharpCorner(popup)
-	theme.outline(popup, 3)
-	theme.shadow(popup, 6)
-	theme.stroke(popup, C.Hot, 3, 0)
-
-	local popupFace = theme.new("ImageLabel", {
-		BackgroundColor3 = C.BgAccent,
-		BorderSizePixel = 0,
-		Position = UDim2.fromOffset(12, 12),
-		Size = UDim2.fromOffset(52, 52),
-		ZIndex = 181,
-	}, popup)
-	theme.new("UICorner", { CornerRadius = UDim.new(0, 8) }, popupFace)
-
-	local popupText = theme.new("TextLabel", {
-		BackgroundTransparency = 1,
-		Position = UDim2.fromOffset(76, 8),
-		Size = UDim2.new(1, -88, 0, 36),
-		Text = "",
-		TextColor3 = C.Text,
-		Font = Enum.Font.GothamBold,
-		TextSize = 17,
-		TextWrapped = true,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		ZIndex = 181,
-	}, popup)
-
-	local acceptBtn = theme.button(popup, "ACCEPT", {
-		Position = UDim2.new(0, 76, 1, -40),
-		Size = UDim2.fromOffset(140, 32),
-		BackgroundColor3 = C.Green, TextColor3 = C.Bg, ZIndex = 182, NoRipple = true,
-	}, 16)
-	local declineBtn = theme.button(popup, "DECLINE", {
-		Position = UDim2.new(0, 226, 1, -40),
-		Size = UDim2.fromOffset(140, 32),
-		BackgroundColor3 = C.Red, TextColor3 = C.Text, ZIndex = 182, NoRipple = true,
-	}, 16)
+	local popup      = UI.get("PartyInvitePopup")
+	local popupFace  = UI.get("Face", popup)
+	local popupText  = UI.get("Message", popup)
+	local acceptBtn  = UI.get("Accept", popup)
+	local declineBtn = UI.get("Decline", popup)
+	popup.Visible = false
 
 	local pendingInviter = nil
 	local popupToken = 0

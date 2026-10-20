@@ -16,11 +16,13 @@ ReplicatedStorage/              ModuleScripts (shared) + ItemClasses/. AssetIds 
 ServerStorage/                  server-only modules (PlayerDataStore, DataPusher, ...)
 ServerScriptService/            server Scripts
 StarterPlayer/StarterPlayerScripts/
-    GameMenus/                  LocalScript (init.client.lua) + Theme, MenuManager,
+    GameMenus/                  LocalScript (init.client.lua) + UI, MenuManager,
                                 MenuConfig, UnitSlots, RarityFX, Menus/*
     CharacterCameraFix, TreeBranchSway, UISounds   (LocalScripts)
+Assets/UI/GameMenus.rbxmx       the whole UI as a ScreenGui: import it once into StarterGui
+tools/UIBuilder/                regenerates GameMenus.rbxmx (never runs in the game)
 templates/Animate.client.lua    copy into Humanoid of every unit model
-tools/                          Studio Command Bar helpers (not project scripts)
+tools/*.lua                     Studio Command Bar helpers (not project scripts)
 default.project.json            Rojo project (also creates ReplicatedStorage/MenuRemotes
                                 with every RemoteEvent, and ServerStorage/UnitModels)
 ```
@@ -75,14 +77,38 @@ ReplicatedStorage** (do this before the files that use it, or they will report i
   in them. Saved units refresh their icon from it too (`ServerStorage/ItemSchemas`).
 - Upload the art in `Assets/` (coin, gem, ticket), then paste each id into `Currencies`.
 
-## UI look (Manga Action)
+## UI (Sketch A "Neon Shonen" ScreenGui)
 
-The whole UI is drawn by `GameMenus/Theme.lua` (colours, fonts, ink outlines, hard shadows,
-reactive buttons) and `GameMenus/MenuManager.lua` (the menu shell with the action-burst
-title). It looks complete with no uploads. The optional art kit in `Assets/UI/Manga/`
-(screentone, bursts, speed lines, sunburst, hand-inked frames, paper grain) adds texture: upload
-any of the PNGs and paste its id into `AssetIds.UI`; each one switches on by itself.
-`make_manga_ui.py` regenerates the PNGs.
+Every menu, button, card and colour is a real ScreenGui you can edit in Studio:
+**StarterGui > GameMenus**. The scripts in `GameMenus/Menus/*` only find the pieces by
+name, fill in data and make them work; they don't draw anything except short effects
+(sparkles, rings, the summon reel's flashes).
+
+**Import it (once)**
+1. In Studio, delete any old `StarterGui > GameMenus` (if you have one).
+2. Right-click **StarterGui > Insert from File...** and pick `Assets/UI/GameMenus.rbxmx`.
+3. Keep the name **GameMenus**. Press Play: the HUD and every menu should work.
+
+Rojo does not manage StarterGui, so your edits in Studio stay; re-importing the file
+would replace them.
+
+**Editing it in Studio**
+- Move, resize, recolour, change fonts or text freely: the scripts don't reset the look.
+- Keep the **names** of the pieces the scripts use (each menu script lists them at the
+  top, e.g. `InventoryMenu/Content/Grid`). A missing piece shows a red error box in-game
+  naming the exact path.
+- `GameMenus > Templates` (hidden) holds the things the game copies at runtime: item
+  cards, tabs, list rows, quest rows, party rows, summon buttons, trait slots, ...
+  Edit a template and every copy changes.
+- Buttons: `Fill` is the normal look, `Selected` / `Look_<Name>` are the other states the
+  game switches to, `Hover` is the white flash, `Label` is the text. `TextOn` /
+  `TextOff` attributes hold the text colour per state.
+
+**Regenerating the file** (only if you want a fresh copy of the generated design):
+`cd tools/UIBuilder/dev && python3 tool.py gen` (needs `luau` and `rojo` on PATH). The
+design lives in `tools/UIBuilder/Style.lua` and `tools/UIBuilder/Layout/*.lua`;
+`python3 tool.py test scenarios/<name>.luau` runs the game scripts against it in a mock
+and `python3 tool.py render out/<dump>.json out/x.png` draws a preview.
 
 ## Not in the repo yet (source was never shared)
 

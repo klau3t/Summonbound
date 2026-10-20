@@ -26,7 +26,7 @@ function Item:getXpValue()
 end
 
 function Item:renderStats(ctx, setStat)
-	local C = ctx.theme.Colors
+	local C = ctx.ui.Colors
 	if self.Amount then setStat("Owned", ctx.commas(self.Amount), C.Gold) end
 	setStat("Uses", self.Uses, C.SubText)
 	if self.Effect then setStat("Effect", self.Effect, C.Cyan) end

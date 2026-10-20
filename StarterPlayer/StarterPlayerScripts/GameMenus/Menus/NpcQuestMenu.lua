@@ -17,6 +17,11 @@
 	   Active quests and their progress, plus toast messages (QuestUpdate remote).
 
 	Quests and NPCs are configured in ReplicatedStorage/NPCQuestConfig.
+
+	LAYOUT (StarterGui > GameMenus)
+	  NpcDialogue/NameTag/Label, TextArea (Dialogue, Detail, Close), Choices, Portrait
+	  HUD/QuestTracker            copies of Templates/TrackerCard (+ TrackerLine)
+	  Choice buttons are copies of Templates/Choice (Look_Accept, Look_TurnIn).
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -35,14 +40,10 @@ local STATE_STYLE = {
 	locked    = { "✕  ", "SubText" },
 }
 
-local BOX_H = 220
-local PORTRAIT_W, PORTRAIT_H = 250, 320
-local SHOWN_POS  = UDim2.new(0.5, 0, 1, -22)
-local HIDDEN_POS = UDim2.new(0.5, 0, 1, BOX_H + 60)
 
 function NpcQuestMenu.build(ctx)
-	local theme = ctx.theme
-	local C = theme.Colors
+	local UI = ctx.ui
+	local C = UI.Colors
 	local player = ctx.player
 
 	local QuestConfig = require(ReplicatedStorage:WaitForChild("NPCQuestConfig"))
@@ -62,154 +63,20 @@ function NpcQuestMenu.build(ctx)
 	------------------------------------------------------------------
 	-- THE BOX
 	------------------------------------------------------------------
-	-- Its own ScreenGui (above the menus) so nothing else in the UI can cover it.
-	local playerGui = player:WaitForChild("PlayerGui")
-	local oldGui = playerGui:FindFirstChild("NpcDialogueGui")
-	if oldGui then oldGui:Destroy() end
-	local dialogueGui = theme.new("ScreenGui", {
-		Name = "NpcDialogueGui",
-		ResetOnSpawn = false,
-		IgnoreGuiInset = true,
-		ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-		DisplayOrder = 60,
-	}, playerGui)
+	local box       = UI.get("NpcDialogue")
+	local nameLabel = UI.get("NameTag/Label", box)
+	local dialogue  = UI.get("TextArea/Dialogue", box)
+	local detail    = UI.get("TextArea/Detail", box)
+	local closeBtn  = UI.get("TextArea/Close", box)
+	local choices   = UI.get("Choices", box)
+	local portrait  = UI.get("Portrait", box)
 
-	local box = theme.new("Frame", {
-		Name = "NpcDialogue",
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = HIDDEN_POS,
-		Size = UDim2.new(0.62, 0, 0, BOX_H),
-		BackgroundColor3 = C.Bg,
-		BackgroundTransparency = 0,
-		BorderSizePixel = 0,
-		Visible = false,
-		ZIndex = 40,
-	}, dialogueGui)
-	-- comic speech panel: paper, thick ink border, hard shadow, screentone
-	theme.sharpCorner(box)
-	theme.new("UISizeConstraint", { MinSize = Vector2.new(560, BOX_H), MaxSize = Vector2.new(1100, BOX_H) }, box)
-	theme.outline(box, 3)
-	theme.shadow(box, 8)
-	local dots = theme.halftone(box, { fade = true, corner = "BR", size = 220, transparency = 0.75 })
-	if dots then dots.ZIndex = 40 end
-
-	-- name tag above the box
-	local nameTag = theme.new("Frame", {
-		AnchorPoint = Vector2.new(0, 1),
-		Position = UDim2.new(0, 22, 0, 4),
-		Size = UDim2.new(0, 0, 0, 36),
-		AutomaticSize = Enum.AutomaticSize.X,
-		BackgroundColor3 = C.Accent,
-		BackgroundTransparency = 0,
-		BorderSizePixel = 0,
-		Rotation = -3,
-		ZIndex = 41,
-	}, box)
-	-- red name tag, tilted, with white inked lettering
-	theme.sharpCorner(nameTag)
-	theme.outline(nameTag, 2)
-	local nameLabel = theme.new("TextLabel", {
-		BackgroundTransparency = 1,
-		Size = UDim2.new(0, 0, 1, 0),
-		AutomaticSize = Enum.AutomaticSize.X,
-		Text = "",
-		TextColor3 = Color3.new(1, 1, 1),
-		Font = theme.Fonts.Title,
-		TextSize = 26,
-		ZIndex = 42,
-	}, nameTag)
-	nameLabel:SetAttribute("InkThickness", 2)
-	theme.new("UIPadding", { PaddingLeft = UDim.new(0, 16), PaddingRight = UDim.new(0, 16) }, nameLabel)
-
-	-- text area (left ~70%)
-	local textArea = theme.new("Frame", {
-		BackgroundTransparency = 1,
-		Position = UDim2.new(0, 22, 0, 16),
-		Size = UDim2.new(0.7, 0, 0, 132),
-		ZIndex = 41,
-	}, box)
-
-	local dialogue = theme.new("TextButton", {
-		AutoButtonColor = false,
-		BackgroundTransparency = 1,
-		Position = UDim2.new(0, 0, 0, 0),
-		Size = UDim2.new(1, -40, 0, 72),
-		Text = "",
-		TextColor3 = C.Text,
-		Font = Enum.Font.GothamMedium,
-		TextSize = 21,
-		TextWrapped = true,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextYAlignment = Enum.TextYAlignment.Top,
-		ZIndex = 42,
-	}, textArea)
-
-	local detail = theme.new("TextLabel", {
-		BackgroundTransparency = 1,
-		Position = UDim2.new(0, 0, 0, 76),
-		Size = UDim2.new(1, -10, 0, 56),
-		Text = "",
-		RichText = true,
-		TextColor3 = C.SubText,
-		Font = Enum.Font.GothamBold,
-		TextSize = 15,
-		TextWrapped = true,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextYAlignment = Enum.TextYAlignment.Top,
-		ZIndex = 42,
-	}, textArea)
-
-	local closeBtn = theme.new("TextButton", {
-		AutoButtonColor = false,
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 0, 0, 0),
-		Size = UDim2.fromOffset(28, 28),
-		BackgroundColor3 = C.Accent,
-		BackgroundTransparency = 0,
-		BorderSizePixel = 0,
-		Text = "✕",
-		TextColor3 = Color3.new(1, 1, 1),
-		Font = theme.Fonts.Title,
-		TextSize = 18,
-		Rotation = 4,
-		ZIndex = 43,
-	}, textArea)
-	theme.sharpCorner(closeBtn)
-	theme.outline(closeBtn, 2)
-	theme.shadow(closeBtn, 3)
-	closeBtn:SetAttribute("InkAlways", true)
-	theme.refreshInk(closeBtn)
-	theme.makeReactive(closeBtn, { hoverScale = 1.12, ripple = false, tilt = -8 })
-
-	-- choices row (scrolls sideways if there are many)
-	local choices = theme.new("ScrollingFrame", {
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		Position = UDim2.new(0, 22, 1, -60),
-		Size = UDim2.new(0.7, 0, 0, 44),
-		CanvasSize = UDim2.new(),
-		AutomaticCanvasSize = Enum.AutomaticSize.X,
-		ScrollingDirection = Enum.ScrollingDirection.X,
-		ScrollBarThickness = 3,
-		ScrollBarImageColor3 = C.Ink,
-		ZIndex = 41,
-	}, box)
-	theme.new("UIListLayout", {
-		FillDirection = Enum.FillDirection.Horizontal,
-		Padding = UDim.new(0, 8),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-		VerticalAlignment = Enum.VerticalAlignment.Center,
-	}, choices)
-
-	-- portrait (right side, sticks up above the box)
-	local portrait = theme.new("Frame", {
-		Name = "Portrait",
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -14, 1, 0),
-		Size = UDim2.fromOffset(PORTRAIT_W, PORTRAIT_H),
-		BackgroundTransparency = 1,
-		ZIndex = 41,
-	}, box)
+	-- shown where it sits in the ScreenGui; hidden just below the screen edge
+	local SHOWN_POS  = box.Position
+	local HIDDEN_POS = UDim2.new(SHOWN_POS.X.Scale, SHOWN_POS.X.Offset, 1,
+		box:GetAttribute("HiddenOffset") or (box.Size.Y.Offset + 60))
+	box.Visible = false
+	box.Position = HIDDEN_POS
 
 	------------------------------------------------------------------
 	-- PORTRAIT
@@ -238,12 +105,12 @@ function NpcQuestMenu.build(ctx)
 
 		-- an explicit image wins
 		if cfg and type(cfg.Portrait) == "string" and cfg.Portrait ~= "" then
-			theme.new("ImageLabel", {
+			UI.new("ImageLabel", {
 				BackgroundTransparency = 1,
 				Image = cfg.Portrait,
 				ScaleType = Enum.ScaleType.Fit,
 				Size = UDim2.fromScale(1, 1),
-				ZIndex = 42,
+				ZIndex = portrait.ZIndex + 1,
 			}, portrait)
 			return
 		end
@@ -260,13 +127,13 @@ function NpcQuestMenu.build(ctx)
 			end
 		end
 
-		local vp = theme.new("ViewportFrame", {
+		local vp = UI.new("ViewportFrame", {
 			BackgroundTransparency = 1,
 			Size = UDim2.fromScale(1, 1),
 			Ambient = Color3.fromRGB(190, 190, 200),
 			LightColor = Color3.new(1, 1, 1),
 			LightDirection = Vector3.new(-0.5, -1, -0.8),
-			ZIndex = 42,
+			ZIndex = portrait.ZIndex + 1,
 		}, portrait)
 		local cam = Instance.new("Camera")
 		cam.FieldOfView = 30
@@ -325,13 +192,6 @@ function NpcQuestMenu.build(ctx)
 		box.Visible = true
 		TweenService:Create(box, TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
 			{ Position = SHOWN_POS }):Play()
-		task.delay(0.5, function()
-			print(string.format("[NpcQuest] box visible=%s opened=%s pos=(%d,%d) size=(%d,%d) screen=(%d,%d)",
-				tostring(box.Visible), tostring(opened),
-				box.AbsolutePosition.X, box.AbsolutePosition.Y,
-				box.AbsoluteSize.X, box.AbsoluteSize.Y,
-				dialogueGui.AbsoluteSize.X, dialogueGui.AbsoluteSize.Y))
-		end)
 	end
 
 	local function closeBox()
@@ -393,17 +253,14 @@ function NpcQuestMenu.build(ctx)
 	end
 
 	local order = 0
-	local function addChoice(text, color, onClick, fill)
+	local function addChoice(text, color, onClick, look)
 		order += 1
 		local width = math.clamp(#text * 11 + 40, 110, 320)
-		local b = theme.button(choices, text, {
-			Size = UDim2.new(0, width, 1, -4),
-			LayoutOrder = order,
-			BackgroundColor3 = fill or C.Panel2,
-			TextColor3 = color or C.Text,
-			ZIndex = 42,
-			NoRipple = true,
-		}, 18)
+		local b = UI.clone("Choice", choices, { LayoutOrder = order })
+		b.Size = UDim2.new(0, width, 1, -4)
+		UI.setText(b, text)
+		UI.setLook(b, look)
+		UI.setTextColor(b, color or C.Text)
 		b.Activated:Connect(onClick)
 		return b
 	end
@@ -415,7 +272,7 @@ function NpcQuestMenu.build(ctx)
 	local function render()
 		if not payload then return end
 		buildPortrait(payload.npcId)
-		nameLabel.Text = payload.title
+		nameLabel.Text = string.upper(tostring(payload.title))
 
 		-- what to say
 		local q = (mode == "quest") and currentQuest() or nil
@@ -454,9 +311,9 @@ function NpcQuestMenu.build(ctx)
 
 		if q then
 			if q.state == "available" then
-				addChoice("ACCEPT", C.Bg, function() sendAction(q.id, "accept") end, C.Green)
+				addChoice("ACCEPT", Color3.fromRGB(6, 42, 23), function() sendAction(q.id, "accept") end, "Accept")
 			elseif q.state == "ready" then
-				addChoice("TURN IN", C.Bg, function() sendAction(q.id, "turnin") end, C.Accent)
+				addChoice("TURN IN", C.Text, function() sendAction(q.id, "turnin") end, "TurnIn")
 			elseif q.state == "active" then
 				addChoice("IN PROGRESS", C.SubText, function() end)
 			elseif q.state == "done" then
@@ -507,58 +364,26 @@ function NpcQuestMenu.build(ctx)
 	------------------------------------------------------------------
 	-- TRACKER  (top-right)
 	------------------------------------------------------------------
-	local tracker = theme.new("Frame", {
-		Name = "QuestTracker",
-		BackgroundTransparency = 1,
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(0.988, 0, 0.04, 0),
-		Size = UDim2.fromOffset(250, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
-		Visible = false,
-	}, ctx.hud)
-	theme.new("UIListLayout", {
-		Padding = UDim.new(0, 6),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-		HorizontalAlignment = Enum.HorizontalAlignment.Right,
-	}, tracker)
+	local tracker = UI.get("HUD/QuestTracker")
 
 	local function renderTracker(list_)
-		for _, c in ipairs(tracker:GetChildren()) do
-			if c:IsA("GuiObject") then c:Destroy() end
-		end
+		UI.clearList(tracker)
 		tracker.Visible = #list_ > 0
 
 		for i, t in ipairs(list_) do
-			local card = theme.new("Frame", {
-				BackgroundColor3 = C.Panel,
-				BackgroundTransparency = 0,
-				BorderSizePixel = 0,
-				Size = UDim2.fromOffset(250, 0),
-				AutomaticSize = Enum.AutomaticSize.Y,
-				LayoutOrder = i,
-			}, tracker)
-			theme.sharpCorner(card)
-			theme.stroke(card, t.ready and C.Green or C.Stroke, 2, 0.2)
-			theme.padding(card, 8, 6)
-			theme.new("UIListLayout", { SortOrder = Enum.SortOrder.LayoutOrder, Padding = UDim.new(0, 2) }, card)
-
-			theme.label(card, (t.ready and "? " or "") .. t.name, {
-				Size = UDim2.new(1, 0, 0, 20),
-				TextXAlignment = Enum.TextXAlignment.Left,
-				TextColor3 = t.ready and C.Green or C.Hot,
-				Font = Enum.Font.GothamBlack,
-				LayoutOrder = 0,
-			}, 16)
+			local card = UI.clone("TrackerCard", tracker, { LayoutOrder = i })
+			local border = card:FindFirstChild("Border")
+			if border and t.ready then
+				border.Color = border:GetAttribute("ReadyColor") or C.Green
+			end
+			local title = UI.get("Title", card)
+			title.Text = (t.ready and "? " or "") .. t.name
+			if t.ready then title.TextColor3 = C.Green end
 
 			for j, o in ipairs(t.objectives) do
-				theme.label(card, string.format("%s  %d/%d", o.text, o.progress, o.goal), {
-					Size = UDim2.new(1, 0, 0, 16),
-					TextXAlignment = Enum.TextXAlignment.Left,
-					TextColor3 = o.progress >= o.goal and C.Green or C.SubText,
-					Font = Enum.Font.GothamMedium,
-					TextTruncate = Enum.TextTruncate.AtEnd,
-					LayoutOrder = j,
-				}, 13)
+				local line = UI.clone("TrackerLine", card, { LayoutOrder = j })
+				line.Text = string.format("%s  %d/%d", o.text, o.progress, o.goal)
+				if o.progress >= o.goal then line.TextColor3 = C.Green end
 			end
 		end
 	end

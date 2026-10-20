@@ -170,7 +170,7 @@ Config.RarityFrames = AssetIds.RarityFrames
 -- OPTIONAL STYLE OVERRIDES
 ------------------------------------------------------------------
 -- Rarity entries can be either a Color3 (static) or a function returning
--- a Color3 (animated — recomputed every frame by Theme's animator).
+-- a Color3 (animated — recomputed every frame by UI's animator).
 -- (Still used by the inspect overlay / details panel text.)
 Config.RarityColors = {
 	Common    = Color3.fromRGB(152, 152, 152),

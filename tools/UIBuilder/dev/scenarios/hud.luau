@@ -1,0 +1,5 @@
+BOOT()
+FIRE_REMOTE("EquippedSlotsUpdate", { UNITS[1], UNITS[4] })
+FRAMES(40)
+DUMP("hud", MOCK.playerGui)
+REPORT()

@@ -1,11 +1,18 @@
+--[[
+	TeleportMenu  -  ModuleScript  (GameMenus/Menus)
+
+	Makes StarterGui > GameMenus > TeleportMenu work (the look lives there).
+	  Content/List    one copy of Templates/ListButton per MenuConfig.Teleports entry
+	  Content/Empty   shown when nothing is configured
+]]
+
 local TeleportMenu = {}
 
 function TeleportMenu.build(ctx)
-	local theme = ctx.theme
-	local C = theme.Colors
+	local UI = ctx.ui
 	local player = ctx.player
-	local content = ctx.manager.createMenu(ctx.screen, theme, "Teleport", "WARP", 0.95)
-	local list = theme.scroller(content, { Size = UDim2.fromScale(1, 1) })
+	local content = ctx.manager.bind(UI, "Teleport")
+	local list = UI.get("List", content)
 	local destinations = ctx.asTable(ctx.config.Teleports)
 
 	local function teleportTo(dest)
@@ -34,21 +41,13 @@ function TeleportMenu.build(ctx)
 		end
 	end
 
+	UI.clearList(list)
 	for i, dest in ipairs(destinations) do
-		local b = theme.button(list, "▶  " .. string.upper(tostring(dest.Name or "Unnamed")), {
-			Size = UDim2.new(1, 0, 0, 62),
-			LayoutOrder = i,
-			TextXAlignment = Enum.TextXAlignment.Left,
-			BackgroundColor3 = C.Panel2,
-		}, 24)
+		local b = UI.clone("ListButton", list, { LayoutOrder = i })
+		UI.setText(b, "▶  " .. string.upper(tostring(dest.Name or "Unnamed")))
 		b.Activated:Connect(function() teleportTo(dest) end)
 	end
-	if #destinations == 0 then
-		theme.label(list, "No teleport locations configured", {
-			Size = UDim2.new(1, 0, 0, 40),
-			TextColor3 = C.SubText,
-		}, 18)
-	end
+	UI.get("Empty", content).Visible = #destinations == 0
 end
 
 return TeleportMenu

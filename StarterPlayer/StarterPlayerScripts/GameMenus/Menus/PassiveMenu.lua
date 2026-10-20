@@ -20,6 +20,14 @@
 	    grade letter slams in. Reels stop one after another.
 
 	Pure view layer: it shows what the server pushes and fires RollPassives.
+
+	LAYOUT (StarterGui > GameMenus > PassivesMenu)
+	  Content/Units/Grid, Empty            unit cards (Templates/ItemCard)
+	  Content/Detail/UnitName, Sub, SlotRow (Templates/TraitSlot), Totals,
+	                 Legend, Balance, Roll, Empty
+	  Content/Safeguard/List/<Rarity>      one toggle per PassiveConfig.RarityOrder
+	  Content/ConfirmDialog/Box/List, Cancel, Go
+	The spinning reels are short-lived effects made in code.
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -42,8 +50,8 @@ local FAIL_MESSAGES = {
 }
 
 function PassiveMenu.build(ctx)
-	local theme   = ctx.theme
-	local C       = theme.Colors
+	local UI      = ctx.ui
+	local C       = UI.Colors
 	local player  = ctx.player
 	local manager = ctx.manager
 
@@ -51,7 +59,24 @@ function PassiveMenu.build(ctx)
 	local PassiveStats  = require(ReplicatedStorage:WaitForChild("PassiveStats"))
 	local ItemRegistry  = require(ReplicatedStorage:WaitForChild("ItemRegistry"))
 
-	local content = manager.createMenu(ctx.screen, theme, "Passives", "TRAITS", 1.35)
+	local content = manager.bind(UI, "Passives")
+
+	-- plain text label for the reel effect
+	local function label(parent, text, props, maxSize)
+		local l = UI.new("TextLabel", {
+			BackgroundTransparency = 1,
+			BorderSizePixel = 0,
+			Text = text or "",
+			TextColor3 = C.Text,
+			FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Bold),
+			TextScaled = true,
+			Size = UDim2.fromScale(1, 1),
+		})
+		for k, v in pairs(props or {}) do l[k] = v end
+		UI.new("UITextSizeConstraint", { MaxTextSize = maxSize or 14, MinTextSize = 6 }, l)
+		l.Parent = parent
+		return l
+	end
 
 	------------------------------------------------------------------
 	-- STATE
@@ -84,259 +109,54 @@ function PassiveMenu.build(ctx)
 	end
 
 	------------------------------------------------------------------
-	-- LEFT: UNIT PICKER
+	-- LOOK UP THE SCREENGUI PIECES
 	------------------------------------------------------------------
-	local leftPanel = theme.panel(content, {
-		Position = UDim2.fromScale(0, 0),
-		Size = UDim2.fromScale(0.29, 1),
-	})
+	local grid        = UI.get("Units/Grid", content)
+	local emptyList   = UI.get("Units/Empty", content)
 
-	theme.label(leftPanel, "SELECT A UNIT", {
-		Position = UDim2.fromScale(0, 0.015),
-		Size = UDim2.fromScale(1, 0.08),
-		TextColor3 = C.Hot,
-		Font = Enum.Font.GothamBlack,
-	}, 16)
+	local midPanel    = UI.get("Detail", content)
+	local headerName  = UI.get("UnitName", midPanel)
+	local headerSub   = UI.get("Sub", midPanel)
+	local slotRow     = UI.get("SlotRow", midPanel)
+	local totalsLabel = UI.get("Totals", midPanel)
+	local legendLabel = UI.get("Legend", midPanel)
+	local gemsLabel   = UI.get("Balance", midPanel)
+	local rollBtn     = UI.get("Roll", midPanel)
+	local emptyDetail = UI.get("Empty", midPanel)
 
-	local grid = theme.scroller(leftPanel, {
-		Position = UDim2.fromScale(0.04, 0.11),
-		Size = UDim2.fromScale(0.92, 0.85),
-	}, true)
-	theme.new("UIGridLayout", {
-		CellSize = UDim2.fromOffset(90, 118),
-		CellPadding = UDim2.fromOffset(13, 13),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-	}, grid)
-
-	local emptyList = theme.label(leftPanel, "No Legendary or higher units yet.", {
-		Position = UDim2.fromScale(0.1, 0.4),
-		Size = UDim2.fromScale(0.8, 0.2),
-		TextWrapped = true,
-		TextColor3 = C.SubText,
-		Font = Enum.Font.GothamBold,
-		Visible = false,
-	}, 14)
-
-	------------------------------------------------------------------
-	-- MIDDLE: DETAIL
-	------------------------------------------------------------------
-	local midPanel = theme.panel(content, {
-		Position = UDim2.fromScale(0.30, 0),
-		Size = UDim2.fromScale(0.51, 1),
-	})
-
-	local headerName = theme.label(midPanel, "", {
-		Position = UDim2.fromScale(0.04, 0.025),
-		Size = UDim2.fromScale(0.92, 0.09),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		Font = Enum.Font.GothamBlack,
-	}, 24)
-
-	local headerSub = theme.label(midPanel, "", {
-		Position = UDim2.fromScale(0.04, 0.12),
-		Size = UDim2.fromScale(0.92, 0.06),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = C.SubText,
-		Font = Enum.Font.GothamBold,
-	}, 13)
-
-	local slotRow = theme.new("Frame", {
-		Name = "SlotRow",
-		BackgroundTransparency = 1,
-		Position = UDim2.fromScale(0.04, 0.2),
-		Size = UDim2.fromScale(0.92, 0.38),
-	}, midPanel)
-	theme.new("UIListLayout", {
-		FillDirection = Enum.FillDirection.Horizontal,
-		Padding = UDim.new(0.02, 0),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-		HorizontalAlignment = Enum.HorizontalAlignment.Center,
-	}, slotRow)
-
-	local totalsLabel = theme.label(midPanel, "", {
-		Position = UDim2.fromScale(0.04, 0.6),
-		Size = UDim2.fromScale(0.92, 0.13),
-		TextWrapped = true,
-		TextColor3 = C.Text,
-		Font = Enum.Font.GothamBold,
-	}, 14)
-
-	-- grade legend (colored letters)
-	local legendParts = {}
-	for _, g in ipairs(PassiveConfig.Grades) do
-		table.insert(legendParts, string.format('<font color="#%s">%s</font>', g.Color:ToHex(), g.Name))
-	end
-	local legendLabel = theme.label(midPanel, "GRADES   " .. table.concat(legendParts, "  <  "), {
-		Position = UDim2.fromScale(0.04, 0.74),
-		Size = UDim2.fromScale(0.46, 0.06),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = C.SubText,
-		Font = Enum.Font.GothamBold,
-		RichText = true,
-	}, 13)
-
-	local gemsLabel = theme.label(midPanel, "", {
-		Position = UDim2.fromScale(0.5, 0.74),
-		Size = UDim2.fromScale(0.46, 0.06),
-		TextXAlignment = Enum.TextXAlignment.Right,
-		TextColor3 = C.SubText,
-		Font = Enum.Font.GothamBold,
-	}, 13)
-
-	local rollBtn = theme.button(midPanel, "ROLL", {
-		Position = UDim2.fromScale(0.04, 0.82),
-		Size = UDim2.fromScale(0.92, 0.14),
-		BackgroundColor3 = C.Accent2,
-		TextColor3 = C.Text,
-	}, 20)
-
-	local emptyDetail = theme.label(midPanel, "Select a unit to roll its traits.", {
-		Position = UDim2.fromScale(0.1, 0.4),
-		Size = UDim2.fromScale(0.8, 0.2),
-		TextWrapped = true,
-		TextColor3 = C.SubText,
-		Font = Enum.Font.GothamBold,
-	}, 16)
-
-	------------------------------------------------------------------
-	-- RIGHT: RARITY SAFEGUARDS
-	------------------------------------------------------------------
-	local rarityPanel = theme.panel(content, {
-		Position = UDim2.fromScale(0.82, 0),
-		Size = UDim2.fromScale(0.18, 1),
-	})
-
-	theme.label(rarityPanel, "SAFEGUARD", {
-		Position = UDim2.fromScale(0.06, 0.02),
-		Size = UDim2.fromScale(0.88, 0.06),
-		TextColor3 = C.Hot,
-		Font = Enum.Font.GothamBlack,
-	}, 15)
-
-	theme.label(rarityPanel, "Ask before rerolling these rarities", {
-		Position = UDim2.fromScale(0.06, 0.085),
-		Size = UDim2.fromScale(0.88, 0.1),
-		TextWrapped = true,
-		TextColor3 = C.SubText,
-		Font = Enum.Font.GothamBold,
-	}, 11)
-
-	local rarityList = theme.new("Frame", {
-		Name = "RarityList",
-		BackgroundTransparency = 1,
-		Position = UDim2.fromScale(0.06, 0.2),
-		Size = UDim2.fromScale(0.88, 0.78),
-	}, rarityPanel)
-	theme.new("UIListLayout", {
-		Padding = UDim.new(0.02, 0),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-	}, rarityList)
-
+	local rarityList  = UI.get("Safeguard/List", content)
 	local rarityButtons = {}
 
 	local function refreshRarityButton(rarity)
 		local ref = rarityButtons[rarity]
 		if not ref then return end
-		if confirmRarities[rarity] then
-			ref.btn.Text = "✓ " .. string.upper(rarity)
-			theme.setBase(ref.btn, ref.color:Lerp(C.Bg, 0.6))
-			ref.btn.TextColor3 = C.Text
-			ref.stroke.Thickness = 3
-		else
-			ref.btn.Text = string.upper(rarity)
-			theme.setBase(ref.btn, C.Panel2)
-			ref.btn.TextColor3 = ref.color
-			ref.stroke.Thickness = 2
+		local on = confirmRarities[rarity] == true
+		UI.setText(ref.btn, (on and "✓ " or "") .. string.upper(rarity))
+		UI.setSelected(ref.btn, on)
+		UI.setTextColor(ref.btn, on and C.Text or ref.color)
+		if ref.stroke then ref.stroke.Thickness = on and 3 or 2 end
+	end
+
+	for _, rarity in ipairs(PassiveConfig.RarityOrder) do
+		local btn = rarityList:FindFirstChild(rarity)
+		if btn then
+			local col = ctx.rarityColor(rarity) or C.SubText
+			local stroke = btn:FindFirstChild("RarityStroke")
+			if stroke then stroke.Color = col end
+			rarityButtons[rarity] = { btn = btn, stroke = stroke, color = col }
+			refreshRarityButton(rarity)
+			btn.Activated:Connect(function()
+				confirmRarities[rarity] = (not confirmRarities[rarity]) or nil
+				refreshRarityButton(rarity)
+			end)
 		end
 	end
 
-	for i, rarity in ipairs(PassiveConfig.RarityOrder) do
-		local col = ctx.rarityColor(rarity) or C.SubText
-		local btn = theme.button(rarityList, string.upper(rarity), {
-			Size = UDim2.fromScale(1, 0.14),
-			LayoutOrder = i,
-			BackgroundColor3 = C.Panel2,
-			TextColor3 = col,
-		}, 14)
-		local stroke = theme.new("UIStroke", {
-			Color = col,
-			Thickness = 2,
-			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		}, btn)
-		rarityButtons[rarity] = { btn = btn, stroke = stroke, color = col }
-
-		btn.Activated:Connect(function()
-			confirmRarities[rarity] = (not confirmRarities[rarity]) or nil
-			refreshRarityButton(rarity)
-		end)
-	end
-
-	------------------------------------------------------------------
-	-- "ARE YOU SURE?" POPUP
-	------------------------------------------------------------------
-	local confirmDialog = theme.new("Frame", {
-		Name = "ConfirmDialog",
-		BackgroundColor3 = Color3.new(0, 0, 0),
-		BackgroundTransparency = 0.45,
-		BorderSizePixel = 0,
-		Active = true, -- blocks clicks on the menu underneath
-		Size = UDim2.fromScale(1, 1),
-		Visible = false,
-		ZIndex = 30,
-	}, content)
-
-	local confirmBox = theme.panel(confirmDialog, {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.62, 0.52),
-		ZIndex = 31,
-	})
-	confirmBox.BackgroundColor3 = C.Panel
-
-	theme.label(confirmBox, "ROLL AGAIN?", {
-		Position = UDim2.fromScale(0.05, 0.04),
-		Size = UDim2.fromScale(0.9, 0.14),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = C.Hot,
-		Font = Enum.Font.GothamBlack,
-		ZIndex = 32,
-	}, 26)
-
-	theme.label(confirmBox, "These traits will be replaced:", {
-		Position = UDim2.fromScale(0.05, 0.2),
-		Size = UDim2.fromScale(0.9, 0.08),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = C.SubText,
-		Font = Enum.Font.GothamBold,
-		ZIndex = 32,
-	}, 14)
-
-	local confirmList = theme.label(confirmBox, "", {
-		Position = UDim2.fromScale(0.05, 0.3),
-		Size = UDim2.fromScale(0.9, 0.42),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextYAlignment = Enum.TextYAlignment.Top,
-		TextWrapped = true,
-		TextColor3 = C.Text,
-		Font = Enum.Font.GothamBold,
-		ZIndex = 32,
-	}, 15)
-
-	local confirmCancel = theme.button(confirmBox, "CANCEL", {
-		Position = UDim2.fromScale(0.05, 0.78),
-		Size = UDim2.fromScale(0.42, 0.16),
-		BackgroundColor3 = C.Panel2,
-		TextColor3 = C.Text,
-		ZIndex = 32,
-	}, 16)
-
-	local confirmGo = theme.button(confirmBox, "ROLL ANYWAY", {
-		Position = UDim2.fromScale(0.53, 0.78),
-		Size = UDim2.fromScale(0.42, 0.16),
-		BackgroundColor3 = C.Red,
-		TextColor3 = C.Text,
-		ZIndex = 32,
-	}, 16)
+	local confirmDialog = UI.get("ConfirmDialog", content)
+	local confirmList   = UI.get("Box/List", confirmDialog)
+	local confirmCancel = UI.get("Box/Cancel", confirmDialog)
+	local confirmGo     = UI.get("Box/Go", confirmDialog)
+	confirmDialog.Visible = false
 
 	local function closeConfirm()
 		pendingRoll = nil
@@ -367,17 +187,17 @@ function PassiveMenu.build(ctx)
 		local lockCost = PassiveConfig.getLockCost(lockedN)
 
 		if animating then
-			rollBtn.Text = "ROLLING..."
-			theme.setBase(rollBtn, C.Panel2)
+			UI.setText(rollBtn, "ROLLING...")
+			UI.setLook(rollBtn, "Off")
 		else
 			local text = string.format("ROLL %d SLOT%s  -  %s %s",
 				n, n == 1 and "" or "S", ctx.commas(cost), string.upper(PassiveConfig.Currency))
 			if lockCost > 0 then
 				text ..= string.format("  +  %s %s", ctx.commas(lockCost), string.upper(PassiveConfig.LockCurrency))
 			end
-			rollBtn.Text = text
+			UI.setText(rollBtn, text)
 			local affordable = gems() >= cost and (lockCost == 0 or lockCoins() >= lockCost)
-			theme.setBase(rollBtn, affordable and C.Accent2 or C.Panel2)
+			UI.setLook(rollBtn, (not affordable) and "Off" or nil)
 		end
 		gemsLabel.Text = string.upper(PassiveConfig.Currency) .. ":  " .. ctx.commas(gems())
 			.. "    " .. string.upper(PassiveConfig.LockCurrency) .. ":  " .. ctx.commas(lockCoins())
@@ -414,79 +234,38 @@ function PassiveMenu.build(ctx)
 		local info = PassiveStats.resolve(entry) -- nil = empty (or old-format)
 
 		local width = math.min(0.42, (1 - 0.02 * (slotCount - 1)) / slotCount)
-		local frame = theme.new("Frame", {
-			Name = "Slot" .. index,
-			BackgroundColor3 = C.Panel2,
-			BorderSizePixel = 0,
-			Size = UDim2.fromScale(width, 1),
-			LayoutOrder = index,
-		}, slotRow)
-		theme.sharpCorner(frame)
+		local frame = UI.clone("TraitSlot", nil, { Name = "Slot" .. index, LayoutOrder = index })
+		frame.Size = UDim2.fromScale(width, 1)
 
 		local tierColor = info and (ctx.rarityColor(info.Rarity) or C.SubText) or C.Stroke
-		local stroke = theme.new("UIStroke", {
-			Color = tierColor,
-			Thickness = 3,
-			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		}, frame)
+		local stroke = UI.get("RarityStroke", frame)
+		stroke.Color = tierColor
 
-		-- Same animated rarity outline as the HUD unit slots
-		local fxHandle = nil
-		if info then
-			fxHandle = RarityFX.attach(frame, stroke, info.Rarity, { scale = 0.85 })
-		end
-
-		theme.label(frame, "SLOT " .. index, {
-			Position = UDim2.fromScale(0.06, 0.03),
-			Size = UDim2.fromScale(0.5, 0.09),
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextColor3 = C.SubText,
-			Font = Enum.Font.GothamBold,
-		}, 11)
+		UI.get("SlotLabel", frame).Text = "SLOT " .. index
 
 		-- letter grade (top-right)
-		local grade = theme.label(frame, info and info.Grade or "", {
-			AnchorPoint = Vector2.new(1, 0),
-			Position = UDim2.fromScale(0.95, 0.02),
-			Size = UDim2.fromScale(0.36, 0.2),
-			TextXAlignment = Enum.TextXAlignment.Right,
-			TextColor3 = info and PassiveConfig.getGradeColor(info.Grade) or C.SubText,
-			Font = Enum.Font.GothamBlack,
-			TextStrokeTransparency = 0.3,
-		}, 34)
+		local grade = UI.get("Grade", frame)
+		grade.Text = info and info.Grade or ""
+		grade.TextColor3 = info and PassiveConfig.getGradeColor(info.Grade) or C.SubText
 
-		local tier = theme.label(frame, info and string.upper(info.Rarity) or "", {
-			Position = UDim2.fromScale(0.06, 0.24),
-			Size = UDim2.fromScale(0.88, 0.09),
-			TextColor3 = tierColor,
-			Font = Enum.Font.GothamBold,
-		}, 12)
+		local tier = UI.get("Tier", frame)
+		tier.Text = info and string.upper(info.Rarity) or ""
+		tier.TextColor3 = tierColor
 
-		local name = theme.label(frame, info and info.Name or "EMPTY", {
-			Position = UDim2.fromScale(0.04, 0.34),
-			Size = UDim2.fromScale(0.92, 0.17),
-			TextWrapped = true,
-			TextColor3 = info and C.Text or C.SubText,
-			Font = Enum.Font.GothamBlack,
-		}, 16)
+		local name = UI.get("TraitName", frame)
+		name.Text = info and info.Name or "EMPTY"
+		name.TextColor3 = info and C.Text or C.SubText
 
-		local value = theme.label(frame, info and info.Text or "", {
-			Position = UDim2.fromScale(0.04, 0.53),
-			Size = UDim2.fromScale(0.92, 0.2),
-			TextWrapped = true,
-			TextColor3 = C.Hot,
-			Font = Enum.Font.GothamBold,
-		}, 13)
+		local value = UI.get("Value", frame)
+		value.Text = info and info.Text or ""
 
+		local lockBtn = UI.get("Lock", frame)
+		lockBtn.Visible = info ~= nil
 		if info then
 			local isLocked = locked[index] == true
-			local lockBtn = theme.button(frame, isLocked and "LOCKED" or "LOCK", {
-				AnchorPoint = Vector2.new(0.5, 1),
-				Position = UDim2.fromScale(0.5, 0.95),
-				Size = UDim2.fromScale(0.84, 0.16),
-				BackgroundColor3 = isLocked and C.Green or C.Panel,
-				TextColor3 = isLocked and C.Bg or C.Text,
-			}, 12)
+			UI.setText(lockBtn, isLocked and "LOCKED" or "LOCK")
+			UI.setLook(lockBtn, isLocked and "On" or nil)
+			UI.setTextColor(lockBtn, isLocked and Color3.fromRGB(6, 42, 23) or C.Pale)
 
 			lockBtn.Activated:Connect(function()
 				if animating then return end
@@ -497,6 +276,13 @@ function PassiveMenu.build(ctx)
 				locked[index] = (not locked[index]) or nil
 				renderDetail()
 			end)
+		end
+		frame.Parent = slotRow
+
+		-- Same animated rarity outline as the HUD unit slots
+		local fxHandle = nil
+		if info then
+			fxHandle = RarityFX.attach(frame, stroke, info.Rarity, { scale = 0.85 })
 		end
 
 		slotRefs[index] = {
@@ -544,9 +330,7 @@ function PassiveMenu.build(ctx)
 	-- UNIT LIST RENDER
 	------------------------------------------------------------------
 	local function renderList()
-		for _, c in ipairs(grid:GetChildren()) do
-			if c:IsA("GuiObject") then c:Destroy() end
-		end
+		UI.clearList(grid)
 
 		emptyList.Visible = #eligibleUnits == 0
 
@@ -655,16 +439,16 @@ function PassiveMenu.build(ctx)
 	local function ring(frame, color, delay, thickness)
 		task.delay(delay, function()
 			if not frame.Parent then return end
-			local f = theme.new("Frame", {
+			local f = UI.new("Frame", {
 				BackgroundTransparency = 1,
 				AnchorPoint = Vector2.new(0.5, 0.5),
 				Position = UDim2.fromScale(0.5, 0.5),
 				Size = UDim2.fromScale(1, 1),
-				ZIndex = 8,
+				ZIndex = 20,
 				Active = false,
 			}, frame)
-			theme.new("UICorner", { CornerRadius = UDim.new(0, 8) }, f)
-			local st = theme.new("UIStroke", {
+			UI.new("UICorner", { CornerRadius = UDim.new(0, 8) }, f)
+			local st = UI.new("UIStroke", {
 				Color = color, Thickness = thickness, Transparency = 0.1,
 				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 			}, f)
@@ -681,7 +465,7 @@ function PassiveMenu.build(ctx)
 		local col = ctx.rarityColor(def.Rarity) or C.SubText
 
 		-- rarity-tinted backdrop
-		local bg = theme.new("Frame", {
+		local bg = UI.new("Frame", {
 			BackgroundColor3 = Color3.new(1, 1, 1),
 			BackgroundTransparency = 0.55,
 			BorderSizePixel = 0,
@@ -689,26 +473,26 @@ function PassiveMenu.build(ctx)
 			ZIndex = 3,
 			Active = false,
 		}, cell)
-		theme.new("UIGradient", {
+		UI.new("UIGradient", {
 			Rotation = 90,
 			Color = ColorSequence.new(col:Lerp(C.Panel2, 0.6), C.Panel2),
 		}, bg)
-		local cellScale = theme.new("UIScale", { Scale = 1 }, cell)
+		local cellScale = UI.new("UIScale", { Scale = 1 }, cell)
 
-		theme.label(cell, string.upper(def.Rarity), {
+		label(cell, string.upper(def.Rarity), {
 			Position = UDim2.fromScale(0.06, 0.038),
 			Size = UDim2.fromScale(0.88, 0.17),
 			TextColor3 = col,
 			Font = Enum.Font.GothamBold,
 		}, 12)
-		theme.label(cell, def.Name, {
+		label(cell, def.Name, {
 			Position = UDim2.fromScale(0.04, 0.226),
 			Size = UDim2.fromScale(0.92, 0.32),
 			TextWrapped = true,
 			TextColor3 = C.Text,
 			Font = Enum.Font.GothamBlack,
 		}, 16)
-		theme.label(cell, PassiveStats.format(def.Stat, def.Values[gradeName]), {
+		label(cell, PassiveStats.format(def.Stat, def.Values[gradeName]), {
 			Position = UDim2.fromScale(0.04, 0.585),
 			Size = UDim2.fromScale(0.92, 0.377),
 			TextWrapped = true,
@@ -719,20 +503,20 @@ function PassiveMenu.build(ctx)
 	end
 
 	local function popScale(gui, from, time)
-		local s = gui:FindFirstChild("PopScale") or theme.new("UIScale", { Name = "PopScale" }, gui)
+		local s = gui:FindFirstChild("PopScale") or UI.new("UIScale", { Name = "PopScale" }, gui)
 		s.Scale = from
 		TweenService:Create(s, TweenInfo.new(time or 0.4, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
 			{ Scale = 1 }):Play()
 	end
 
 	local function flash(frame, color, startTransparency)
-		local f = theme.new("Frame", {
+		local f = UI.new("Frame", {
 			Name = "Flash",
 			BackgroundColor3 = color,
 			BackgroundTransparency = startTransparency or 0.25,
 			BorderSizePixel = 0,
 			Size = UDim2.fromScale(1, 1),
-			ZIndex = 6,
+			ZIndex = 20,
 		}, frame)
 		local tw = TweenService:Create(f, TweenInfo.new(0.5, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
 			{ BackgroundTransparency = 1 })
@@ -751,23 +535,23 @@ function PassiveMenu.build(ctx)
 		ref.name.Visible = false
 		ref.value.Visible = false
 
-		local window = theme.new("Frame", {
+		local window = UI.new("Frame", {
 			Name = "ReelWindow",
 			BackgroundTransparency = 1,
 			ClipsDescendants = true,
 			Position = UDim2.fromScale(0, WINDOW_Y),
 			Size = UDim2.fromScale(1, WINDOW_H),
-			ZIndex = 2,
+			ZIndex = 14,
 		}, ref.frame)
 
 		-- top/bottom edges fade into the paper so it reads like a reel drum
-		local shade = theme.new("Frame", {
+		local shade = UI.new("Frame", {
 			BackgroundColor3 = C.Bg,
 			BorderSizePixel = 0,
 			Size = UDim2.fromScale(1, 1),
 			ZIndex = 4,
 		}, window)
-		theme.new("UIGradient", {
+		UI.new("UIGradient", {
 			Rotation = 90,
 			Transparency = NumberSequence.new({
 				NumberSequenceKeypoint.new(0, 0.3),
@@ -779,7 +563,7 @@ function PassiveMenu.build(ctx)
 
 		-- The strip: cell 1 (top) is the real result, the rest are random.
 		local n = REEL_BASE_CELLS + (order - 1) * REEL_EXTRA_CELLS
-		local strip = theme.new("Frame", {
+		local strip = UI.new("Frame", {
 			Name = "Strip",
 			BackgroundTransparency = 1,
 			Size = UDim2.fromScale(1, n),
@@ -788,7 +572,7 @@ function PassiveMenu.build(ctx)
 		}, window)
 		local records = {}
 		for i = 1, n do
-			local cell = theme.new("Frame", {
+			local cell = UI.new("Frame", {
 				BackgroundTransparency = 1,
 				Position = UDim2.fromScale(0, (i - 1) / n),
 				Size = UDim2.fromScale(1, 1 / n),
@@ -807,7 +591,7 @@ function PassiveMenu.build(ctx)
 		end
 
 		-- tinted glow behind the reel that follows the passive in the middle
-		local glow = theme.new("Frame", {
+		local glow = UI.new("Frame", {
 			BackgroundColor3 = C.Accent,
 			BackgroundTransparency = 0.8,
 			BorderSizePixel = 0,
@@ -818,7 +602,7 @@ function PassiveMenu.build(ctx)
 
 		-- side pointers marking the focus line
 		for _, side in ipairs({ { "▶", 0 }, { "◀", 1 } }) do
-			theme.label(window, side[1], {
+			label(window, side[1], {
 				AnchorPoint = Vector2.new(side[2], 0.5),
 				Position = UDim2.fromScale(side[2], 0.5),
 				Size = UDim2.fromOffset(14, 18),

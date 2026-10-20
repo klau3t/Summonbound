@@ -13,6 +13,14 @@
 	Registers ctx.refreshInspectIfOpen so the InventoryMenu can tell
 	the overlay to update in place when the underlying unit changes
 	(evolves, gets rerolled, ...) without closing and reopening.
+
+	LAYOUT (StarterGui > GameMenus > InspectOverlay > Panel)
+	  Header/Title, Close
+	  Content/Portrait/Rays, Image, Placeholder, UnitName, Rarity,
+	                   SliderTrack (SliderFill, SliderKnob), Evolve
+	  Content/Stats/Level, Left1..3, Right1..3, Traits (Templates/TraitBox),
+	                TraitDetail (Back, TraitName, Sub, Description, ValuesHeading, Values)
+	  EvolveDialog/Target, List (Templates/ReqRow), Close, Cancel, Confirm
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -34,336 +42,45 @@ local function buildOnce(ctx)
 	if currentGui then return end
 	InspectOverlay._manager = ctx.manager
 
-	local theme = ctx.theme
-	local C = theme.Colors
+	local UI = ctx.ui
+	local C = UI.Colors
 	local player = ctx.player
 
-	currentGui = theme.new("Frame", {
-		Name = "InspectOverlay",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = Color3.new(0, 0, 0),
-		BackgroundTransparency = 0.5,
-		BorderSizePixel = 0,
-		Visible = false,
-		ZIndex = 50,
-	}, ctx.screen)
+	currentGui = UI.get("InspectOverlay")
+	currentGui.Visible = false
+	local panel = UI.get("Panel", currentGui)
+	local content = UI.get("Content", panel)
+	local closeBtn = UI.get("Header/Close", panel)
+	local titlePop = panel:FindFirstChild("Header") and panel.Header:FindFirstChild("Title")
+		and panel.Header.Title:FindFirstChild("Pop")
+	InspectOverlay._titlePop = titlePop
 
-	local panel = theme.new("Frame", {
-		Name = "Panel",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.82, 0.87),
-		BackgroundColor3 = C.Bg,
-		BorderSizePixel = 0,
-		ZIndex = 51,
-	}, currentGui)
-	theme.sharpCorner(panel)
-	theme.outline(panel, 4)
-	theme.shadow(panel, 10)
-	local dots = theme.halftone(panel, { fade = true, corner = "BR", size = 320, transparency = 0.8 })
-	if dots then dots.ZIndex = 51 end
+	local portraitPanel       = UI.get("Portrait", content)
+	local portraitRays        = portraitPanel:FindFirstChild("Rays")
+	local portrait            = UI.get("Image", portraitPanel)
+	local portraitPlaceholder = UI.get("Placeholder", portraitPanel)
+	local nameLabel           = UI.get("UnitName", portraitPanel)
+	local rarityLabel         = UI.get("Rarity", portraitPanel)
+	local sliderTrack         = UI.get("SliderTrack", portraitPanel)
+	local sliderFill          = UI.get("SliderFill", sliderTrack)
+	local sliderKnob          = UI.get("SliderKnob", sliderTrack)
+	local evolveBtn           = UI.get("Evolve", portraitPanel)
 
-	local header = theme.new("Frame", {
-		Name = "Header",
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		Position = UDim2.fromScale(0, 0),
-		Size = UDim2.fromScale(1, 0.1),
-		ZIndex = 52,
-	}, panel)
-	-- yellow action burst behind a tilted red comic title
-	theme.burst(header, {
-		name = "TitleBurst",
-		position = UDim2.fromScale(0.11, 0.38),
-		size = UDim2.fromScale(0.22, 1.75),
-		rotation = -3,
-		aspect = 2.6,
-		zIndex = 52,
-	})
-	theme.titleText(header, "INSPECT", {
-		name = "Title",
-		anchor = Vector2.new(0, 0.5),
-		position = UDim2.fromScale(0.03, 0.42),
-		size = UDim2.fromScale(0.18, 1),
-		rotation = -4,
-		color = C.Accent,
-		depth = 5,
-		align = Enum.TextXAlignment.Left,
-		maxSize = 56,
-		zIndex = 53,
-	})
-
-	local closeBtn = theme.new("TextButton", {
-		Name = "Close",
-		AutoButtonColor = false,
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.fromScale(0.975, 0.5),
-		Size = UDim2.fromScale(0.055, 0.7),
-		BackgroundColor3 = C.Accent,
-		BorderSizePixel = 0,
-		Text = "✕",
-		TextColor3 = Color3.new(1, 1, 1),
-		Font = theme.Fonts.Title,
-		TextScaled = true,
-		Rotation = 4,
-		ZIndex = 53,
-	}, header)
-	theme.sharpCorner(closeBtn)
-	theme.outline(closeBtn, 3)
-	theme.new("UIAspectRatioConstraint", {
-		AspectRatio = 1, DominantAxis = Enum.DominantAxis.Height,
-	}, closeBtn)
-	theme.textLimit(closeBtn, 30)
-	closeBtn:SetAttribute("InkAlways", true)
-	theme.refreshInk(closeBtn)
-	theme.shadow(closeBtn, 4)
-	theme.makeReactive(closeBtn, { hoverScale = 1.12, ripple = false, tilt = -8 })
-
-	local portraitPanel = theme.panel(panel, {
-		Position = UDim2.fromScale(0.03, 0.13),
-		Size = UDim2.fromScale(0.4, 0.84),
-	})
-	portraitPanel.BackgroundColor3 = C.Panel
-	portraitPanel.ClipsDescendants = true
-	-- rarity-coloured rays behind the portrait
-	local portraitRays = theme.sunburst(portraitPanel, {
-		position = UDim2.fromScale(0.5, 0.32),
-		size = UDim2.fromScale(1.15, 1.15),
-		transparency = 0.55,
-		zIndex = 52,
-	})
-
-	local portrait = theme.new("ImageLabel", {
-		Name = "Portrait",
-		BackgroundTransparency = 1,
-		Image = "",
-		ScaleType = Enum.ScaleType.Fit,
-		Position = UDim2.fromScale(0.06, 0.04),
-		Size = UDim2.fromScale(0.88, 0.56),
-		ZIndex = 53,
-	}, portraitPanel)
-
-	local portraitPlaceholder = theme.label(portraitPanel, "?", {
-		Position = UDim2.fromScale(0.06, 0.04),
-		Size = UDim2.fromScale(0.88, 0.56),
-		TextColor3 = C.SubText,
-		Font = Enum.Font.GothamBlack,
-	}, 110)
-
-	local nameLabel = theme.label(portraitPanel, "", {
-		Position = UDim2.fromScale(0.06, 0.62),
-		Size = UDim2.fromScale(0.88, 0.1),
-		TextWrapped = true,
-		TextColor3 = C.Hot,
-		Font = Enum.Font.GothamBlack,
-		TextStrokeTransparency = 0.5,
-		ZIndex = 53,
-	}, 30)
-
-	local rarityLabel = theme.label(portraitPanel, "", {
-		Position = UDim2.fromScale(0.06, 0.73),
-		Size = UDim2.fromScale(0.88, 0.06),
-		Font = Enum.Font.GothamBlack,
-		TextStrokeTransparency = 0.6,
-		ZIndex = 53,
-	}, 18)
-
-	local sliderTrack = theme.new("Frame", {
-		Name = "SliderTrack",
-		BackgroundColor3 = C.BgAccent,
-		BorderSizePixel = 0,
-		Position = UDim2.fromScale(0.06, 0.82),
-		Size = UDim2.fromScale(0.88, 0.045),
-		ZIndex = 53,
-	}, portraitPanel)
-	theme.sharpCorner(sliderTrack)
-	theme.outline(sliderTrack, 2)
-
-	local sliderFill = theme.new("Frame", {
-		Name = "SliderFill",
-		BackgroundColor3 = C.Accent,
-		BorderSizePixel = 0,
-		Size = UDim2.fromScale(0, 1),
-	}, sliderTrack)
-	theme.sharpCorner(sliderFill)
-	theme.new("UIGradient", { Color = theme.Gradients.Hot }, sliderFill)
-
-	local sliderKnob = theme.new("Frame", {
-		Name = "SliderKnob",
-		BackgroundColor3 = C.Hot,
-		BorderSizePixel = 0,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0, 0.5),
-		Size = UDim2.new(0, 14, 0, 22),
-		ZIndex = 55,
-	}, sliderTrack)
-	theme.sharpCorner(sliderKnob)
-	theme.outline(sliderKnob, 2)
-
-	local evolveBtn = theme.button(portraitPanel, "EVOLVE", {
-		Name = "EvolveButton",
-		Position = UDim2.fromScale(0.06, 0.89),
-		Size = UDim2.fromScale(0.88, 0.08),
-		BackgroundColor3 = C.Accent2,
-		TextColor3 = C.Text,
-		ZIndex = 55,
-		Visible = false,
-	}, 18)
-
-	local rightPanel = theme.panel(panel, {
-		Position = UDim2.fromScale(0.45, 0.13),
-		Size = UDim2.fromScale(0.52, 0.84),
-	})
-	rightPanel.BackgroundColor3 = C.Panel
-
-	theme.label(rightPanel, "STATS PREVIEW", {
-		Position = UDim2.fromScale(0.04, 0.02),
-		Size = UDim2.fromScale(0.92, 0.06),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = C.Hot,
-		Font = Enum.Font.GothamBlack,
-		TextStrokeTransparency = 0.5,
-		ZIndex = 53,
-	}, 20)
-
-	local levelReadout = theme.label(rightPanel, "LEVEL: 0", {
-		Position = UDim2.fromScale(0.04, 0.085),
-		Size = UDim2.fromScale(0.92, 0.06),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = C.Gold,
-		Font = Enum.Font.GothamBlack,
-		TextStrokeTransparency = 0.6,
-		ZIndex = 53,
-	}, 22)
-
-	local statLinesLeft = {}
-	local statLinesRight = {}
+	local rightPanel   = UI.get("Stats", content)
+	local levelReadout = UI.get("Level", rightPanel)
+	local statLinesLeft, statLinesRight = {}, {}
 	for i = 1, 3 do
-		statLinesLeft[i] = theme.label(rightPanel, "", {
-			Position = UDim2.fromScale(0.04, 0.155 + (i - 1) * 0.055),
-			Size = UDim2.fromScale(0.44, 0.05),
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextColor3 = C.SubText,
-			Font = Enum.Font.GothamBold,
-			TextStrokeTransparency = 0.75,
-			ZIndex = 53,
-		}, 16)
-		statLinesRight[i] = theme.label(rightPanel, "", {
-			Position = UDim2.fromScale(0.52, 0.155 + (i - 1) * 0.055),
-			Size = UDim2.fromScale(0.44, 0.05),
-			TextXAlignment = Enum.TextXAlignment.Left,
-			TextColor3 = C.SubText,
-			Font = Enum.Font.GothamBold,
-			TextStrokeTransparency = 0.75,
-			ZIndex = 53,
-		}, 16)
+		statLinesLeft[i] = UI.get("Left" .. i, rightPanel)
+		statLinesRight[i] = UI.get("Right" .. i, rightPanel)
 	end
-
-	theme.label(rightPanel, "TRAITS", {
-		Position = UDim2.fromScale(0.04, 0.35),
-		Size = UDim2.fromScale(0.92, 0.06),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = C.Hot,
-		Font = Enum.Font.GothamBlack,
-		TextStrokeTransparency = 0.5,
-		ZIndex = 53,
-	}, 20)
-
-	local passiveGrid = theme.new("ScrollingFrame", {
-		Name = "PassiveGrid",
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		Position = UDim2.fromScale(0.04, 0.42),
-		Size = UDim2.fromScale(0.92, 0.55),
-		CanvasSize = UDim2.new(),
-		AutomaticCanvasSize = Enum.AutomaticSize.Y,
-		ScrollingDirection = Enum.ScrollingDirection.Y,
-		ScrollBarThickness = 4,
-		ScrollBarImageColor3 = C.Accent,
-		ZIndex = 53,
-	}, rightPanel)
-	theme.new("UIGridLayout", {
-		CellSize = UDim2.fromOffset(120, 68),
-		CellPadding = UDim2.fromOffset(14, 14),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-	}, passiveGrid)
-	theme.padding(passiveGrid, 10, 10) -- room for outline effects at the edges
-
-	local passiveDetail = theme.new("Frame", {
-		Name = "PassiveDetail",
-		BackgroundColor3 = C.BgAccent,
-		BackgroundTransparency = 0.05,
-		BorderSizePixel = 0,
-		Position = UDim2.fromScale(0.04, 0.42),
-		Size = UDim2.fromScale(0.92, 0.55),
-		Visible = false,
-		ZIndex = 54,
-	}, rightPanel)
-	theme.sharpCorner(passiveDetail)
-	theme.outline(passiveDetail, 2)
-
-	local detailBack = theme.button(passiveDetail, "◀  BACK", {
-		Position = UDim2.fromScale(0.03, 0.03),
-		Size = UDim2.fromScale(0.25, 0.13),
-		BackgroundColor3 = C.Panel2,
-		TextColor3 = C.Hot,
-		ZIndex = 55,
-	}, 16)
-
-	local detailName = theme.label(passiveDetail, "", {
-		Position = UDim2.fromScale(0.03, 0.18),
-		Size = UDim2.fromScale(0.94, 0.1),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = C.Hot,
-		Font = Enum.Font.GothamBlack,
-		TextStrokeTransparency = 0.5,
-		ZIndex = 55,
-	}, 24)
-
-	local detailHook = theme.label(passiveDetail, "", {
-		Position = UDim2.fromScale(0.03, 0.29),
-		Size = UDim2.fromScale(0.94, 0.055),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = C.Cyan,
-		Font = Enum.Font.GothamBold,
-		TextStrokeTransparency = 0.7,
-		ZIndex = 55,
-	}, 16)
-
-	local detailDesc = theme.label(passiveDetail, "", {
-		Position = UDim2.fromScale(0.03, 0.36),
-		Size = UDim2.fromScale(0.94, 0.14),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextYAlignment = Enum.TextYAlignment.Top,
-		TextWrapped = true,
-		TextColor3 = C.SubText,
-		Font = Enum.Font.GothamMedium,
-		ZIndex = 55,
-	}, 15)
-
-	local detailValuesHeader = theme.label(passiveDetail, "VALUES", {
-		Position = UDim2.fromScale(0.03, 0.51),
-		Size = UDim2.fromScale(0.94, 0.055),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = C.Hot,
-		Font = Enum.Font.GothamBlack,
-		TextStrokeTransparency = 0.5,
-		ZIndex = 55,
-	}, 16)
-
-	local detailValues = theme.label(passiveDetail, "", {
-		Position = UDim2.fromScale(0.03, 0.58),
-		Size = UDim2.fromScale(0.94, 0.38),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextYAlignment = Enum.TextYAlignment.Top,
-		TextWrapped = true,
-		TextColor3 = C.Gold,
-		Font = Enum.Font.GothamBold,
-		TextStrokeTransparency = 0.75,
-		ZIndex = 55,
-	}, 15)
+	local passiveGrid   = UI.get("Traits", rightPanel)
+	local passiveDetail = UI.get("TraitDetail", rightPanel)
+	local detailBack    = UI.get("Back", passiveDetail)
+	local detailName    = UI.get("TraitName", passiveDetail)
+	local detailHook    = UI.get("Sub", passiveDetail)
+	local detailDesc    = UI.get("Description", passiveDetail)
+	local detailValuesHeader = UI.get("ValuesHeading", passiveDetail)
+	local detailValues  = UI.get("Values", passiveDetail)
 
 	detailBack.Activated:Connect(function()
 		passiveDetail.Visible = false
@@ -371,87 +88,13 @@ local function buildOnce(ctx)
 	end)
 
 	-- EVOLUTION DIALOG
-	local evolveDialog = theme.new("Frame", {
-		Name = "EvolveDialog",
-		BackgroundColor3 = C.Bg,
-		BackgroundTransparency = 0.02,
-		BorderSizePixel = 0,
-		Position = UDim2.fromScale(0, 0),
-		Size = UDim2.fromScale(1, 1),
-		Visible = false,
-		ZIndex = 60,
-	}, panel)
-	theme.sharpCorner(evolveDialog)
-	theme.outline(evolveDialog, 4)
-	theme.stroke(evolveDialog, C.Accent, 2, 0)
-
-	theme.label(evolveDialog, "EVOLVE UNIT", {
-		Position = UDim2.fromScale(0.04, 0.03),
-		Size = UDim2.fromScale(0.7, 0.07),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = C.Hot,
-		Font = Enum.Font.GothamBlack,
-		TextStrokeTransparency = 0.5,
-		ZIndex = 61,
-	}, 22)
-
-	local cancelTop = theme.button(evolveDialog, "X", {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(0.97, 0.025),
-		Size = UDim2.fromScale(0.05, 0.07),
-		BackgroundColor3 = C.Red,
-		TextColor3 = C.Text,
-		ZIndex = 61,
-	}, 22)
-
-	theme.label(evolveDialog, "INTO", {
-		Position = UDim2.fromScale(0.04, 0.12),
-		Size = UDim2.fromScale(0.9, 0.04),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = C.SubText,
-		Font = Enum.Font.GothamBold,
-		ZIndex = 61,
-	}, 12)
-
-	local targetLabel = theme.label(evolveDialog, "", {
-		Position = UDim2.fromScale(0.04, 0.16),
-		Size = UDim2.fromScale(0.9, 0.07),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = C.Hot,
-		Font = Enum.Font.GothamBlack,
-		ZIndex = 61,
-	}, 24)
-
-	theme.label(evolveDialog, "REQUIREMENTS", {
-		Position = UDim2.fromScale(0.04, 0.25),
-		Size = UDim2.fromScale(0.9, 0.04),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = C.SubText,
-		Font = Enum.Font.GothamBold,
-		ZIndex = 61,
-	}, 12)
-
-	local reqList = theme.scroller(evolveDialog, {
-		Position = UDim2.fromScale(0.04, 0.30),
-		Size = UDim2.fromScale(0.92, 0.53),
-		ZIndex = 61,
-	})
-
-	local cancelBtn = theme.button(evolveDialog, "CANCEL", {
-		Position = UDim2.fromScale(0.04, 0.86),
-		Size = UDim2.fromScale(0.44, 0.1),
-		BackgroundColor3 = C.Panel2,
-		TextColor3 = C.Text,
-		ZIndex = 61,
-	}, 18)
-
-	local confirmBtn = theme.button(evolveDialog, "EVOLVE", {
-		Position = UDim2.fromScale(0.52, 0.86),
-		Size = UDim2.fromScale(0.44, 0.1),
-		BackgroundColor3 = C.Accent2,
-		TextColor3 = C.Text,
-		ZIndex = 61,
-	}, 18)
+	local evolveDialog = UI.get("EvolveDialog", panel)
+	local targetLabel  = UI.get("Target", evolveDialog)
+	local reqList      = UI.get("List", evolveDialog)
+	local cancelTop    = UI.get("Close", evolveDialog)
+	local cancelBtn    = UI.get("Cancel", evolveDialog)
+	local confirmBtn   = UI.get("Confirm", evolveDialog)
+	evolveDialog.Visible = false
 
 	cancelTop.Activated:Connect(function() evolveDialog.Visible = false end)
 	cancelBtn.Activated:Connect(function() evolveDialog.Visible = false end)
@@ -470,7 +113,7 @@ local function buildOnce(ctx)
 	end
 
 	local function populateEvolveDialog(unit)
-		theme.clearList(reqList)
+		UI.clearList(reqList)
 		if not unit or type(unit.getEvolutionCost) ~= "function" then return end
 		local cost = unit:getEvolutionCost()
 		if not cost then return end
@@ -481,34 +124,13 @@ local function buildOnce(ctx)
 		local function addRow(label, have, need)
 			rowIndex += 1
 			local ok = have >= need
-			local row = theme.new("Frame", {
-				BackgroundColor3 = ok and Color3.fromRGB(214, 247, 224) or Color3.fromRGB(255, 220, 226),
-				BackgroundTransparency = 0,
-				BorderSizePixel = 0,
-				Size = UDim2.new(1, 0, 0, 32),
-				LayoutOrder = rowIndex,
-			}, reqList)
-			theme.sharpCorner(row)
-			theme.outline(row, 2)
-
-			theme.label(row, label, {
-				Position = UDim2.fromScale(0.05, 0.1),
-				Size = UDim2.fromScale(0.55, 0.8),
-				TextXAlignment = Enum.TextXAlignment.Left,
-				TextColor3 = C.Text,
-				Font = Enum.Font.GothamBold,
-				ZIndex = 62,
-			}, 14)
-
-			theme.label(row, tostring(have) .. " / " .. tostring(need), {
-				AnchorPoint = Vector2.new(1, 0.5),
-				Position = UDim2.fromScale(0.95, 0.5),
-				Size = UDim2.fromScale(0.4, 0.8),
-				TextXAlignment = Enum.TextXAlignment.Right,
-				TextColor3 = ok and C.Green or C.Red,
-				Font = Enum.Font.GothamBlack,
-				ZIndex = 62,
-			}, 14)
+			local row = UI.clone("ReqRow", reqList, { LayoutOrder = rowIndex })
+			local tint = row:GetAttribute(ok and "OkColor" or "MissingColor")
+			if typeof(tint) == "Color3" then row.BackgroundColor3 = tint end
+			UI.get("Label", row).Text = label
+			local count = UI.get("Count", row)
+			count.Text = tostring(have) .. " / " .. tostring(need)
+			count.TextColor3 = ok and C.Green or C.Red
 		end
 
 		if (cost.Level or 0) > 0 then
@@ -532,11 +154,8 @@ local function buildOnce(ctx)
 		end
 
 		if rowIndex == 0 then
-			theme.label(reqList, "No requirements", {
-				Size = UDim2.new(1, 0, 0, 30),
-				TextColor3 = C.SubText,
-				Font = Enum.Font.GothamBold,
-			}, 13)
+			local e = UI.clone("EmptyText", reqList)
+			e.Text = "No requirements"
 		end
 	end
 
@@ -574,17 +193,17 @@ local function buildOnce(ctx)
 		end
 
 		if not lvlOk then
-			evolveBtn.Text = "LEVEL " .. tostring(cost.Level)
-			theme.setBase(evolveBtn, C.Panel2)
-			evolveBtn.TextColor3 = C.SubText
+			UI.setText(evolveBtn, "LEVEL " .. tostring(cost.Level))
+			UI.setLook(evolveBtn, "Locked")
+			UI.setTextColor(evolveBtn, C.SubText)
 		elseif coinsOk and gemsOk and unitsOk and itemsOk then
-			evolveBtn.Text = "EVOLVE"
-			theme.setBase(evolveBtn, C.Green)
-			evolveBtn.TextColor3 = C.Bg
+			UI.setText(evolveBtn, "EVOLVE")
+			UI.setLook(evolveBtn, nil)
+			UI.setTextColor(evolveBtn, Color3.fromRGB(6, 42, 23))
 		else
-			evolveBtn.Text = "INSUFFICIENT"
-			theme.setBase(evolveBtn, C.Red)
-			evolveBtn.TextColor3 = C.Text
+			UI.setText(evolveBtn, "INSUFFICIENT")
+			UI.setLook(evolveBtn, "Short")
+			UI.setTextColor(evolveBtn, C.Text)
 		end
 	end
 
@@ -669,7 +288,7 @@ local function buildOnce(ctx)
 	end
 
 	local function refreshPassives()
-		theme.clearList(passiveGrid)
+		UI.clearList(passiveGrid)
 		passiveDetail.Visible = false
 		passiveGrid.Visible = true
 
@@ -697,11 +316,8 @@ local function buildOnce(ctx)
 		end
 
 		if #passives == 0 and slotCount == 0 then
-			theme.label(passiveGrid, "No traits", {
-				Size = UDim2.new(1, 0, 0, 30),
-				TextColor3 = C.SubText,
-				Font = Enum.Font.GothamBold,
-			}, 16)
+			local e = UI.clone("EmptyText", passiveGrid)
+			e.Text = "No traits"
 			return
 		end
 
@@ -716,18 +332,11 @@ local function buildOnce(ctx)
 				local gradeColor = PassiveConfig.getGradeColor(info.Grade)
 				local rarityCol = ctx.rarityColor(info.Rarity) or C.Accent
 
-				local box = theme.button(passiveGrid,
-					string.format('%s\n<font color="#%s">GRADE %s</font>',
-						info.Name, gradeColor:ToHex(), info.Grade), {
-						BackgroundColor3 = C.Panel2,
-						TextColor3 = C.Text,
-						Font = Enum.Font.GothamBlack,
-						RichText = true,
-						LayoutOrder = order,
-						ZIndex = 54,
-						NoRipple = true, -- don't clip the rarity effect
-					}, 16)
-				local boxStroke = theme.stroke(box, rarityCol, 2, 0)
+				local box = UI.clone("TraitBox", passiveGrid, { LayoutOrder = order })
+				UI.setText(box, string.format('%s\n<font color="#%s">GRADE %s</font>',
+					info.Name, gradeColor:ToHex(), info.Grade))
+				local boxStroke = UI.get("RarityStroke", box)
+				boxStroke.Color = rarityCol
 				RarityFX.attach(box, boxStroke, info.Rarity, { scale = 0.6 })
 
 				box.Activated:Connect(function()
@@ -741,14 +350,13 @@ local function buildOnce(ctx)
 					)
 				end)
 			else
-				local box = theme.button(passiveGrid, "EMPTY SLOT", {
-					BackgroundColor3 = C.BgAccent,
-					TextColor3 = C.SubText,
-					Font = Enum.Font.GothamBold,
-					LayoutOrder = order,
-					ZIndex = 54,
-				}, 14)
-				theme.stroke(box, C.Stroke, 2, 0.4)
+				local box = UI.clone("TraitBox", passiveGrid, { LayoutOrder = order })
+				UI.setText(box, "EMPTY SLOT")
+				UI.setLook(box, "Empty")
+				UI.setTextColor(box, C.SubText)
+				local st = UI.get("RarityStroke", box)
+				st.Color = C.Stroke
+				st.Transparency = 0.4
 			end
 		end
 
@@ -760,15 +368,9 @@ local function buildOnce(ctx)
 
 		for _, def in ipairs(passives) do
 			order += 1
-			local box = theme.button(passiveGrid,
-				tostring(def.Name or def.Id or "Trait"), {
-					BackgroundColor3 = C.Panel2,
-					TextColor3 = C.Text,
-					Font = Enum.Font.GothamBlack,
-					LayoutOrder = order,
-					ZIndex = 54,
-				}, 18)
-			theme.stroke(box, rarityColor, 2, 0)
+			local box = UI.clone("TraitBox", passiveGrid, { LayoutOrder = order })
+			UI.setText(box, tostring(def.Name or def.Id or "Trait"))
+			UI.get("RarityStroke", box).Color = rarityColor
 
 			box.Activated:Connect(function()
 				local valueLines = {}
@@ -816,7 +418,7 @@ local function buildOnce(ctx)
 
 		nameLabel.Text = unit:getName()
 		nameLabel.TextColor3 = ctx.rarityColor(unit.Rarity) or C.Hot
-		theme.setBurstColor(portraitRays, ctx.rarityColor(unit.Rarity) or C.Hot)
+		if portraitRays then portraitRays.BackgroundColor3 = ctx.rarityColor(unit.Rarity) or C.Hot end
 
 		local col = ctx.rarityColor(unit.Rarity) or C.SubText
 		rarityLabel.Text = unit.Rarity and
@@ -926,6 +528,12 @@ function InspectOverlay.show(ctx, unit)
 	InspectOverlay._refs.refreshOverlayFromUnit(unit)
 
 	currentGui.Visible = true
+	local pop = InspectOverlay._titlePop
+	if pop then
+		pop.Scale = 0.4
+		game:GetService("TweenService"):Create(pop,
+			TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	end
 	if ctx.manager and ctx.manager.blurOn then
 		ctx.manager.blurOn("inspect")
 	end

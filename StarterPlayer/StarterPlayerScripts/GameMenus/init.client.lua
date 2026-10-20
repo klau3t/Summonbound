@@ -1,20 +1,17 @@
 --[[
 	GameMenus  -  LocalScript
-	Bootstraps the whole UI: builds the ScreenGui, loads every menu module,
-	and passes them a shared "context" table with everything they need.
+	Makes the game's UI work. The UI itself is the GameMenus ScreenGui in
+	StarterGui (import Assets/UI/GameMenus.rbxmx once, then edit it in Studio
+	like any GUI). These scripts only find its parts by name, fill in data and
+	react to clicks; they never build or style it.
 
-	The actual UI code lives in child ModuleScripts:
-		Theme           - colors + UI factory helpers
-		MenuManager     - shared open/close/transition logic
+	Child ModuleScripts:
+		UI              - find things in the ScreenGui, templates, hover animations
+		MenuManager     - open / close / fade / blur for every <Key>Menu frame
 		Menus/MainHUD   - HUD (nav buttons, currencies, unit slots)
-		Menus/PlayMenu
-		Menus/PartyMenu
-		Menus/TeleportMenu
-		Menus/QuestMenu
-		Menus/DailyMenu
-		Menus/InventoryMenu
-		Menus/SummonMenu     (opened by walking onto Workspace.SummonPad)
-		Menus/PassiveMenu    (opened by walking onto Workspace.PassivePad)
+		Menus/PlayMenu, PartyMenu, TeleportMenu, QuestMenu, DailyMenu,
+		Menus/InventoryMenu, SummonMenu (Workspace.SummonPad), PassiveMenu
+		(Workspace.PassivePad), NpcQuestMenu, InspectOverlay, SummonReveal
 ]]
 
 local Players = game:GetService("Players")
@@ -27,15 +24,15 @@ local playerGui = player:WaitForChild("PlayerGui")
 ------------------------------------------------------------------
 -- SHARED MODULES
 ------------------------------------------------------------------
--- Where Theme / MenuManager / Menus live. With Rojo they are children of this
+-- Where UI / MenuManager / Menus live. With Rojo they are children of this
 -- script; if the files were imported into Studio as plain scripts (this script
 -- named "init.client" inside a GameMenus folder) they are its siblings.
 local root = script
-if not script:FindFirstChild("Theme") and script.Parent and script.Parent:FindFirstChild("Theme") then
+if not script:FindFirstChild("UI") and script.Parent and script.Parent:FindFirstChild("UI") then
 	root = script.Parent
 end
 
-local Theme          = require(root:WaitForChild("Theme"))
+local UI             = require(root:WaitForChild("UI"))
 local MenuManager    = require(root:WaitForChild("MenuManager"))
 local Config         = require(root:WaitForChild("MenuConfig"))
 local UnitSlots      = require(root:WaitForChild("UnitSlots"))
@@ -185,112 +182,34 @@ local function formatTime(seconds)
 end
 
 ------------------------------------------------------------------
--- SCREEN GUI + TOAST  (created once, shared to every menu)
+-- THE SCREENGUI  (StarterGui > GameMenus, copied into PlayerGui)
 ------------------------------------------------------------------
-local oldGui = playerGui:FindFirstChild("GameMenus")
-if oldGui then oldGui:Destroy() end
+local screen = playerGui:WaitForChild("GameMenus", 30)
+if not (screen and screen:IsA("ScreenGui")) then
+	reportProblem("The GameMenus ScreenGui is missing.\n\n"
+		.. "Import Assets/UI/GameMenus.rbxmx: in Studio, right-click StarterGui > "
+		.. "Insert from File... and pick the file (or drag it into StarterGui). "
+		.. "Keep its name GameMenus.")
+	return
+end
+UI.init(screen)
+UI.reactTree(screen)
 
-local screen = Theme.new("ScreenGui", {
-	Name = "GameMenus",
-	ResetOnSpawn = false,
-	IgnoreGuiInset = true,
-	ZIndexBehavior = Enum.ZIndexBehavior.Sibling,
-	DisplayOrder = 10,
-}, playerGui)
-
-local hud = Theme.new("Frame", {
-	Name = "MainHUD",
-	BackgroundTransparency = 1,
-	Size = UDim2.fromScale(1, 1),
-	ZIndex = 1,
-}, screen)
+local hud = UI.get("HUD")
 
 ------------------------------------------------------------------
--- NOTIFICATION STACK  (bottom-right corner)
--- Up to 3 alerts shown at once. Newest appears at the bottom.
--- Each alert fades out after `ALERT_LIFETIME` seconds.
--- The oldest is removed first if the stack is full.
+-- NOTIFICATIONS  (Toasts list, bottom-right; each one is a copy of
+-- Templates/Toast). Up to 3 at once, newest at the bottom, each fades out
+-- after ALERT_LIFETIME seconds.
 ------------------------------------------------------------------
 local TweenService = game:GetService("TweenService")
 
 local ALERT_LIFETIME = 4        -- seconds each alert stays visible
 local MAX_ALERTS = 3            -- cap on simultaneous alerts
-local ALERT_WIDTH = UDim.new(0, 300)
-local ALERT_HEIGHT = 42
-local ALERT_GAP = 6
 
--- Container for the stack, anchored to the bottom-right corner of the screen.
-local alertStack = Theme.new("Frame", {
-	Name = "AlertStack",
-	BackgroundTransparency = 1,
-	AnchorPoint = Vector2.new(1, 1),
-	Position = UDim2.new(1, -16, 1, -16),   -- 16px margin from corner
-	Size = UDim2.new(0, ALERT_WIDTH.Scale + 0, 0, 0),  -- width fixed, height auto
-	AutomaticSize = Enum.AutomaticSize.Y,
-	ZIndex = 200,
-}, screen)
-Theme.new("UIListLayout", {
-	FillDirection = Enum.FillDirection.Vertical,
-	SortOrder = Enum.SortOrder.LayoutOrder,
-	VerticalAlignment = Enum.VerticalAlignment.Bottom,
-	HorizontalAlignment = Enum.HorizontalAlignment.Right,
-	Padding = UDim.new(0, ALERT_GAP),
-}, alertStack)
-
+local alertStack = UI.find("Toasts")
 local nextLayoutOrder = 0
 local activeAlerts = {}   -- ordered oldest -> newest
-
--- Build one alert card: a small comic panel (paper, ink border, hard shadow)
--- with a yellow star badge. Returns the frame.
-local function buildAlert(msg)
-	local C = Theme.Colors
-	local card = Theme.new("Frame", {
-		Name = "Alert",
-		BackgroundColor3 = C.Panel,
-		BackgroundTransparency = 0,
-		BorderSizePixel = 0,
-		Size = UDim2.new(0, 300, 0, ALERT_HEIGHT),
-		LayoutOrder = nextLayoutOrder,
-		ZIndex = 201,
-	}, alertStack)
-	nextLayoutOrder += 1
-	Theme.sharpCorner(card)
-	Theme.outline(card, 2)
-	if Theme.shadow then Theme.shadow(card, 5) end
-
-	-- yellow star badge on the left
-	local badge = Theme.new("Frame", {
-		Name = "Badge",
-		BackgroundColor3 = C.Hot,
-		BorderSizePixel = 0,
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.new(0, 7, 0.5, 0),
-		Size = UDim2.new(0, ALERT_HEIGHT - 16, 0, ALERT_HEIGHT - 16),
-		ZIndex = 202,
-	}, card)
-	Theme.new("UICorner", { CornerRadius = UDim.new(1, 0) }, badge)
-	Theme.outline(badge, 1)
-	local star = Theme.label(badge, "★", {
-		Name = "Star",
-		TextColor3 = C.Ink or C.Outline,
-		ZIndex = 203,
-	}, 18)
-	star:SetAttribute("InkNever", true)
-
-	-- Text
-	Theme.label(card, msg, {
-		Name = "Message",
-		Position = UDim2.new(0, ALERT_HEIGHT - 2, 0, 3),
-		Size = UDim2.new(1, -(ALERT_HEIGHT + 6), 1, -6),
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextColor3 = C.Text,
-		Font = Enum.Font.GothamBold,
-		TextWrapped = true,
-		ZIndex = 202,
-	}, 18)
-
-	return card
-end
 
 local function dismissAlert(entry, animate)
 	local function finish()
@@ -306,25 +225,20 @@ local function dismissAlert(entry, animate)
 	end
 
 	if animate and entry.card and entry.card.Parent then
-		local tw = TweenService:Create(entry.card,
-			TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
-			{
-				BackgroundTransparency = 1,
-				Position = entry.card.Position + UDim2.new(0, 30, 0, 0),
-			})
+		local info = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.In)
+		local tw = TweenService:Create(entry.card, info, { BackgroundTransparency = 1 })
 		tw.Completed:Connect(finish)
 		tw:Play()
-		-- also fade everything inside (text, badge, shadow, ink borders)
+		-- fade everything inside too
 		for _, d in ipairs(entry.card:GetDescendants()) do
 			if d:IsA("TextLabel") then
-				TweenService:Create(d, TweenInfo.new(0.18),
-					{ TextTransparency = 1 }):Play()
+				TweenService:Create(d, info, { TextTransparency = 1 }):Play()
+			elseif d:IsA("ImageLabel") then
+				TweenService:Create(d, info, { ImageTransparency = 1, BackgroundTransparency = 1 }):Play()
 			elseif d:IsA("Frame") then
-				TweenService:Create(d, TweenInfo.new(0.18),
-					{ BackgroundTransparency = 1 }):Play()
-			elseif d:IsA("UIStroke") and d.Name ~= "TextInk" then
-				TweenService:Create(d, TweenInfo.new(0.18),
-					{ Transparency = 1 }):Play()
+				TweenService:Create(d, info, { BackgroundTransparency = 1 }):Play()
+			elseif d:IsA("UIStroke") then
+				TweenService:Create(d, info, { Transparency = 1 }):Play()
 			end
 		end
 	else
@@ -333,34 +247,32 @@ local function dismissAlert(entry, animate)
 end
 
 local function notify(msg)
+	if not alertStack then
+		print("[GameMenus] " .. tostring(msg))
+		return
+	end
 	-- If at cap, remove the oldest immediately (no animation for the drop)
 	if #activeAlerts >= MAX_ALERTS then
-		local oldest = activeAlerts[1]
-		dismissAlert(oldest, false)
+		dismissAlert(activeAlerts[1], false)
 	end
 
-	-- Build the new alert
-	local card = buildAlert(msg)
+	local card = UI.clone("Toast", nil, { LayoutOrder = nextLayoutOrder })
+	nextLayoutOrder += 1
+	UI.setText(card, tostring(msg))
 
-	-- Animate it in (slide up + fade)
-	card.BackgroundTransparency = 1
-	card.Position = UDim2.new(0, 0, 0, 12)   -- small downward offset before slide
+	-- pop in
+	local s = card:FindFirstChild("PopScale") or Instance.new("UIScale")
+	s.Name = "PopScale"
+	s.Scale = 0.6
+	s.Parent = card
+	card.Parent = alertStack
+	TweenService:Create(s, TweenInfo.new(0.22, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
+		{ Scale = 1 }):Play()
 
-	TweenService:Create(card,
-		TweenInfo.new(0.18, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
-		{ Position = UDim2.new(0, 0, 0, 0) }):Play()
-	TweenService:Create(card,
-		TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-		{ BackgroundTransparency = 0 }):Play()
-
-	-- Track it
 	local entry = { card = card }
 	table.insert(activeAlerts, entry)
 
-	-- Schedule auto-dismissal after ALERT_LIFETIME seconds
 	task.delay(ALERT_LIFETIME, function()
-		-- only dismiss if it's still in the list (it might have been
-		-- pushed out by a newer alert while we waited)
 		for _, e in ipairs(activeAlerts) do
 			if e == entry then
 				dismissAlert(entry, true)
@@ -379,7 +291,8 @@ ctx.player            = player
 ctx.screen            = screen
 ctx.hud               = hud
 ctx.config            = Config
-ctx.theme             = Theme
+ctx.ui                = UI
+ctx.theme             = UI          -- older modules call it "theme"
 ctx.manager           = MenuManager
 ctx.unitSlots         = UnitSlots
 ctx.summonReveal      = SummonReveal

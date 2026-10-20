@@ -1,193 +1,49 @@
+--[[
+	SummonMenu  -  ModuleScript  (GameMenus/Menus)
+
+	Makes StarterGui > GameMenus > SummonMenu work (the look lives there).
+	  Content/TopBar/Tabs/Gems, Coins     banner tabs
+	  Content/TopBar/RotationTimer
+	  Content/Showcase/Slot1..6           Portrait, Placeholder, RarityText,
+	                                      UnitName, Chance/Label, RarityStroke, Glow
+	  Content/Buttons                     copies of Templates/SummonButton
+	                                      (Label, Cost; Look_Coins on the Coins tab)
+]]
+
 local SummonMenu = {}
 
 function SummonMenu.build(ctx)
-	local theme = ctx.theme
-	local C = theme.Colors
+	local UI = ctx.ui
 	local player = ctx.player
-	local content = ctx.manager.createMenu(ctx.screen, theme, "Summon", "SUMMON", 1.35)
+	local content = ctx.manager.bind(UI, "Summon")
 
-	local db           = ctx.unitDatabase
 	local rotation     = ctx.summonRotation
 	local summonConfig = ctx.summonConfig
 
 	local activeTabKey = "Gems"   -- "Gems" or "Coins"
 
-	------------------------------------------------------------------
-	-- CONSTANT RARITY OUTLINE HELPERS  (MenuConfig.RarityOutline)
-	------------------------------------------------------------------
-	local function buildSequence(colors)
-		local n = #colors
-		if n == 1 then return ColorSequence.new(colors[1]) end
-		local keys = {}
-		for i, c in ipairs(colors) do
-			keys[i] = ColorSequenceKeypoint.new((i - 1) / (n - 1), c)
-		end
-		return ColorSequence.new(keys)
-	end
+	local tabButtons = {
+		Gems = UI.get("TopBar/Tabs/Gems", content),
+		Coins = UI.get("TopBar/Tabs/Coins", content),
+	}
+	local rotationTimer = UI.get("TopBar/RotationTimer", content)
 
-	-- Applies the fixed gradient outline. Returns a label color for the rarity.
-	local function applyOutline(stroke, rarity)
-		local old = stroke:FindFirstChildOfClass("UIGradient")
-		if old then old:Destroy() end
-
-		local map = ctx.config and ctx.config.RarityOutline
-		local colors = map and rarity and map[rarity]
-
-		if colors and #colors > 0 then
-			stroke.Color = Color3.new(1, 1, 1)
-			local g = Instance.new("UIGradient")
-			g.Color = buildSequence(colors)
-			g.Rotation = (#colors <= 2) and 90 or 45
-			g.Parent = stroke
-			return (#colors <= 2) and colors[1] or Color3.new(1, 1, 1)
-		end
-
-		local fallback = (rarity and ctx.rarityColor(rarity)) or C.Stroke
-		stroke.Color = fallback
-		return fallback
-	end
-
-	------------------------------------------------------------------
-	-- TOP BAR: TABS + ROTATION TIMER
-	------------------------------------------------------------------
-	local topBar = theme.new("Frame", {
-		BackgroundTransparency = 1,
-		Position = UDim2.fromScale(0, 0),
-		Size = UDim2.fromScale(1, 0.1),
-	}, content)
-
-	local tabButtons = {}
-	local tabNames = { "Gems", "Coins" }
-	for i, key in ipairs(tabNames) do
-		local cfg = summonConfig.Tabs[key]
-		local b = theme.button(topBar, cfg.Title, {
-			Position = UDim2.fromScale((i - 1) * 0.26, 0),
-			Size = UDim2.fromScale(0.24, 1),
-			BackgroundColor3 = C.Panel2,
-		}, 18)
-		tabButtons[key] = b
-	end
-
-	local rotationTimer = theme.label(topBar, "", {
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.fromScale(1, 0.5),
-		Size = UDim2.fromScale(0.4, 0.7),
-		TextXAlignment = Enum.TextXAlignment.Right,
-		TextColor3 = C.SubText,
-		Font = Enum.Font.GothamBold,
-	}, 15)
-
-	------------------------------------------------------------------
-	-- UNIT SHOWCASE ROW  (6 cards side-by-side)
-	------------------------------------------------------------------
-	local showcase = theme.new("Frame", {
-		BackgroundTransparency = 1,
-		Position = UDim2.fromScale(0, 0.12),
-		Size = UDim2.fromScale(1, 0.55),
-	}, content)
-	theme.new("UIListLayout", {
-		FillDirection = Enum.FillDirection.Horizontal,
-		Padding = UDim.new(0.01, 0),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-		HorizontalAlignment = Enum.HorizontalAlignment.Center,
-	}, showcase)
-
-	-- Six slots: we build them once and re-fill them whenever the tab
-	-- or rotation changes.
 	local cardSlots = {}
 	for i = 1, 6 do
-		local card = theme.new("Frame", {
-			Name = "Slot" .. i,
-			BackgroundColor3 = C.Panel,
-			BackgroundTransparency = 0.05,
-			BorderSizePixel = 0,
-			Size = UDim2.fromScale(0.155, 1),
-			LayoutOrder = i,
-		}, showcase)
-		theme.sharpCorner(card)
-
-		-- constant rarity outline (single stroke, filled in refreshShowcase)
-		local st = theme.new("UIStroke", {
-			Name = "RarityStroke",
-			Color = C.Stroke,
-			Thickness = 3,
-			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-			Transparency = 0,
-		}, card)
-
-		-- portrait
-		local portrait = theme.new("ImageLabel", {
-			Name = "Portrait",
-			BackgroundColor3 = C.BgAccent,
-			BackgroundTransparency = 0.15,
-			BorderSizePixel = 0,
-			Image = "",
-			ScaleType = Enum.ScaleType.Fit,
-			Position = UDim2.fromScale(0.06, 0.06),
-			Size = UDim2.fromScale(0.88, 0.55),
-		}, card)
-		theme.sharpCorner(portrait)
-		theme.outline(portrait, 2)
-
-		-- placeholder text in the portrait (for units without an icon)
-		local placeholder = theme.label(portrait, "?", {
-			Size = UDim2.fromScale(1, 1),
-			TextColor3 = C.SubText,
-			Font = Enum.Font.GothamBlack,
-		}, 44)
-
-		-- rarity tag
-		local rarityLabel = theme.label(card, "", {
-			Position = UDim2.fromScale(0.06, 0.63),
-			Size = UDim2.fromScale(0.88, 0.1),
-			TextXAlignment = Enum.TextXAlignment.Center,
-			Font = Enum.Font.GothamBold,
-		}, 11)
-
-		-- name
-		local nameLabel = theme.label(card, "", {
-			Position = UDim2.fromScale(0.04, 0.74),
-			Size = UDim2.fromScale(0.92, 0.12),
-			TextWrapped = true,
-			Font = Enum.Font.GothamBlack,
-		}, 12)
-
-		-- roll %
-		local percentLabel = theme.label(card, "", {
-			Position = UDim2.fromScale(0.06, 0.87),
-			Size = UDim2.fromScale(0.88, 0.1),
-			TextXAlignment = Enum.TextXAlignment.Center,
-			TextColor3 = C.Hot,
-			Font = Enum.Font.GothamBlack,
-		}, 13)
-
+		local card = UI.get("Showcase/Slot" .. i, content)
 		cardSlots[i] = {
 			card = card,
-			stroke = st,
-			portrait = portrait,
-			placeholder = placeholder,
-			rarityLabel = rarityLabel,
-			nameLabel = nameLabel,
-			percentLabel = percentLabel,
+			stroke = UI.get("RarityStroke", card),
+			glow = card:FindFirstChild("Glow"),
+			portrait = UI.get("Portrait", card),
+			placeholder = UI.get("Placeholder", card),
+			rarityLabel = UI.get("RarityText", card),
+			nameLabel = UI.get("UnitName", card),
+			percentLabel = UI.get("Chance/Label", card),
 		}
 	end
 
-	------------------------------------------------------------------
-	-- SUMMON BUTTONS (bottom)
-	------------------------------------------------------------------
-	local buttonBar = theme.new("Frame", {
-		BackgroundTransparency = 1,
-		Position = UDim2.fromScale(0, 0.72),
-		Size = UDim2.fromScale(1, 0.26),
-	}, content)
-	theme.new("UIListLayout", {
-		FillDirection = Enum.FillDirection.Horizontal,
-		Padding = UDim.new(0.02, 0),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-		HorizontalAlignment = Enum.HorizontalAlignment.Center,
-		VerticalAlignment = Enum.VerticalAlignment.Center,
-	}, buttonBar)
-
+	local buttonBar = UI.get("Buttons", content)
 	local summonButtons = {}
 
 	------------------------------------------------------------------
@@ -210,16 +66,20 @@ function SummonMenu.build(ctx)
 
 				-- rarity (constant gradient outline + matching label color)
 				slot.rarityLabel.Text = string.upper(tostring(unit.Rarity or "?"))
-				slot.rarityLabel.TextColor3 = applyOutline(slot.stroke, unit.Rarity)
-				slot.stroke.Thickness = 3
+				local labelColor = UI.setRarityStroke(slot.stroke, unit.Rarity, ctx)
+				local rc = ctx.rarityColor(unit.Rarity) or labelColor
+				slot.rarityLabel.TextColor3 = rc
+				if slot.glow then slot.glow.BackgroundColor3 = rc end
 
 				-- portrait
 				local hasIcon = type(unit.Icon) == "string" and unit.Icon ~= ""
 				if hasIcon then
 					slot.portrait.Image = unit.Icon
+					slot.portrait.Visible = true
 					slot.placeholder.Visible = false
 				else
 					slot.portrait.Image = ""
+					slot.portrait.Visible = false
 					slot.placeholder.Visible = true
 					slot.placeholder.Text = string.sub(tostring(unit.Name or "?"), 1, 1)
 				end
@@ -242,14 +102,13 @@ function SummonMenu.build(ctx)
 		local cfg = summonConfig.Tabs[activeTabKey]
 		for i, option in ipairs(cfg.Options) do
 			local cost = option.Cost
-			local b = theme.button(buttonBar,
-				option.Label .. "   -   " .. ctx.commas(cost.Amount) .. " " .. cost.Currency,
-				{
-					Size = UDim2.fromScale(0.29, 0.72),
-					LayoutOrder = i,
-					BackgroundColor3 = (activeTabKey == "Gems") and C.Accent2 or C.Accent,
-					TextColor3 = C.Text,
-				}, 20)
+			local b = UI.clone("SummonButton", buttonBar, { LayoutOrder = i })
+			UI.setText(b, string.upper(option.Label))
+			UI.setLook(b, activeTabKey == "Coins" and "Coins" or nil)
+			local costLabel = b:FindFirstChild("Cost")
+			if costLabel then
+				costLabel.Text = ctx.commas(cost.Amount) .. " " .. string.upper(cost.Currency)
+			end
 			summonButtons[i] = b
 
 			b.Activated:Connect(function()
@@ -283,8 +142,7 @@ function SummonMenu.build(ctx)
 	local function setTab(key)
 		activeTabKey = key
 		for k, b in pairs(tabButtons) do
-			theme.setBase(b, k == key and C.Accent2 or C.Panel2)
-			b.TextColor3 = k == key and C.White or C.Text
+			UI.setSelected(b, k == key)
 		end
 		refreshShowcase()
 		refreshSummonButtons()
