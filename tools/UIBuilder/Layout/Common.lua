@@ -1,0 +1,102 @@
+-- Shared pieces several menus use: templates (Tab, ListButton, EmptyText) and
+-- builders for a sort control and a dialog box.
+local Common = {}
+
+local built = false
+
+function Common.templates(S, templates)
+	if built then return end
+	built = true
+	local C, Seq = S.C, S.Seq
+
+	-- tab button: dark, cyan -> violet when selected
+	Common.tab(S, templates, "Tab", "TAB", { Size = UDim2.fromOffset(150, 44) })
+
+	-- a full-width list row button (teleports, stages, equip slots...)
+	S.button(templates, "ListButton", "ROW", { Size = UDim2.new(1, 0, 0, 56) }, {
+		fill = Seq.Row, border = Seq.Neon, selected = Seq.Cool, cut = 10, thickness = 2,
+		align = Enum.TextXAlignment.Left, maxSize = 24, padX = 18,
+		textStroke = C.Black, textStrokeThickness = 1.5, textStrokeT = 0.3,
+	})
+
+	-- "nothing here" text for empty lists
+	S.text(templates, "EmptyText", "Nothing here yet", {
+		Size = UDim2.new(1, 0, 0, 34),
+		TextColor3 = C.Lavender,
+	}, "small", 16)
+end
+
+-- A tab button (also used directly for fixed tab rows).
+function Common.tab(S, parent, name, text, props)
+	local C, Seq = S.C, S.Seq
+	return S.button(parent, name, text, props, {
+		fill = Seq.Dark, selected = Seq.Cool, cut = 12, maxSize = 28,
+		textColor = C.Lavender, textOn = S.White, textOff = C.Lavender, textStroke = C.Plum, textStrokeT = 0.4,
+	})
+end
+
+-- SORT control: a button plus a dropdown with one option per sort key.
+--   <name>          button   (Label shows "SORT: RARITY ▼")
+--   <name>Options   frame    Opt_Name / Opt_Rarity / Opt_Level / Opt_Power
+function Common.sortControl(S, parent, name, buttonProps, dropProps)
+	local C, Seq = S.C, S.Seq
+	local btn = S.button(parent, name, "SORT: RARITY ▼", buttonProps,
+		S.btnOpts("dark", { cut = 10, maxSize = 20, font = "Bangers" }))
+	local drop = S.panel(parent, name .. "Options", dropProps, { fill = Seq.Row, cut = 8, thickness = 2 })
+	drop.Visible = false
+	S.list(drop, UDim.new(0, 4))
+	S.pad(drop, 6)
+	for i, key in ipairs({ "Name", "Rarity", "Level", "Power" }) do
+		S.button(drop, "Opt_" .. key, "     " .. key, {
+			Size = UDim2.new(1, 0, 0, 30),
+			LayoutOrder = i,
+			ZIndex = drop.ZIndex + 1,
+		}, {
+			fill = Seq.Dark, selected = Seq.Cool, cut = 0, corner = 4, maxSize = 16,
+			align = Enum.TextXAlignment.Left, font = "Bold", textStroke = false,
+			textColor = C.Pale, textOn = S.White, textOff = C.Pale,
+		})
+	end
+	return btn, drop
+end
+
+-- A centred dialog panel with a heading. Returns the panel.
+function Common.dialog(S, parent, name, title, size, zIndex)
+	local C = S.C
+	local d = S.panel(parent, name, {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.5),
+		Size = size,
+		Visible = false,
+		ZIndex = zIndex or 20,
+	}, { cut = 16, thickness = 3 })
+	S.heading(d, "Title", title, {
+		Position = UDim2.fromScale(0.06, 0.03),
+		Size = UDim2.fromScale(0.75, 0.13),
+		ZIndex = d.ZIndex + 1,
+	}, { maxSize = 34, depth = 3 })
+	return d
+end
+
+-- XP bar: Fill (scaled by the game) + Label
+function Common.xpBar(S, parent, name, props)
+	local C = S.C
+	local bar = S.frame(parent, name, props)
+	bar.BackgroundTransparency = 0
+	bar.BackgroundColor3 = C.Deep
+	S.corner(bar, 4)
+	S.new("UIStroke", { Color = C.Cyan, Thickness = 1.5, Transparency = 0.4,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, bar)
+	local fill = S.frame(bar, "Fill", {
+		BackgroundTransparency = 0, BackgroundColor3 = S.White,
+		Size = UDim2.fromScale(0.64, 1), ZIndex = bar.ZIndex + 1,
+	})
+	S.corner(fill, 4)
+	S.new("UIGradient", { Name = "Colors", Color = S.Seq.Cool }, fill)
+	S.text(bar, "Label", "LV 42 · 64%", {
+		ZIndex = bar.ZIndex + 2,
+	}, "head", 14)
+	return bar
+end
+
+return Common

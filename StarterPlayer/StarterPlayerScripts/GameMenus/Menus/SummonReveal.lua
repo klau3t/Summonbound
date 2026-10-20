@@ -22,6 +22,11 @@
 	    ServerScriptService/UnitPreviewServer fills from ServerStorage/UnitModels.
 	    Units without a model show their name instead.
 
+	LAYOUT (StarterGui > GameMenus > SummonReveal)
+	  Header, ReelFrame (Glow, Reel, Marker, TopArrow, BottomArrow), Progress, Skip,
+	  Results (Header/Title, Content/Grid, Content/Continue)
+	  Reel and result cards are copies of Templates/RevealCard.
+
 	Public API:
 		SummonReveal.play(ctx, unitTemplates, onDone)
 ]]
@@ -122,29 +127,9 @@ local function glowColor(ctx, rarity)
 	return (rarity and ctx.rarityColor(rarity)) or Color3.fromRGB(200, 200, 210)
 end
 
--- Permanent gradient outline. Returns a label color for the rarity.
+-- Permanent gradient outline on the card's RarityStroke. Returns a label color.
 local function addRarityOutline(ctx, card, rarity)
-	local theme = ctx.theme
-	local stroke = theme.new("UIStroke", {
-		Name = "RarityStroke",
-		Color = Color3.new(1, 1, 1),
-		Thickness = 3,
-		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		Transparency = 0,
-	}, card)
-
-	local map = ctx.config and ctx.config.RarityOutline
-	local colors = map and rarity and map[rarity]
-	if colors and #colors > 0 then
-		local g = Instance.new("UIGradient")
-		g.Color = buildSequence(colors)
-		g.Rotation = (#colors <= 2) and 90 or 45
-		g.Parent = stroke
-		return (#colors <= 2) and colors[1] or Color3.new(1, 1, 1)
-	end
-	local fallback = (rarity and ctx.rarityColor(rarity)) or theme.Colors.Stroke
-	stroke.Color = fallback
-	return fallback
+	return ctx.ui.setRarityStroke(card:FindFirstChild("RarityStroke"), rarity, ctx)
 end
 
 -- ---------------------------------------------------------------
@@ -194,10 +179,9 @@ end
 
 -- Shows the unit model (or its name) for MODEL_TIME seconds, blocking.
 local function showModel(ctx, template, color, rank)
-	local theme = ctx.theme
-	local C = theme.Colors
+	local UI = ctx.ui
 
-	local holder = theme.new("Frame", {
+	local holder = UI.new("Frame", {
 		Name = "ModelReveal",
 		BackgroundTransparency = 1,
 		AnchorPoint = Vector2.new(0.5, 0.5),
@@ -205,9 +189,9 @@ local function showModel(ctx, template, color, rank)
 		Size = UDim2.fromOffset(340, 430),
 		ZIndex = 530,
 	}, gui)
-	local scale = theme.new("UIScale", { Scale = 0.55 }, holder)
+	local scale = UI.new("UIScale", { Scale = 0.55 }, holder)
 
-	local halo = theme.new("Frame", {
+	local halo = UI.new("Frame", {
 		BackgroundColor3 = color,
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
@@ -216,7 +200,7 @@ local function showModel(ctx, template, color, rank)
 		Size = UDim2.fromScale(1, 0.85),
 		ZIndex = 530,
 	}, holder)
-	theme.new("UICorner", { CornerRadius = UDim.new(1, 0) }, halo)
+	UI.new("UICorner", { CornerRadius = UDim.new(1, 0) }, halo)
 
 	local vp, aim = buildViewport(tostring(template.Name))
 	local nameLabel
@@ -225,16 +209,19 @@ local function showModel(ctx, template, color, rank)
 		vp.ZIndex = 531
 		vp.Parent = holder
 	else
-		nameLabel = theme.label(holder, tostring(template.Name or "?"), {
+		nameLabel = UI.new("TextLabel", {
+			BackgroundTransparency = 1,
 			Size = UDim2.fromScale(1, 0.3),
 			Position = UDim2.fromScale(0, 0.35),
+			Text = tostring(template.Name or "?"),
 			TextColor3 = color,
 			TextTransparency = 1,
-			TextStrokeTransparency = 1,
-			Font = Enum.Font.GothamBlack,
+			FontFace = Font.new("rbxasset://fonts/families/Bangers.json"),
+			TextScaled = true,
 			TextWrapped = true,
 			ZIndex = 531,
-		}, 54)
+		}, holder)
+		UI.new("UITextSizeConstraint", { MaxTextSize = 64 }, nameLabel)
 	end
 
 	local appear = 0.12
@@ -275,393 +262,81 @@ end
 -- ---------------------------------------------------------------
 -- BUILD OVERLAY (once)
 -- ---------------------------------------------------------------
-local function edgeFade(theme, parent, leftSide)
-	local f = theme.new("Frame", {
-		BackgroundColor3 = theme.Colors.Bg,
-		BorderSizePixel = 0,
-		AnchorPoint = Vector2.new(leftSide and 0 or 1, 0),
-		Position = UDim2.fromScale(leftSide and 0 or 1, 0),
-		Size = UDim2.new(0.22, 0, 1, 0),
-		ZIndex = 508,
-		Active = false,
-	}, parent)
-	theme.new("UIGradient", {
-		Rotation = leftSide and 0 or 180,
-		Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.05),
-			NumberSequenceKeypoint.new(1, 1),
-		}),
-	}, f)
-end
-
 local function buildOnce(ctx)
 	if gui then return end
-	local theme = ctx.theme
-	local C = theme.Colors
+	local UI = ctx.ui
 
-	gui = theme.new("Frame", {
-		Name = "SummonReveal",
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(1, 1),
-		BackgroundColor3 = C.Ink or Color3.new(0, 0, 0),
-		BackgroundTransparency = 0.2,
-		BorderSizePixel = 0,
-		Visible = false,
-		ZIndex = 500,
-	}, ctx.screen)
+	gui = UI.get("SummonReveal")
+	gui.Visible = false
 
-	-- white manga speed lines rushing at the reel (spun slowly while open)
-	SummonReveal._speed = theme.sunburst(gui, {
-		lines = true,
-		color = Color3.new(1, 1, 1),
-		transparency = 0.55,
-		position = UDim2.fromScale(0.5, 0.42),
-		size = UDim2.fromScale(1.5, 1.5),
-		zIndex = 500,
-	})
+	local header = UI.get("Header", gui)
+	SummonReveal._header = header
 
-	-- big yellow comic header with an ink outline and drop shadow
-	local headerWrap, headerLabel, headerShade = theme.titleText(gui, "SUMMONING...", {
-		name = "Header",
-		anchor = Vector2.new(0.5, 0),
-		position = UDim2.fromScale(0.5, 0.05),
-		size = UDim2.fromScale(0.6, 0.09),
-		rotation = -2,
-		color = C.Hot,
-		depth = 5,
-		maxSize = 64,
-		zIndex = 501,
-	})
-	SummonReveal._header = headerLabel
-	RunService.RenderStepped:Connect(function(dt)
-		if gui.Visible and SummonReveal._speed then
-			SummonReveal._speed.Rotation = (SummonReveal._speed.Rotation + dt * 8) % 360
-		end
-	end)
-	-- keep the drop shadow's text in step with the header
-	headerLabel:GetPropertyChangedSignal("Text"):Connect(function()
-		headerShade.Text = headerLabel.Text
-	end)
-
-	local reelFrame = theme.new("Frame", {
-		Name = "ReelFrame",
-		BackgroundColor3 = C.Bg,
-		BackgroundTransparency = 0.05,
-		BorderSizePixel = 0,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.42),
-		Size = UDim2.new(1, 0, 0, REEL_H),
-		ClipsDescendants = true,
-		ZIndex = 501,
-	}, gui)
-	theme.outline(reelFrame, 3)
-
-	-- background glow that takes on the color of the card under the marker
-	local glow = theme.new("Frame", {
-		Name = "Glow",
-		BackgroundColor3 = C.Accent,
-		BackgroundTransparency = 0.85,
-		BorderSizePixel = 0,
-		Size = UDim2.fromScale(1, 1),
-		ZIndex = 501,
-		Active = false,
-	}, reelFrame)
-	theme.new("UIGradient", {
-		Rotation = 0,
-		Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 1),
-			NumberSequenceKeypoint.new(0.5, 0),
-			NumberSequenceKeypoint.new(1, 1),
-		}),
-	}, glow)
-
-	local reel = theme.new("Frame", {
-		Name = "Reel",
-		BackgroundTransparency = 1,
-		Size = UDim2.new(0, 0, 1, 0),
-		Position = UDim2.new(0, 0, 0, 0),
-		ZIndex = 502,
-	}, reelFrame)
-
-	edgeFade(theme, reelFrame, true)
-	edgeFade(theme, reelFrame, false)
-
-	-- marker: red line with an ink edge + inked triangles
-	local marker = theme.new("Frame", {
-		Name = "Marker",
-		BackgroundColor3 = C.Accent,
-		BorderSizePixel = 0,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.new(0, 4, 1, 0),
-		ZIndex = 510,
-	}, reelFrame)
-	theme.new("UIStroke", {
-		Color = C.Ink, Thickness = 1.5, Transparency = 0,
-		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-	}, marker)
-	local topTri = theme.label(reelFrame, "▼", {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0),
-		Size = UDim2.fromOffset(38, 26),
-		TextColor3 = C.Accent,
-		ZIndex = 511,
-	}, 26)
-	local botTri = theme.label(reelFrame, "▲", {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 1),
-		Size = UDim2.fromOffset(38, 26),
-		TextColor3 = C.Accent,
-		ZIndex = 511,
-	}, 26)
-	topTri:SetAttribute("InkAlways", true)
-	botTri:SetAttribute("InkAlways", true)
-	theme.refreshInk(topTri)
-	theme.refreshInk(botTri)
-
-	SummonReveal._progress = theme.label(gui, "", {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 0.78),
-		Size = UDim2.fromScale(0.4, 0.05),
-		TextColor3 = Color3.new(1, 1, 1),
-		Font = theme.Fonts.Title,
-	}, 22)
-
-	SummonReveal._skipBtn = theme.button(gui, "SKIP  ▶", {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 0.94),
-		Size = UDim2.fromScale(0.14, 0.06),
-		BackgroundColor3 = C.Accent2,
-		ZIndex = 600,
-	}, 24)
-
-	local results = theme.new("Frame", {
-		Name = "Results",
-		BackgroundColor3 = C.Bg,
-		BackgroundTransparency = 0.05,
-		BorderSizePixel = 0,
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(0.85, 0.8),
-		Visible = false,
-		ZIndex = 550,
-	}, gui)
-	theme.sharpCorner(results)
-	theme.outline(results, 4)
-	theme.shadow(results, 10)
-	local resultDots = theme.halftone(results, { fade = true, corner = "BR", size = 300, transparency = 0.8 })
-	if resultDots then resultDots.ZIndex = 550 end
-
-	-- tilted red comic title in a yellow burst
-	theme.burst(results, {
-		name = "TitleBurst",
-		anchor = Vector2.new(0.5, 0.5),
-		position = UDim2.fromScale(0.5, 0.03),
-		size = UDim2.fromScale(0.3, 0.16),
-		rotation = -2,
-		aspect = 2.6,
-		zIndex = 551,
-	})
-	theme.titleText(results, "RESULTS", {
-		name = "Title",
-		anchor = Vector2.new(0.5, 0.5),
-		position = UDim2.fromScale(0.5, 0.035),
-		size = UDim2.fromScale(0.3, 0.09),
-		rotation = -3,
-		color = C.Accent,
-		depth = 5,
-		maxSize = 56,
-		zIndex = 553,
-	})
-
-	local grid = theme.scroller(results, {
-		Position = UDim2.fromScale(0.04, 0.12),
-		Size = UDim2.fromScale(0.92, 0.76),
-	}, true)
-	theme.new("UIGridLayout", {
-		CellSize = UDim2.fromOffset(110, 140),
-		CellPadding = UDim2.fromOffset(14, 14),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-	}, grid)
-
-	local continueBtn = theme.button(results, "CONTINUE", {
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 0.97),
-		Size = UDim2.fromScale(0.4, 0.09),
-		BackgroundColor3 = C.Green,
-		ZIndex = 560,
-		Shadow = 5,
-	}, 28)
-
-	SummonReveal._reel      = reel
+	local reelFrame = UI.get("ReelFrame", gui)
 	SummonReveal._reelFrame = reelFrame
-	SummonReveal._glow      = glow
-	SummonReveal._marker    = marker
-	SummonReveal._tris      = { topTri, botTri }
-	SummonReveal._results   = results
-	SummonReveal._grid      = grid
-	SummonReveal._continue  = continueBtn
+	SummonReveal._reelPos   = reelFrame.Position
+	SummonReveal._reel      = UI.get("Reel", reelFrame)
+	SummonReveal._glow      = UI.get("Glow", reelFrame)
+	SummonReveal._marker    = UI.get("Marker", reelFrame)
+	SummonReveal._tris      = { UI.get("TopArrow", reelFrame), UI.get("BottomArrow", reelFrame) }
+	SummonReveal._progress  = UI.get("Progress", gui)
+	SummonReveal._skipBtn   = UI.get("Skip", gui)
+	SummonReveal._results   = UI.get("Results", gui)
+	SummonReveal._grid      = UI.get("Content/Grid", SummonReveal._results)
+	SummonReveal._continue  = UI.get("Content/Continue", SummonReveal._results)
+	local pop = SummonReveal._results:FindFirstChild("Header")
+	pop = pop and pop:FindFirstChild("Title") and pop.Title:FindFirstChild("Pop")
+	SummonReveal._resultsPop = pop
 end
 
 -- ---------------------------------------------------------------
--- CARD BUILDERS
+-- CARD BUILDERS  (copies of Templates/RevealCard)
 -- ---------------------------------------------------------------
--- Manga card dressing: ink rim outside the rarity outline, hard shadow,
--- rarity-tinted screentone.
-local function inkCard(theme, card, col)
-	local INK = theme.Colors.Ink
-	local rim = theme.new("Frame", { Name = "InkRim", BackgroundTransparency = 1, ZIndex = card.ZIndex })
-	theme.new("UIStroke", {
-		Color = INK, Thickness = 2,
-		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-		LineJoinMode = Enum.LineJoinMode.Miter,
-	}, rim)
-	theme.deco(card, rim, { l = -3, t = -3, r = 3, b = 3 })
-	theme.shadow(card, 5, INK, 5)
-	local dots = theme.halftone(card, { color = col, tile = 18, transparency = 0.55 })
-	if dots then dots.ZIndex = card.ZIndex end
-end
--- Returns the card and a record the reactive loop animates.
-local function makeReelCard(ctx, template, index, parentReel)
-	local theme = ctx.theme
-	local C = theme.Colors
+local function fillCard(ctx, card, template)
+	local UI = ctx.ui
+	local C = UI.Colors
 	local col = glowColor(ctx, template.Rarity)
 
-	local card = theme.new("Frame", {
-		Name = "Card",
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		BorderSizePixel = 0,
-		AnchorPoint = Vector2.new(0.5, 0.5), -- scale grows from the card's center
-		Size = UDim2.new(0, CARD_W, 0, CARD_H),
-		Position = UDim2.new(0, index * (CARD_W + CARD_GAP) + CARD_W / 2, 0.5, 0),
-		ZIndex = 503,
-	}, parentReel)
-	theme.sharpCorner(card)
-	theme.new("UIGradient", {
-		Rotation = 90,
-		Color = ColorSequence.new(col:Lerp(C.Panel, 0.55), C.Bg),
-	}, card)
-	local scale = theme.new("UIScale", { Scale = 1 }, card)
-
+	card.BackgroundColor3 = col:Lerp(C.Bg, 0.45)
 	local rarityCol = addRarityOutline(ctx, card, template.Rarity)
-	inkCard(theme, card, col)
 
 	local hasIcon = type(template.Icon) == "string" and template.Icon ~= ""
-	local portrait = theme.new("ImageLabel", {
-		BackgroundColor3 = col:Lerp(C.Bg, 0.7),
-		BackgroundTransparency = 0.2,
-		BorderSizePixel = 0,
-		Image = hasIcon and template.Icon or "",
-		ScaleType = Enum.ScaleType.Fit,
-		Position = UDim2.fromScale(0.07, 0.06),
-		Size = UDim2.fromScale(0.86, 0.6),
-		ZIndex = 504,
-	}, card)
-	theme.sharpCorner(portrait)
-	theme.outline(portrait, 2)
-
-	if not hasIcon then
-		theme.label(portrait, string.sub(tostring(template.Name or "?"), 1, 1), {
-			Size = UDim2.fromScale(1, 1),
-			TextColor3 = col,
-			Font = Enum.Font.GothamBlack,
-			ZIndex = 505,
-		}, 64)
+	local portrait = card:FindFirstChild("Portrait")
+	if portrait then
+		portrait.Image = hasIcon and template.Icon or ""
+		portrait.BackgroundColor3 = col:Lerp(C.Bg, 0.7)
 	end
+	local initial = card:FindFirstChild("Initial")
+	if initial then
+		initial.Visible = not hasIcon
+		initial.Text = string.upper(string.sub(tostring(template.Name or "?"), 1, 1))
+	end
+	UI.get("UnitName", card).Text = tostring(template.Name or "?")
+	local rt = UI.get("RarityText", card)
+	rt.Text = string.upper(tostring(template.Rarity or "?"))
+	rt.TextColor3 = ctx.rarityColor(template.Rarity) or rarityCol
+	return col
+end
 
-	theme.label(card, tostring(template.Name or "?"), {
-		Position = UDim2.fromScale(0.05, 0.69),
-		Size = UDim2.fromScale(0.9, 0.15),
-		TextWrapped = true,
-		Font = Enum.Font.GothamBlack,
-		ZIndex = 505,
-	}, 14)
-	theme.label(card, string.upper(tostring(template.Rarity or "?")), {
-		Position = UDim2.fromScale(0.05, 0.86),
-		Size = UDim2.fromScale(0.9, 0.1),
-		TextColor3 = rarityCol,
-		Font = Enum.Font.GothamBold,
-		ZIndex = 505,
-	}, 11)
-
-	-- gloss sheen across the top half
-	local gloss = theme.new("Frame", {
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		BorderSizePixel = 0,
-		Size = UDim2.fromScale(1, 0.5),
-		ZIndex = 506,
-		Active = false,
-	}, card)
-	theme.sharpCorner(gloss)
-	theme.new("UIGradient", {
-		Rotation = 90,
-		Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.82),
-			NumberSequenceKeypoint.new(1, 1),
-		}),
-	}, gloss)
-
+-- Returns the card and a record the reactive loop animates.
+local function makeReelCard(ctx, template, index, parentReel)
+	local card = ctx.ui.clone("RevealCard", nil, { Name = "Card" })
+	card.AnchorPoint = Vector2.new(0.5, 0.5) -- scale grows from the card's center
+	card.Size = UDim2.new(0, CARD_W, 0, CARD_H)
+	card.Position = UDim2.new(0, index * (CARD_W + CARD_GAP) + CARD_W / 2, 0.5, 0)
+	local col = fillCard(ctx, card, template)
+	local scale = ctx.ui.new("UIScale", { Scale = 1 }, card)
+	card.Parent = parentReel
 	return { card = card, scale = scale, glow = col, rarity = template.Rarity, template = template }
 end
 
 local function makeResultCard(ctx, template, layoutOrder)
-	local theme = ctx.theme
-	local C = theme.Colors
-	local col = glowColor(ctx, template.Rarity)
-
-	local card = theme.new("Frame", {
-		Name = "ResultCard",
-		BackgroundColor3 = Color3.new(1, 1, 1),
-		BorderSizePixel = 0,
-		LayoutOrder = layoutOrder,
-	}, SummonReveal._grid)
-	theme.sharpCorner(card)
-	theme.new("UIGradient", {
-		Rotation = 90,
-		Color = ColorSequence.new(col:Lerp(C.Panel, 0.55), C.Bg),
-	}, card)
-
-	local rarityCol = addRarityOutline(ctx, card, template.Rarity)
-	inkCard(theme, card, col)
-
-	local hasIcon = type(template.Icon) == "string" and template.Icon ~= ""
-	local portrait = theme.new("ImageLabel", {
-		BackgroundColor3 = col:Lerp(C.Bg, 0.7),
-		BackgroundTransparency = 0.2,
-		BorderSizePixel = 0,
-		Image = hasIcon and template.Icon or "",
-		ScaleType = Enum.ScaleType.Fit,
-		Position = UDim2.fromScale(0.08, 0.06),
-		Size = UDim2.fromScale(0.84, 0.6),
-		ZIndex = 551,
-	}, card)
-	theme.sharpCorner(portrait)
-	theme.outline(portrait, 2)
-
-	if not hasIcon then
-		theme.label(portrait, string.sub(tostring(template.Name or "?"), 1, 1), {
-			Size = UDim2.fromScale(1, 1),
-			TextColor3 = col,
-			Font = Enum.Font.GothamBlack,
-		}, 44)
-	end
-
-	theme.label(card, tostring(template.Name or "?"), {
-		Position = UDim2.fromScale(0.05, 0.68),
-		Size = UDim2.fromScale(0.9, 0.16),
-		TextWrapped = true,
-		Font = Enum.Font.GothamBlack,
-	}, 13)
-	theme.label(card, string.upper(tostring(template.Rarity or "?")), {
-		Position = UDim2.fromScale(0.05, 0.85),
-		Size = UDim2.fromScale(0.9, 0.11),
-		TextColor3 = rarityCol,
-		Font = Enum.Font.GothamBold,
-	}, 10)
+	local card = ctx.ui.clone("RevealCard", nil, { Name = "ResultCard", LayoutOrder = layoutOrder })
+	fillCard(ctx, card, template)
 
 	-- pop in, staggered
-	local s = theme.new("UIScale", { Scale = 0 }, card)
+	local s = ctx.ui.new("UIScale", { Scale = 0 }, card)
+	card.Parent = SummonReveal._grid
 	TweenService:Create(s,
 		TweenInfo.new(0.3, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, math.min(layoutOrder * 0.025, 0.6)),
 		{ Scale = 1 }):Play()
@@ -680,7 +355,7 @@ end
 
 local function clearResults()
 	for _, c in ipairs(SummonReveal._grid:GetChildren()) do
-		if c:IsA("GuiObject") then c:Destroy() end
+		if c:IsA("GuiObject") and not c:GetAttribute("Keep") then c:Destroy() end
 	end
 end
 
@@ -717,7 +392,7 @@ end
 
 -- Plays a single reel scroll. Returns outcome ("completed"/"cancelled"), record of the target.
 local function playOneReel(ctx, target, fillerPool, cancelState)
-	local C = ctx.theme.Colors
+	local C = ctx.ui.Colors
 	local finalX, records, targetIndex = buildReelFor(ctx, target, fillerPool)
 
 	local reel, reelFrame = SummonReveal._reel, SummonReveal._reelFrame
@@ -797,18 +472,18 @@ end
 -- LANDING: pop, flash, shake, rings, rarity sound, model
 -- ---------------------------------------------------------------
 local function ring(ctx, color, delay, thickness)
-	local theme = ctx.theme
+	local UI = ctx.ui
 	task.delay(delay, function()
 		if not gui then return end
-		local f = theme.new("Frame", {
+		local f = UI.new("Frame", {
 			BackgroundTransparency = 1,
 			AnchorPoint = Vector2.new(0.5, 0.5),
 			Position = UDim2.fromScale(0.5, 0.42),
 			Size = UDim2.fromOffset(120, 120),
 			ZIndex = 525,
 		}, gui)
-		theme.new("UICorner", { CornerRadius = UDim.new(1, 0) }, f)
-		local st = theme.new("UIStroke", {
+		UI.new("UICorner", { CornerRadius = UDim.new(1, 0) }, f)
+		local st = UI.new("UIStroke", {
 			Color = color, Thickness = thickness, Transparency = 0.1,
 			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 		}, f)
@@ -821,7 +496,7 @@ local function ring(ctx, color, delay, thickness)
 end
 
 local function landing(ctx, rec, template)
-	local theme = ctx.theme
+	local UI = ctx.ui
 	local rank = RANK[template.Rarity] or 1
 	local col = rec.glow
 
@@ -833,7 +508,7 @@ local function landing(ctx, rec, template)
 		{ Scale = 1.3 }):Play()
 
 	-- flash over the reel
-	local flash = theme.new("Frame", {
+	local flash = UI.new("Frame", {
 		BackgroundColor3 = col:Lerp(Color3.new(1, 1, 1), 0.5),
 		BackgroundTransparency = 0.3,
 		BorderSizePixel = 0,
@@ -857,7 +532,7 @@ local function landing(ctx, rec, template)
 	if rank >= 4 then
 		task.spawn(function()
 			local frame = SummonReveal._reelFrame
-			local base = UDim2.fromScale(0.5, 0.42)
+			local base = SummonReveal._reelPos
 			local amp = rank * 1.2
 			local t0 = os.clock()
 			while os.clock() - t0 < 0.3 do
@@ -883,6 +558,11 @@ local function showResults(ctx, templates)
 		makeResultCard(ctx, t, i)
 	end
 	SummonReveal._results.Visible = true
+	local pop = SummonReveal._resultsPop
+	if pop then
+		pop.Scale = 0.4
+		TweenService:Create(pop, TweenInfo.new(0.45, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Scale = 1 }):Play()
+	end
 	SummonReveal._skipBtn.Visible = false
 	SummonReveal._reelFrame.Visible = false
 	SummonReveal._header.Visible = false
@@ -916,7 +596,7 @@ function SummonReveal.play(ctx, templates, onDone)
 	SummonReveal._skipBtn.Visible = true
 	SummonReveal._reelFrame.Visible = true
 	SummonReveal._header.Visible = true
-	SummonReveal._header.Text = "SUMMONING..."
+	ctx.ui.setText(SummonReveal._header, "SUMMONING...")
 	SummonReveal._progress.Visible = true
 
 	local skipConn
@@ -936,7 +616,7 @@ function SummonReveal.play(ctx, templates, onDone)
 	for i = 1, animatedCount do
 		if session.cancelled then break end
 		SummonReveal._progress.Text = i .. " / " .. total
-		SummonReveal._header.Text = "SUMMONING  " .. i .. " / " .. total
+		ctx.ui.setText(SummonReveal._header, "SUMMONING  " .. i .. " / " .. total)
 		local outcome, rec = playOneReel(ctx, templates[i], fillerPool, session)
 		if outcome == "cancelled" then break end
 
@@ -951,9 +631,10 @@ function SummonReveal.play(ctx, templates, onDone)
 
 	showResults(ctx, templates)
 
-	local conn
-	conn = SummonReveal._continue.Activated:Connect(function()
+	local conn, closeConn
+	local function finishReveal()
 		conn:Disconnect()
+		if closeConn then closeConn:Disconnect() end
 		gui.Visible = false
 		if ctx.manager and ctx.manager.blurOff then
 			ctx.manager.blurOff("reveal")
@@ -964,7 +645,11 @@ function SummonReveal.play(ctx, templates, onDone)
 			currentSession = nil
 		end
 		if onDone then onDone() end
-	end)
+	end
+	conn = SummonReveal._continue.Activated:Connect(finishReveal)
+	local close = SummonReveal._results:FindFirstChild("Header")
+	close = close and close:FindFirstChild("Close")
+	if close then closeConn = close.Activated:Connect(finishReveal) end
 end
 
 return SummonReveal
