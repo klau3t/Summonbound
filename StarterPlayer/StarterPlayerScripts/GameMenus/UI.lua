@@ -364,35 +364,20 @@ function UI.isAnimatedRarity(rarityValue)
 end
 
 ------------------------------------------------------------------
--- ORBIT OUTLINE  (comets circling a frame's outline)
+-- CARD GLOW  (spinning gradient border + shine sweep + glow pulse)
 ------------------------------------------------------------------
--- UI.orbitOutline(target, opts) -> handle
---   opts.colors    : array of Color3 (head -> tail). Default: yellow -> red.
---   opts.rainbow   : true for shifting rainbow comets
---   opts.comets    : how many comets chase each other (default 2)
---   opts.segments  : trail length in pieces (default 16)
---   opts.speed     : pixels per second around the outline (default 140)
---   opts.size      : head size in pixels (default 7)
---   opts.stroke    : true (default) adds a softly rotating gradient outline
--- handle:setColors(colorsArray), handle:setRainbow(), handle:setSpeed(n),
--- handle:setStroke(bool), handle:destroy()
--- Stops automatically when the target is destroyed; skips work while hidden.
-local orbitTargets = {}
-local orbitActive = false
-
-local function perimeterPoint(s, W, H)
-	local P = 2 * (W + H)
-	s = ((s % P) + P) % P
-	if s < W then
-		return s, 0
-	elseif s < W + H then
-		return W, s - W
-	elseif s < 2 * W + H then
-		return W - (s - W - H), H
-	else
-		return 0, H - (s - 2 * W - H)
-	end
-end
+-- UI.cardGlow(target) -> handle
+-- handle:setStyle(style) where style is nil (effect off) or a table:
+--   colors    : array of Color3 for the border gradient (or rainbow = true)
+--   spin      : border rotation speed in degrees per second (0 = still)
+--   thickness : border thickness in pixels
+--   pulse     : true to breathe the border's brightness
+--   shine     : true for a glossy sweep across the card every few seconds
+-- handle:destroy()
+-- Follows the target's rounded corners; skips work while hidden.
+local glowTargets = {}
+local glowActive = false
+local SHINE_PERIOD = 2.4 -- seconds between shine sweeps
 
 local function isShown(gui)
 	local node = gui
@@ -405,154 +390,103 @@ local function isShown(gui)
 	return node ~= nil
 end
 
-local function sampleColors(colors, a)
-	local n = #colors
-	if n == 1 then return colors[1] end
-	local x = a * (n - 1)
-	local i = math.clamp(math.floor(x) + 1, 1, n - 1)
-	return colors[i]:Lerp(colors[i + 1], x - (i - 1))
+local function colorSeq(colors)
+	if #colors == 1 then return ColorSequence.new(colors[1]) end
+	local keys = {}
+	for k, col in ipairs(colors) do
+		keys[k] = ColorSequenceKeypoint.new((k - 1) / (#colors - 1), col)
+	end
+	return ColorSequence.new(keys)
 end
 
-local function startOrbitLoop()
-	if orbitActive then return end
-	orbitActive = true
+local function startGlowLoop()
+	if glowActive then return end
+	glowActive = true
 	RunService.RenderStepped:Connect(function()
 		local t = os.clock()
-		for i = #orbitTargets, 1, -1 do
-			local o = orbitTargets[i]
-			if o.dead or not o.target.Parent then
-				table.remove(orbitTargets, i)
-			elseif isShown(o.target) then
-				o.update(t)
+		for i = #glowTargets, 1, -1 do
+			local g = glowTargets[i]
+			if g.dead or not g.target.Parent then
+				table.remove(glowTargets, i)
+			elseif g.style and isShown(g.target) then
+				g.update(t)
 			end
 		end
 	end)
 end
 
-function UI.orbitOutline(target, opts)
-	opts = opts or {}
-	local handle = {
-		colors   = opts.colors or {
-			Color3.fromRGB(255, 240, 120),
-			Color3.fromRGB(255, 190, 0),
-			Color3.fromRGB(255, 45, 85),
-		},
-		rainbow  = opts.rainbow == true,
-		speed    = opts.speed or 140,
-		dead     = false,
-	}
-	local comets   = opts.comets or 2
-	local segments = opts.segments or 16
-	local headSize = opts.size or 7
-	local spacing  = math.max(3, headSize * 0.8)
+function UI.cardGlow(target)
+	local handle = { target = target, dead = false }
+
+	-- match the card's corner (the card or its Fill carries the UICorner)
+	local fill = target:FindFirstChild("Fill")
+	local srcCorner = target:FindFirstChildOfClass("UICorner") or (fill and fill:FindFirstChildOfClass("UICorner"))
+	local radius = srcCorner and srcCorner.CornerRadius or UDim.new(0, 6)
 
 	local container = UI.new("Frame", {
-		Name = "OrbitOutline",
+		Name = "CardGlow",
 		BackgroundTransparency = 1,
 		Size = UDim2.fromScale(1, 1),
 		ZIndex = target.ZIndex + 2,
+		Visible = false,
 		Active = false,
 	}, target)
-
-	-- Rotating gradient outline under the comets. Always created so it can be
-	-- toggled later with handle:setStroke(bool).
+	UI.new("UICorner", { CornerRadius = radius }, container)
 	local stroke = UI.new("UIStroke", {
 		Color = Color3.new(1, 1, 1),
-		Thickness = 2,
-		Transparency = 0.25,
-		Enabled = opts.stroke ~= false,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		LineJoinMode = Enum.LineJoinMode.Round,
 	}, container)
 	local strokeGrad = UI.new("UIGradient", {}, stroke)
 
-	local pieces = {}
-	for c = 1, comets do
-		pieces[c] = {}
-		for s = 1, segments do
-			local piece = UI.new("Frame", {
-				BackgroundColor3 = Color3.new(1, 1, 1),
-				BorderSizePixel = 0,
-				AnchorPoint = Vector2.new(0.5, 0.5),
-				Size = UDim2.fromOffset(headSize, headSize),
-				ZIndex = target.ZIndex + 3 + ((s == 1) and 1 or 0),
-				Active = false,
-			}, container)
-			if s == 1 then
-				-- inked head so the comet reads on white paper
-				UI.new("UIStroke", {
-					Color = Color3.new(0, 0, 0), Thickness = 1.5,
-					ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-				}, piece)
-			end
-			pieces[c][s] = piece
-		end
-	end
+	-- white band that slides diagonally across the card
+	local shine = UI.new("Frame", {
+		Name = "Shine",
+		BackgroundColor3 = Color3.new(1, 1, 1),
+		BorderSizePixel = 0,
+		Size = UDim2.fromScale(1, 1),
+		ZIndex = target.ZIndex + 2,
+		Active = false,
+	}, container)
+	UI.new("UICorner", { CornerRadius = radius }, shine)
+	local shineGrad = UI.new("UIGradient", {
+		Rotation = 25,
+		Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 1),
+			NumberSequenceKeypoint.new(0.42, 1),
+			NumberSequenceKeypoint.new(0.5, 0.55),
+			NumberSequenceKeypoint.new(0.58, 1),
+			NumberSequenceKeypoint.new(1, 1),
+		}),
+	}, shine)
 
-	local function refreshStrokeColors()
-		if handle.rainbow then
-			strokeGrad.Color = UI.Gradients.Rainbow
-		else
-			local keys = {}
-			local n = #handle.colors
-			for k, col in ipairs(handle.colors) do
-				keys[k] = ColorSequenceKeypoint.new(n == 1 and 0 or (k - 1) / (n - 1), col)
-			end
-			if n == 1 then keys[2] = ColorSequenceKeypoint.new(1, handle.colors[1]) end
-			strokeGrad.Color = ColorSequence.new(keys)
-		end
-	end
-	refreshStrokeColors()
-
-	handle.target = target
 	handle.update = function(t)
-		strokeGrad.Rotation = (t * 70) % 360
-
-		local W, H = container.AbsoluteSize.X, container.AbsoluteSize.Y
-		if W <= 0 or H <= 0 then return end
-		local P = 2 * (W + H)
-		local head = (t * handle.speed) % P
-
-		for c = 1, comets do
-			local hs = head + (c - 1) * P / comets
-			for s = 1, segments do
-				local piece = pieces[c][s]
-				local a = (s - 1) / math.max(segments - 1, 1)
-				local x, y = perimeterPoint(hs - (s - 1) * spacing, W, H)
-				piece.Position = UDim2.fromOffset(x, y)
-				local size = headSize * (1 - a * 0.7)
-				piece.Size = UDim2.fromOffset(size, size)
-				piece.BackgroundTransparency = (a ^ 1.2) * 0.9
-				if handle.rainbow then
-					piece.BackgroundColor3 = Color3.fromHSV((t * 0.3 - a * 0.25 + c * 0.5) % 1, 0.8, 1)
-				else
-					piece.BackgroundColor3 = sampleColors(handle.colors, a)
-				end
-			end
+		local s = handle.style
+		strokeGrad.Rotation = (t * (s.spin or 0)) % 360
+		stroke.Transparency = s.pulse and (0.35 - 0.35 * math.sin(t * 4) ^ 2) or 0
+		if s.shine then
+			-- sweep for the first 40% of each period, then rest
+			local p = (t % SHINE_PERIOD) / SHINE_PERIOD
+			shineGrad.Offset = Vector2.new(math.min(p / 0.4, 1) * 2.4 - 1.2, 0)
 		end
 	end
 
-	function handle:setColors(colors)
-		self.colors = colors
-		self.rainbow = false
-		refreshStrokeColors()
-	end
-	function handle:setRainbow()
-		self.rainbow = true
-		refreshStrokeColors()
-	end
-	function handle:setSpeed(speed)
-		self.speed = speed
-	end
-	function handle:setStroke(visible)
-		stroke.Enabled = visible == true
+	function handle:setStyle(style)
+		self.style = style
+		container.Visible = style ~= nil
+		if not style then return end
+		strokeGrad.Color = style.rainbow and UI.Gradients.Rainbow or colorSeq(style.colors)
+		stroke.Thickness = style.thickness or 3
+		shine.Visible = style.shine == true
+		self.update(os.clock())
 	end
 	function handle:destroy()
 		self.dead = true
 		container:Destroy()
 	end
 
-	table.insert(orbitTargets, handle)
-	startOrbitLoop()
+	table.insert(glowTargets, handle)
+	startGlowLoop()
 	return handle
 end
 

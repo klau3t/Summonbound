@@ -24,8 +24,9 @@
 	  it shows a big black "?".
 
 	OUTLINES
-	  Comets circle each card's outline (UI.orbitOutline); their look
-	  depends on the card's state (ready / next / claimed / locked).
+	  Each card has a UI.cardGlow border whose look depends on its state: the
+	  claimable card spins, pulses and gets a shine sweep (rainbow on day 7),
+	  the next one breathes softly, claimed ones stay green, locked ones are plain.
 
 	LAYOUT (StarterGui > GameMenus > DailyMenu)
 	  Content/Days/Day1..Day7   Fill (+ Border), Day, RewardIcon, RewardName,
@@ -202,43 +203,24 @@ function DailyMenu.build(ctx)
 	end
 
 	------------------------------------------------------------------
-	-- ORBIT STYLES  (colors run head -> tail of each comet)
+	-- GLOW STYLES  (UI.cardGlow; false = no effect)
 	------------------------------------------------------------------
 	local STYLES = {
 		ready = {
-			colors = { Color3.fromRGB(255, 255, 220), C.Hot, C.Accent },
-			speed = 260, stroke = true,
+			colors = { Color3.fromRGB(255, 255, 230), C.Hot, C.Orange, C.Hot, Color3.fromRGB(255, 255, 230) },
+			spin = 200, thickness = 4, pulse = true, shine = true,
 		},
-		ready7 = { rainbow = true, speed = 300, stroke = true },
-		next = {
-			colors = { Color3.fromRGB(255, 220, 150), C.Accent, Color3.fromRGB(150, 70, 40) },
-			speed = 95, stroke = false,
-		},
-		claimed = {
-			colors = { Color3.fromRGB(200, 255, 215), C.Green, Color3.fromRGB(35, 130, 75) },
-			speed = 70, stroke = false,
-		},
-		locked = {
-			colors = { Color3.fromRGB(165, 125, 185), Color3.fromRGB(105, 75, 125), Color3.fromRGB(60, 40, 80) },
-			speed = 45, stroke = false,
-		},
-		locked7 = {
-			colors = { Color3.fromRGB(240, 150, 255), Color3.fromRGB(170, 80, 220), Color3.fromRGB(80, 30, 130) },
-			speed = 80, stroke = false,
-		},
+		ready7 = { rainbow = true, spin = 240, thickness = 4.5, pulse = true, shine = true },
+		next = { colors = { C.Hot, C.Orange }, spin = 60, thickness = 3, pulse = true },
+		claimed = { colors = { C.Green }, thickness = 3 },
+		locked = false,
+		locked7 = { colors = { Color3.fromRGB(240, 150, 255), Color3.fromRGB(110, 40, 180) }, spin = 50, thickness = 3 },
 	}
 
-	local function applyOrbitStyle(c, key)
+	local function applyGlowStyle(c, key)
 		if c.styleKey == key then return end
 		c.styleKey = key
-		local style = STYLES[key]
-		if style.rainbow then
-			c.orbit:setRainbow()
-		else
-			c.orbit:setColors(style.colors)
-		end
-		c.orbit:setSpeed(style.speed)
-		c.orbit:setStroke(style.stroke)
+		c.glow:setStyle(STYLES[key] or nil)
 	end
 
 	------------------------------------------------------------------
@@ -339,18 +321,8 @@ function DailyMenu.build(ctx)
 			icon = nil
 		end
 
-		-- comets circling the card's outline
-		local orbit = UI.orbitOutline(card, {
-			colors = STYLES.locked.colors,
-			speed = STYLES.locked.speed,
-			comets = (day == 7) and 3 or 2,
-			segments = (day == 7) and 20 or 16,
-			size = (day == 7) and 9 or 7,
-			stroke = false,
-		})
-
 		local c = {
-			card = card, fill = fill, stroke = st, status = status, orbit = orbit, styleKey = "locked",
+			card = card, fill = fill, stroke = st, status = status, glow = UI.cardGlow(card), styleKey = "locked",
 			reward = reward, icon = icon, name = name, nameLimit = nameLimit,
 			nameStroke = name:FindFirstChildOfClass("UIStroke"),
 			nameMaxSize = nameMaxSize,
@@ -392,14 +364,14 @@ function DailyMenu.build(ctx)
 				c.stroke.Thickness = 2
 				c.status.Text = "✓ CLAIMED"
 				c.status.TextColor3 = C.Green
-				applyOrbitStyle(c, "claimed")
+				applyGlowStyle(c, "claimed")
 			elseif day == daily.day and ready then
 				c.fill.BackgroundColor3 = stateBg(color, "ready", silhouette)
 				c.stroke.Color = epic and (ctx.rarityColor("Epic") or C.Accent) or C.Accent
 				c.stroke.Thickness = 3
 				c.status.Text = "★ CLAIM!"
 				c.status.TextColor3 = C.Hot
-				applyOrbitStyle(c, epic and "ready7" or "ready")
+				applyGlowStyle(c, epic and "ready7" or "ready")
 			else
 				local nextUp = (day == daily.day)
 				c.fill.BackgroundColor3 = stateBg(color, nextUp and "next" or "locked", silhouette)
@@ -407,7 +379,7 @@ function DailyMenu.build(ctx)
 				c.stroke.Thickness = 2
 				c.status.Text = nextUp and "NEXT" or "LOCKED"
 				c.status.TextColor3 = C.SubText
-				applyOrbitStyle(c, nextUp and "next" or (epic and "locked7" or "locked"))
+				applyGlowStyle(c, nextUp and "next" or (epic and "locked7" or "locked"))
 			end
 		end
 		if ready then
