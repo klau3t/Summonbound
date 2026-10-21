@@ -92,10 +92,10 @@ name, fill in data and make them work; they don't draw anything except short eff
 Rojo does not manage StarterGui, so your edits in Studio stay; re-importing the file
 would replace them.
 
-**Anime theme**: the live GUI is restyled by `tools/anime-theme.lua` (dark panels with
-orange/red neon accents, rounded corners, thick black outlines, 3D button lips, a quiet
-halftone panel background from `AssetIds.Theme`, Builder Sans). Paste it into the
-Command Bar after re-importing the rbxmx, or after changing its `REMAP` colours (it resets
+**Studs theme**: the live GUI is restyled by `tools/anime-theme.lua` (see-through dark
+panels, a bright header colour per menu, vivid buttons with the Lego stud texture from
+`AssetIds.Theme` / `Assets/UI/Studs`, near-square corners, Fredoka One). Paste it into the
+Command Bar after re-importing the rbxmx, or after changing its colours (it resets
 from `ServerStorage.GameMenus_NeonBackup` first, so Studio edits to the themed GUI are lost).
 
 **Editing it in Studio**

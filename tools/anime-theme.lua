@@ -1,16 +1,16 @@
 -- Studio Command Bar helper (NOT a project script).
--- Restyles StarterGui.GameMenus into a Roblox-anime look: dark panels with orange/red
--- neon accents, rounded corners, thick black outlines, 3D button lips, a quiet halftone
--- panel background, Builder Sans lettering with a light black outline.
+-- Restyles StarterGui.GameMenus into a "studs" Roblox look: see-through dark panels with
+-- thin black borders, a bright header colour per menu, vivid solid buttons with a Lego
+-- stud texture, near-square corners and Fredoka One lettering with a black outline.
 -- Only looks change; every name the menu scripts use stays. Undo with Ctrl+Z.
 --
 -- Re-running: an already themed GUI is first reset from ServerStorage.GameMenus_NeonBackup
--- (so tweak REMAP below and run again). A fresh / re-imported GUI becomes the new backup.
--- Manual Studio edits made to the themed GUI are lost on a re-run.
+-- (so tweak the colours below and run again). A fresh / re-imported GUI becomes the new
+-- backup. Manual Studio edits made to the themed GUI are lost on a re-run.
 
 local CHS = game:GetService("ChangeHistoryService")
 local AssetIds = require(game.ReplicatedStorage.AssetIds:Clone()) -- clone: Studio caches the module, skip stale ids
-local rec = CHS:TryBeginRecording("Anime UI theme")
+local rec = CHS:TryBeginRecording("Studs UI theme")
 
 local gui = game.StarterGui:FindFirstChild("GameMenus")
 assert(gui, "StarterGui.GameMenus not found")
@@ -31,31 +31,40 @@ gui:SetAttribute("AnimeTheme", true)
 local function rgb(r, g, b) return Color3.fromRGB(r, g, b) end
 local function key(c) return string.format("%d,%d,%d", math.round(c.R * 255), math.round(c.G * 255), math.round(c.B * 255)) end
 local BLACK = rgb(0, 0, 0)
+local STUDS = AssetIds.Theme.Studs
 
--- original Neon Shonen colour -> anime colour
+-- original Neon Shonen colour -> studs colour
 local REMAP = {
-	["27,33,84"] = rgb(40, 34, 46),    -- panel top
-	["22,15,61"] = rgb(24, 21, 30),    -- panel mid / Bg
-	["42,13,68"] = rgb(36, 18, 24),    -- panel bottom
-	["29,25,80"] = rgb(46, 40, 54),    -- rows
-	["20,15,56"] = rgb(32, 28, 38),
-	["18,12,51"] = rgb(16, 14, 20),    -- deep wells
-	["20,15,53"] = rgb(16, 14, 20),
-	["32,24,74"] = rgb(52, 45, 60),    -- dark tabs
-	["59,7,80"] = rgb(44, 20, 26),
-	["159,168,255"] = rgb(255, 205, 165), -- sub text
-	["207,212,255"] = rgb(255, 228, 205), -- pale text
-	["255,61,242"] = rgb(255, 64, 88),    -- pink -> neon red
-	["57,243,255"] = rgb(255, 184, 36),   -- cyan -> neon amber
-	["122,92,255"] = rgb(255, 92, 40),    -- violet -> neon orange
+	["27,33,84"] = rgb(34, 34, 40),    -- panel body
+	["22,15,61"] = rgb(26, 26, 31),
+	["42,13,68"] = rgb(22, 22, 27),
+	["29,25,80"] = rgb(52, 52, 60),    -- rows / cells
+	["20,15,56"] = rgb(40, 40, 47),
+	["18,12,51"] = rgb(20, 20, 24),    -- deep wells
+	["20,15,53"] = rgb(20, 20, 24),
+	["32,24,74"] = rgb(62, 62, 72),    -- dark tabs
+	["59,7,80"] = rgb(46, 34, 56),
+	["159,168,255"] = rgb(205, 205, 215), -- sub text
+	["207,212,255"] = rgb(232, 232, 240), -- pale text
+	["255,61,242"] = rgb(255, 60, 130),   -- pink
+	["57,243,255"] = rgb(60, 175, 255),   -- cyan -> blue
+	["122,92,255"] = rgb(165, 75, 255),   -- violet -> purple
 }
-local HEADER = ColorSequence.new(rgb(255, 156, 30), rgb(232, 36, 52))
 
--- one friendly family everywhere, weight sets the hierarchy
-local SANS = "rbxasset://fonts/families/BuilderSans.json"
-local HEADING = Font.new(SANS, Enum.FontWeight.ExtraBold)
-local BOLD = Font.new(SANS, Enum.FontWeight.Bold)
-local BODY = Font.new(SANS, Enum.FontWeight.Medium)
+-- each menu gets its own header colour; anything else uses Default
+local HEADERS = {
+	SummonMenu   = { rgb(255, 84, 120), rgb(240, 40, 150) },
+	InventoryMenu = { rgb(80, 175, 255), rgb(40, 110, 240) },
+	DailyMenu    = { rgb(130, 215, 255), rgb(70, 160, 255) },
+	QuestMenu    = { rgb(255, 214, 60), rgb(255, 150, 30) },
+	PlayMenu     = { rgb(120, 230, 80), rgb(40, 185, 70) },
+	PartyMenu    = { rgb(255, 120, 200), rgb(225, 60, 200) },
+	TeleportMenu = { rgb(185, 110, 255), rgb(120, 70, 240) },
+	PassivesMenu = { rgb(205, 95, 255), rgb(150, 50, 230) },
+	Default      = { rgb(80, 175, 255), rgb(40, 110, 240) },
+}
+
+local FONT = Font.new("rbxasset://fonts/families/FredokaOne.json")
 
 local function remap(c) return REMAP[key(c)] or c end
 local function remapSeq(s)
@@ -82,15 +91,26 @@ local function blackBorder(obj, th)
 	s.Parent = obj
 end
 
-local function texture(parent, name, image, props)
+-- Lego stud texture laid over a coloured surface (dark surfaces stay plain)
+local function studs(parent, tile, transparency)
+	local col = parent.BackgroundColor3
+	local grad = parent:FindFirstChildOfClass("UIGradient")
+	if grad and grad.Enabled then
+		local k = grad.Color.Keypoints
+		col = k[#k].Value
+	end
+	if lum(col) < 0.3 then return end
 	local t = Instance.new("ImageLabel")
-	t.Name = name
-	t.Image = image
+	t.Name = "Studs"
+	t.Image = STUDS
 	t.BackgroundTransparency = 1
+	t.ScaleType = Enum.ScaleType.Tile
+	t.TileSize = UDim2.fromOffset(tile, tile)
+	t.ImageTransparency = transparency
 	t.Size = UDim2.fromScale(1, 1)
+	t.ZIndex = parent.ZIndex
 	t.Active = false
-	for k, v in props do t[k] = v end
-	corner(t, 18)
+	corner(t, 6)
 	t.Parent = parent
 end
 
@@ -99,6 +119,7 @@ for _, p in gui:GetChildren() do
 	if p:IsA("Frame") and p:FindFirstChild("Header") then isPanel[p] = true end
 end
 
+local heading = {}
 for i, o in gui:GetDescendants() do
 	if i % 400 == 0 then task.wait() end
 
@@ -109,17 +130,9 @@ for i, o in gui:GetDescendants() do
 	if o:IsA("TextLabel") or o:IsA("TextBox") or o:IsA("TextButton") then
 		o.TextColor3 = remap(o.TextColor3)
 		if o.Text == "✕" then o.Text = "X" end -- the ✕ glyph renders as a box in these fonts
-		local fam = o.FontFace.Family
-		if o.Text == "X" and o.Parent.Name == "Close" then
-			o.FontFace = HEADING
-		elseif o.Text:find("[\128-\255]") and utf8.len(o.Text) <= 2 then
-			-- lone icon glyphs like ♥ / ◎: keep the font that has them
-		elseif fam:find("Bangers") then
-			o.FontFace = HEADING
-		elseif o.FontFace.Weight.Value >= Enum.FontWeight.Bold.Value then
-			o.FontFace = BOLD
-		else
-			o.FontFace = BODY
+		if o.FontFace.Family:find("Bangers") then heading[o] = true end
+		if not (o.Text:find("[\128-\255]") and utf8.len(o.Text) <= 2) then
+			o.FontFace = FONT -- lone icon glyphs like ♥ / ◎ keep the font that has them
 		end
 		if o.Text ~= "" and not o:FindFirstChildOfClass("UIStroke") and lum(o.TextColor3) > 0.55 then
 			local s = Instance.new("UIStroke")
@@ -137,17 +150,14 @@ for i, o in gui:GetDescendants() do
 	if o:IsA("UIStroke") then
 		o.Color = remap(o.Color)
 		if o.ApplyStrokeMode == Enum.ApplyStrokeMode.Contextual then
-			-- text outline: solid black, chunkier on headings
+			-- text outline: solid black, a bit heavier on headings
 			o.Color = BLACK
 			o.Transparency = 0
-			local p = o.Parent
-			local heading = p:IsA("TextLabel") and p.FontFace.Weight == Enum.FontWeight.ExtraBold
-			o.Thickness = heading and 2.5 or 1.5
+			o.Thickness = heading[o.Parent] and 2.5 or 1.5
 			for _, g in o:GetChildren() do if g:IsA("UIGradient") then g.Enabled = false end end
 		elseif o.Name == "Border" then
 			o.Color = BLACK
-			o.Thickness = math.max(o.Thickness, 4)
-			o.LineJoinMode = Enum.LineJoinMode.Round
+			o.Thickness = 3
 			for _, g in o:GetChildren() do if g:IsA("UIGradient") then g.Enabled = false end end
 		end
 	end
@@ -155,74 +165,63 @@ for i, o in gui:GetDescendants() do
 	if o:IsA("UIGradient") then
 		o.Color = remapSeq(o.Color)
 		if o.Name == "Cut" or o.Name == "Shape" then
-			-- drop the diagonal cut-corner shape, round the corners instead
+			-- drop the diagonal cut-corner shape, near-square corners instead
 			o.Transparency = NumberSequence.new(0)
 			local p = o.Parent
-			if p:IsA("GuiObject") then corner(p, isPanel[p] and 18 or 10) end
-			if p.Name == "Header" then o.Color = HEADER end
+			if p:IsA("GuiObject") then corner(p, isPanel[p] and 8 or 6) end
 		end
 	end
 end
 
 for p in isPanel do
+	p.BackgroundTransparency = 0.12 -- the world shows faintly through the panel body
 	for _, n in { "GlowPink", "GlowCyan" } do
 		local g = p:FindFirstChild(n)
 		if g then g.Visible = false end
 	end
-	-- quiet manga screentone behind the content (glows used ZIndex 10)
-	texture(p, "Halftone", AssetIds.Theme.Halftone, {
-		ScaleType = Enum.ScaleType.Tile, TileSize = UDim2.fromOffset(40, 40),
-		ImageTransparency = 0.92, ZIndex = 10,
-	})
-	texture(p, "HalftoneFade", AssetIds.Theme.HalftoneFade, {
-		ScaleType = Enum.ScaleType.Stretch, ImageColor3 = rgb(255, 120, 40),
-		ImageTransparency = 0.85, ZIndex = 10,
-	})
 	local h = p.Header
-	if not h:FindFirstChildOfClass("UIStroke") then blackBorder(h, 4) end
-	for _, n in { "Stripes", "Shine" } do
-		local f = h:FindFirstChild(n)
-		if f then corner(f, 10) end
+	local c = HEADERS[p.Name] or HEADERS.Default
+	local cut = h:FindFirstChild("Cut")
+	if cut then
+		cut.Color = ColorSequence.new(c[1], c[2])
+		cut.Rotation = 90
 	end
+	if not h:FindFirstChildOfClass("UIStroke") then blackBorder(h, 3) end
+	studs(h, 28, 0.5)
 end
 
 for _, o in gui:GetDescendants() do
-	if o:IsA("UIStroke") and o.ApplyStrokeMode == Enum.ApplyStrokeMode.Border then corner(o.Parent, 10) end
-	if o:IsA("UICorner") and o.CornerRadius.Scale == 0 and o.CornerRadius.Offset < 10 then
-		o.CornerRadius = UDim.new(0, 10)
+	if o:IsA("UIStroke") and o.ApplyStrokeMode == Enum.ApplyStrokeMode.Border then corner(o.Parent, 6) end
+	if o:IsA("UICorner") and o.CornerRadius.Scale == 0 then
+		o.CornerRadius = UDim.new(0, math.clamp(o.CornerRadius.Offset, 6, 8))
+	end
+	if o.Name == "Stripes" and o:IsA("Frame") then
+		-- diagonal stripes -> studs
+		o.Visible = false
+		local holder = o.Parent
+		if holder:IsA("GuiObject") and not holder:FindFirstChild("Studs") then studs(holder, 28, 0.5) end
 	end
 	-- outline button fills that have no border yet (skip unit slots: they have a rarity stroke)
 	if o.Name == "Fill" and o:IsA("Frame") and not o:FindFirstChildOfClass("UIStroke")
 		and not o.Parent:FindFirstChildOfClass("UIStroke") then
-		blackBorder(o, 3.5)
+		blackBorder(o, 3)
 	end
 end
 
--- 3D lip: a darker, outlined slab of the button's own colour peeking out underneath
+-- buttons: icon colour fills the whole button, studs on top
 for _, fill in gui:GetDescendants() do
-	if fill.Name == "Fill" and fill:IsA("Frame") and fill.Parent:IsA("TextButton")
-		and fill:FindFirstChildOfClass("UIStroke") and not fill.Parent:FindFirstChild("Lip") then
-		local base = fill.BackgroundColor3
-		local grad = fill:FindFirstChildOfClass("UIGradient")
-		if grad and grad.Enabled then
-			local k = grad.Color.Keypoints
-			base = k[#k].Value
+	if fill.Name == "Fill" and fill:IsA("Frame") and fill.Parent:IsA("TextButton") then
+		local icon = fill.Parent:FindFirstChild("Icon")
+		local iconFill = icon and icon:FindFirstChild("Fill")
+		local cut = fill:FindFirstChild("Cut")
+		if iconFill and iconFill:IsA("UIGradient") and cut then
+			cut.Color = iconFill.Color
+			cut.Rotation = 90
+			if not icon:FindFirstChildOfClass("UIStroke") then blackBorder(icon, 2) end
 		end
-		local h, s, v = base:ToHSV()
-		local lip = Instance.new("Frame")
-		lip.Name = "Lip"
-		lip.BackgroundColor3 = Color3.fromHSV(h, math.min(1, s * 1.1), v * 0.45)
-		lip.BorderSizePixel = 0
-		lip.AnchorPoint = fill.AnchorPoint
-		lip.Size = fill.Size
-		lip.Position = fill.Position + UDim2.fromOffset(0, 6)
-		lip.ZIndex = fill.ZIndex - 1
-		lip.Active = false
-		corner(lip, 10)
-		blackBorder(lip, 3.5)
-		lip.Parent = fill.Parent
+		if not fill:FindFirstChild("Studs") then studs(fill, 24, 0.5) end
 	end
 end
 
 if rec then CHS:FinishRecording(rec, Enum.FinishRecordingOperation.Commit) end
-print("Anime UI theme applied (backup: ServerStorage.GameMenus_NeonBackup)")
+print("Studs UI theme applied (backup: ServerStorage.GameMenus_NeonBackup)")

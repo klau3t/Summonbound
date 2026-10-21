@@ -198,11 +198,10 @@ AssetIds.Animations = {
 }
 
 ------------------------------------------------------------------
--- UI THEME TEXTURES  (Assets/UI/Manga, used by tools/anime-theme.lua)
+-- UI THEME TEXTURES  (Assets/UI/Studs, used by tools/anime-theme.lua)
 ------------------------------------------------------------------
 AssetIds.Theme = {
-	Halftone     = 127948365392167,
-	HalftoneFade = 98246286085879,
+	Studs = 104506586853195,
 }
 
 ------------------------------------------------------------------

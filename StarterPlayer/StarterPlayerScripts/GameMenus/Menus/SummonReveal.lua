@@ -216,7 +216,7 @@ local function showModel(ctx, template, color, rank)
 			Text = tostring(template.Name or "?"),
 			TextColor3 = color,
 			TextTransparency = 1,
-			FontFace = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.ExtraBold),
+			FontFace = Font.new("rbxasset://fonts/families/FredokaOne.json"),
 			TextScaled = true,
 			TextWrapped = true,
 			ZIndex = 531,
