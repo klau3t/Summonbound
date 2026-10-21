@@ -201,7 +201,8 @@ AssetIds.Animations = {
 -- UI THEME TEXTURES  (Assets/UI/Studs, used by tools/anime-theme.lua)
 ------------------------------------------------------------------
 AssetIds.Theme = {
-	Studs = 104506586853195,
+	Studs     = 104506586853195,
+	BackArrow = 109303025437428,
 }
 
 ------------------------------------------------------------------

@@ -93,6 +93,16 @@ function SummonMenu.build(ctx)
 		end
 	end
 
+	-- currency picture from MenuConfig.Currencies (AssetIds), nil when unset
+	local function currencyIcon(name)
+		for _, cur in ipairs(ctx.asTable(ctx.config.Currencies)) do
+			if cur.Name == name and cur.Icon and cur.Icon ~= "" then
+				return cur.Icon
+			end
+		end
+		return nil
+	end
+
 	local function refreshSummonButtons()
 		for _, b in ipairs(summonButtons) do
 			b:Destroy()
@@ -107,7 +117,28 @@ function SummonMenu.build(ctx)
 			UI.setLook(b, activeTabKey == "Coins" and "Coins" or nil)
 			local costLabel = b:FindFirstChild("Cost")
 			if costLabel then
-				costLabel.Text = ctx.commas(cost.Amount) .. " " .. string.upper(cost.Currency)
+				local icon = currencyIcon(cost.Currency)
+				costLabel.Text = ctx.commas(cost.Amount) .. (icon and "" or (" " .. string.upper(cost.Currency)))
+				if icon then
+					-- currency picture just left of the amount; the pair stays centred
+					local basePos = costLabel.Position
+					local img = UI.new("ImageLabel", {
+						Name = "CurrencyIcon",
+						Image = icon,
+						BackgroundTransparency = 1,
+						AnchorPoint = Vector2.new(1, 0.5),
+						ZIndex = costLabel.ZIndex,
+					}, costLabel)
+					local function place()
+						local h = costLabel.AbsoluteSize.Y * 1.3
+						img.Size = UDim2.fromOffset(h, h)
+						costLabel.Position = basePos + UDim2.fromOffset((h + 4) / 2, 0)
+						img.Position = UDim2.new(0.5, -costLabel.TextBounds.X / 2 - 4, 0.5, 0)
+					end
+					costLabel:GetPropertyChangedSignal("TextBounds"):Connect(place)
+					costLabel:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
+					place()
+				end
 			end
 			summonButtons[i] = b
 

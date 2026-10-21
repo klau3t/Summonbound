@@ -1081,8 +1081,9 @@ function InventoryMenu.build(ctx)
 
 		-- Re-point the currently selected item at the fresh instance.
 		-- This is what makes evolution (and any other in-place change
-		-- that keeps the same Id) reflect instantly.
-		if selectedItem then
+		-- that keeps the same Id) reflect instantly. Only the shown tab's push
+		-- can hold it; the other tabs' pushes would wrongly clear it.
+		if selectedItem and idx == activeIndex then
 			local prevId = selectedItem:getId()
 			local replacement = nil
 			for _, obj in ipairs(built) do

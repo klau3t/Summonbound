@@ -202,7 +202,7 @@ for _, o in gui:GetDescendants() do
 		if holder:IsA("GuiObject") and not holder:FindFirstChild("Studs") then studs(holder, 28, 0.5) end
 	end
 	-- outline button fills that have no border yet (skip unit slots: they have a rarity stroke)
-	if o.Name == "Fill" and o:IsA("Frame") and not o:FindFirstChildOfClass("UIStroke")
+	if (o.Name == "Fill" or o.Name:match("^Look_")) and o:IsA("Frame") and not o:FindFirstChildOfClass("UIStroke")
 		and not o.Parent:FindFirstChildOfClass("UIStroke") then
 		blackBorder(o, 3)
 	end
@@ -210,16 +210,50 @@ end
 
 -- buttons: icon colour fills the whole button, studs on top
 for _, fill in gui:GetDescendants() do
-	if fill.Name == "Fill" and fill:IsA("Frame") and fill.Parent:IsA("TextButton") then
+	if (fill.Name == "Fill" or fill.Name:match("^Look_")) and fill:IsA("Frame") and fill.Parent:IsA("TextButton") then
 		local icon = fill.Parent:FindFirstChild("Icon")
 		local iconFill = icon and icon:FindFirstChild("Fill")
 		local cut = fill:FindFirstChild("Cut")
-		if iconFill and iconFill:IsA("UIGradient") and cut then
+		if fill.Name == "Fill" and iconFill and iconFill:IsA("UIGradient") and cut then
 			cut.Color = iconFill.Color
 			cut.Rotation = 90
 			if not icon:FindFirstChildOfClass("UIStroke") then blackBorder(icon, 2) end
 		end
 		if not fill:FindFirstChild("Studs") then studs(fill, 24, 0.5) end
+	end
+end
+
+-- menu close buttons become a wide "<- BACK" button
+for _, b in gui:GetDescendants() do
+	local label = b:IsA("TextButton") and b.Name == "Close" and b.Parent.Name == "Header" and b:FindFirstChild("Label")
+	if label then
+		local ar = b:FindFirstChildOfClass("UIAspectRatioConstraint")
+		if ar then ar.AspectRatio = 2.6 end
+		b.Size = UDim2.fromScale(0.16, b.Size.Y.Scale)
+		label.Text = "BACK"
+		label.FontFace = FONT
+		local pad = label:FindFirstChildOfClass("UIPadding") or Instance.new("UIPadding", label)
+		pad.PaddingLeft = UDim.new(0.36, 0)
+		pad.PaddingRight = UDim.new(0.06, 0)
+		local arrow = Instance.new("ImageLabel")
+		arrow.Name = "Arrow"
+		arrow.Image = AssetIds.Theme.BackArrow
+		arrow.BackgroundTransparency = 1
+		arrow.AnchorPoint = Vector2.new(0, 0.5)
+		arrow.Position = UDim2.fromScale(0.08, 0.5)
+		arrow.Size = UDim2.fromScale(0.6, 0.6)
+		arrow.ZIndex = label.ZIndex
+		arrow.Active = false
+		local square = Instance.new("UIAspectRatioConstraint")
+		square.DominantAxis = Enum.DominantAxis.Height
+		square.Parent = arrow
+		arrow.Parent = b
+		-- the wider button needs room next to the inventory search box
+		local search = b.Parent:FindFirstChild("Search")
+		if search then
+			search.Position = UDim2.new(0.81, 0, search.Position.Y.Scale, search.Position.Y.Offset)
+			search.Size = UDim2.new(0.27, 0, search.Size.Y.Scale, search.Size.Y.Offset)
+		end
 	end
 end
 
