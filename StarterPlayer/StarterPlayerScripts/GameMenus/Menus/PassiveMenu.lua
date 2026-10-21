@@ -68,7 +68,7 @@ function PassiveMenu.build(ctx)
 			BorderSizePixel = 0,
 			Text = text or "",
 			TextColor3 = C.Text,
-			FontFace = Font.new("rbxasset://fonts/families/GothamSSm.json", Enum.FontWeight.Bold),
+			FontFace = Font.new("rbxasset://fonts/families/BuilderSans.json", Enum.FontWeight.Bold),
 			TextScaled = true,
 			Size = UDim2.fromScale(1, 1),
 		})

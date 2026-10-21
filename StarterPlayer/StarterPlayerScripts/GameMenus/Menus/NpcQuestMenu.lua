@@ -377,7 +377,7 @@ function NpcQuestMenu.build(ctx)
 				border.Color = border:GetAttribute("ReadyColor") or C.Green
 			end
 			local title = UI.get("Title", card)
-			title.Text = (t.ready and "? " or "") .. t.name
+			title.Text = (t.ready and "✓ " or "") .. t.name
 			if t.ready then title.TextColor3 = C.Green end
 
 			for j, o in ipairs(t.objectives) do

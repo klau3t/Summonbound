@@ -98,9 +98,9 @@ AssetIds.Music = {
 -- CURRENCY ICONS  (HUD bottom-left, quest rewards, daily rewards)
 ------------------------------------------------------------------
 AssetIds.Currencies = {
-	Coins   = 0,   -- Assets/GoldCoin/gold_coin_cartoon.png
-	Gems    = 0,   -- Assets/Gem/gem.png
-	Tickets = 0,   -- Assets/Ticket/ticket.png
+	Coins   = 111339848042362,   -- Assets/GoldCoin/gold_coin_cartoon_256.png
+	Gems    = 84295046102767,    -- Assets/Gem/gem_256.png
+	Tickets = 95290202882993,    -- Assets/Ticket/ticket_512.png
 }
 
 ------------------------------------------------------------------
@@ -195,6 +195,14 @@ AssetIds.Animations = {
 	Climb    = { 507765644 },
 	Swim     = { 507784897 },
 	SwimIdle = { 507785072 },
+}
+
+------------------------------------------------------------------
+-- UI THEME TEXTURES  (Assets/UI/Manga, used by tools/anime-theme.lua)
+------------------------------------------------------------------
+AssetIds.Theme = {
+	Halftone     = 127948365392167,
+	HalftoneFade = 98246286085879,
 }
 
 ------------------------------------------------------------------
