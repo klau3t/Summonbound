@@ -1,10 +1,10 @@
 --[[
 	UnitCapacityServer  -  Script  (ServerScriptService)
 
-	Client -> server:  UpgradeUnitCapacity()
-	Spends Gems to add unit storage slots (see ReplicatedStorage/InventoryConfig).
+	Client -> server:  UpgradeUnitCapacity(kind)   kind: "Units" (default), "Items", "Cosmetics"
+	Spends Gems to add storage slots to that tab (see ReplicatedStorage/InventoryConfig).
 	The new totals reach the client through DataPusher (player attributes
-	UnitCount / UnitCapacity / UnitCapacityUpgrades).
+	<Prefix>Count / <Prefix>Capacity / <Prefix>CapacityUpgrades).
 ]]
 
 print("[UnitCapacityServer] loading...")
@@ -22,14 +22,18 @@ local InventoryConfig = require(ReplicatedStorage:WaitForChild("InventoryConfig"
 
 print("[UnitCapacityServer] ready")
 
-upgradeRemote.OnServerEvent:Connect(function(player)
+upgradeRemote.OnServerEvent:Connect(function(player, kind)
 	if not RateLimiter.hit(player, "UpgradeUnitCapacity", 0.5) then return end
+	if kind == nil then kind = "Units" end
+	local storage = type(kind) == "string" and InventoryConfig.Storage[kind]
+	if not storage then return end
 
 	local data = PlayerDataStore.get(player)
 	if not data then return end
 
-	local upgrades = math.max(0, math.floor(tonumber(data.UnitCapacityUpgrades) or 0))
-	local cost = InventoryConfig.getUpgradeCost(upgrades)
+	local key = storage.Prefix .. "CapacityUpgrades"
+	local upgrades = math.max(0, math.floor(tonumber(data[key]) or 0))
+	local cost = InventoryConfig.getUpgradeCost(upgrades, kind)
 	if not cost then return end -- already maxed
 
 	data.Currencies = data.Currencies or {}
@@ -38,7 +42,7 @@ upgradeRemote.OnServerEvent:Connect(function(player)
 	if have < cost then return end
 
 	data.Currencies[currency] = have - cost
-	data.UnitCapacityUpgrades = upgrades + 1
+	data[key] = upgrades + 1
 
 	PlayerDataStore.markDirty(player)
 	DataPusher.push(player)

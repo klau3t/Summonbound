@@ -30,6 +30,7 @@ end
 
 local Config          = require(need(ReplicatedStorage, "NPCQuestConfig", "ModuleScript ReplicatedStorage/"))
 local UnitDatabase    = require(ReplicatedStorage:WaitForChild("UnitDatabase"))
+local InventoryConfig = require(ReplicatedStorage:WaitForChild("InventoryConfig"))
 local PlayerDataStore = require(ServerStorage:WaitForChild("PlayerDataStore"))
 local DataPusher      = require(ServerStorage:WaitForChild("DataPusher"))
 local ItemServer      = require(ServerStorage:WaitForChild("ItemServer"))
@@ -417,7 +418,14 @@ local function grantRewards(player, data, rewards)
 	DataPusher.push(player)
 end
 
+-- Returns a message instead of completing when the rewards don't fit in storage.
 local function completeQuest(player, data, questId, def)
+	local r = def.Rewards or {}
+	local full = InventoryConfig.roomFor(data, {
+		Items = #(r.Items or {}), Units = #(r.Units or {}), Cosmetics = #(r.Cosmetics or {}),
+	})
+	if full then return full end
+
 	local q = store(data)
 	q.Active[questId] = nil
 	q.Done[questId] = os.time()
@@ -440,7 +448,7 @@ function QuestService.handleMenuAction(player, questId, action)
 		if turnInMode(questId, def) ~= "menu" then
 			return "Turn this quest in with " .. (giverTitle(questId) or "its NPC") .. "."
 		end
-		completeQuest(player, data, questId, def)
+		return completeQuest(player, data, questId, def)
 	elseif action == "abandon" then
 		if state ~= "active" and state ~= "ready" then return nil end
 		if not canAbandon(def) then return "This quest can't be abandoned." end
@@ -482,8 +490,7 @@ function QuestService.handleAction(player, npcId, questId, action)
 
 	elseif action == "turnin" then
 		if state ~= "ready" then return nil end
-		completeQuest(player, data, questId, def)
-		return nil
+		return completeQuest(player, data, questId, def)
 
 	elseif action == "abandon" then
 		if state ~= "active" and state ~= "ready" then return nil end

@@ -9,8 +9,9 @@
 		DataPusher.pushInventory(player)   -- push the inventory tabs only
 		DataPusher.pushEquipped(player)    -- push the equipped-slot map only
 
-	pushInventory also sets player attributes for the unit storage cap:
-		UnitCount, UnitCapacity, UnitCapacityUpgrades
+	pushInventory also sets player attributes for each storage cap
+	(see InventoryConfig.Storage):
+		UnitCount, UnitCapacity, UnitCapacityUpgrades   (and Item..., Cosmetic...)
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -36,10 +37,12 @@ function DataPusher.pushInventory(player)
 	local data = PlayerDataStore.get(player)
 	if not data then return end
 
-	local upgrades = math.max(0, math.floor(tonumber(data.UnitCapacityUpgrades) or 0))
-	player:SetAttribute("UnitCount", #data.Inventory.Units)
-	player:SetAttribute("UnitCapacityUpgrades", upgrades)
-	player:SetAttribute("UnitCapacity", InventoryConfig.getCapacity(upgrades))
+	for kind, s in pairs(InventoryConfig.Storage) do
+		local upgrades = math.max(0, math.floor(tonumber(data[s.Prefix .. "CapacityUpgrades"]) or 0))
+		player:SetAttribute(s.Prefix .. "Count", #data.Inventory[kind])
+		player:SetAttribute(s.Prefix .. "CapacityUpgrades", upgrades)
+		player:SetAttribute(s.Prefix .. "Capacity", InventoryConfig.getCapacity(upgrades, kind))
+	end
 
 	inventoryUpdate:FireClient(player, "Units",     data.Inventory.Units)
 	inventoryUpdate:FireClient(player, "Items",     data.Inventory.Items)

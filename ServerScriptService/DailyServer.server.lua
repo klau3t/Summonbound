@@ -27,6 +27,7 @@ local Config          = require(ReplicatedStorage:WaitForChild("DailyConfig"))
 local UnitDatabase    = require(ReplicatedStorage:WaitForChild("UnitDatabase"))
 local ItemDatabase    = require(ReplicatedStorage:WaitForChild("ItemDatabase"))
 local CosmeticDatabase = require(ReplicatedStorage:WaitForChild("CosmeticDatabase"))
+local InventoryConfig = require(ReplicatedStorage:WaitForChild("InventoryConfig"))
 
 local PlayerDataStore = require(ServerStorage:WaitForChild("PlayerDataStore"))
 local RateLimiter     = require(ServerStorage:WaitForChild("RateLimiter"))
@@ -163,6 +164,17 @@ claimRemote.OnServerEvent:Connect(function(player, day)
 	local grants, problems = rewardGrants(claimed)
 	for _, bad in ipairs(problems) do
 		warn(string.format("[DailyServer] Day %d reward '%s' is not a currency, item, unit or cosmetic, so it can't be given. Check ReplicatedStorage/DailyConfig.", claimed, bad))
+	end
+
+	-- every unit / item / cosmetic grant takes one storage slot; no room = no claim
+	local needs = { Units = 0, Items = 0, Cosmetics = 0 }
+	for _, g in ipairs(grants) do
+		local kind = g.kind .. "s"
+		if needs[kind] then needs[kind] += 1 end
+	end
+	if InventoryConfig.roomFor(data, needs) then
+		mirror(player, d) -- the menu checks this first; just keep it in sync
+		return
 	end
 
 	give(player, data, grants)

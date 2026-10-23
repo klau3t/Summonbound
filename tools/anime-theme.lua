@@ -257,5 +257,85 @@ for _, b in gui:GetDescendants() do
 	end
 end
 
+-- HUD currencies: a glossy outlined pill per currency with the big icon overlapping its
+-- left end and the amount in bold white. MainHUD colours each pill with its currency's colour.
+local currencies = gui.HUD.Currencies
+local rows = currencies:GetChildren()
+table.insert(rows, gui.Templates:FindFirstChild("CurrencyRow"))
+for _, row in rows do
+	local icon, value = row:FindFirstChild("Icon"), row:FindFirstChild("Value")
+	if row:IsA("Frame") and icon and value and not row:FindFirstChild("Pill") then
+		row.BackgroundTransparency = 1
+		for _, s in row:GetChildren() do if s:IsA("UIStroke") then s.Enabled = false end end
+		local name = row:FindFirstChild("CurrencyName")
+		if name then name.Visible = false end
+
+		local pill = Instance.new("Frame")
+		pill.Name = "Pill"
+		pill.BackgroundColor3 = rgb(255, 210, 70) -- MainHUD sets the real colour
+		pill.BorderSizePixel = 0
+		pill.AnchorPoint = Vector2.new(1, 0.5)
+		pill.Position = UDim2.fromScale(1, 0.5)
+		pill.Size = UDim2.fromScale(0.9, 0.78)
+		pill.ZIndex = row.ZIndex
+		local round = Instance.new("UICorner")
+		round.CornerRadius = UDim.new(0.5, 0)
+		round.Parent = pill
+		local shade = Instance.new("UIGradient") -- currency colour on top, darker below
+		shade.Rotation = 90
+		shade.Color = ColorSequence.new(rgb(255, 255, 255), rgb(120, 120, 120))
+		shade.Parent = pill
+		blackBorder(pill, 3)
+		local shine = Instance.new("Frame") -- glossy band across the top
+		shine.Name = "Shine"
+		shine.BackgroundColor3 = rgb(255, 255, 255)
+		shine.BackgroundTransparency = 0.72
+		shine.BorderSizePixel = 0
+		shine.Position = UDim2.fromScale(0.04, 0.08)
+		shine.Size = UDim2.fromScale(0.92, 0.36)
+		shine.ZIndex = row.ZIndex
+		local shineRound = Instance.new("UICorner")
+		shineRound.CornerRadius = UDim.new(0.5, 0)
+		shineRound.Parent = shine
+		shine.Parent = pill
+		pill.Parent = row
+		studs(pill, 22, 0.75)
+		local studTex = pill:FindFirstChild("Studs")
+		if studTex then studTex:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0.5, 0) end
+
+		icon.AnchorPoint = Vector2.new(0, 0.5)
+		icon.Position = UDim2.fromScale(0, 0.5)
+		icon.Size = UDim2.fromScale(1, 1.25)
+		local square = icon:FindFirstChildOfClass("UIAspectRatioConstraint")
+		if square then
+			square.AspectRatio = 1
+			square.DominantAxis = Enum.DominantAxis.Height
+		end
+		value.AnchorPoint = Vector2.new(0, 0.5)
+		value.Position = UDim2.fromScale(0.28, 0.5)
+		value.Size = UDim2.fromScale(0.66, 0.7)
+		value.TextXAlignment = Enum.TextXAlignment.Left
+		value.TextColor3 = rgb(255, 255, 255)
+		local limit = value:FindFirstChildOfClass("UITextSizeConstraint")
+		if limit then limit.MaxTextSize = 34 end
+		local stroke = value:FindFirstChildOfClass("UIStroke")
+		if stroke then stroke.Thickness = 3 end
+	end
+end
+currencies.Size = UDim2.fromScale(0.17, 0.22)
+local listCap = currencies:FindFirstChildOfClass("UISizeConstraint")
+if listCap then listCap.MaxSize = Vector2.new(300, 210) end
+
+-- inventory tab row: a wider storage counter so "COSMETICS 0 / 50" fits on one line
+-- (keep TextWrapped on: turning it off also turns TextScaled off)
+local tabRow = gui.InventoryMenu.Content.TabRow
+tabRow.Tabs.Size = UDim2.fromScale(0.47, 1)
+tabRow.Capacity.Position = UDim2.fromScale(0.69, 0.5)
+tabRow.Capacity.Size = UDim2.fromScale(0.21, 0.8)
+tabRow.Expand.Position = UDim2.fromScale(0.81, 0.5)
+tabRow.Expand.Size = UDim2.fromScale(0.11, 0.8)
+tabRow.Sort.Size = UDim2.fromScale(0.18, 0.8)
+tabRow.SortOptions.Size = UDim2.new(0.18, 0, 0, 148)
+
 if rec then CHS:FinishRecording(rec, Enum.FinishRecordingOperation.Commit) end
 print("Studs UI theme applied (backup: ServerStorage.GameMenus_NeonBackup)")

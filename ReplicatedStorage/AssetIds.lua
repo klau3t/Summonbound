@@ -98,9 +98,9 @@ AssetIds.Music = {
 -- CURRENCY ICONS  (HUD bottom-left, quest rewards, daily rewards)
 ------------------------------------------------------------------
 AssetIds.Currencies = {
-	Coins   = 111339848042362,   -- Assets/GoldCoin/gold_coin_cartoon_256.png
-	Gems    = 84295046102767,    -- Assets/Gem/gem_256.png
-	Tickets = 95290202882993,    -- Assets/Ticket/ticket_512.png
+	Coins   = 118415431607151,   -- Assets/UI/Currency/coin.png
+	Gems    = 107639599955466,   -- Assets/UI/Currency/gem.png
+	Tickets = 112310552047444,   -- Assets/UI/Currency/ticket.png
 }
 
 ------------------------------------------------------------------

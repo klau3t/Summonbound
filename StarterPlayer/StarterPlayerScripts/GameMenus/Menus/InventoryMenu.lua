@@ -14,10 +14,12 @@
 	                                slides out of the menu's right edge
 	  Content/FeedPicker, SlotPicker, SellDialog, ExpandDialog   pop-ups over ModalDim
 
-	UNIT STORAGE
-	  Server-enforced cap on units (see ReplicatedStorage/InventoryConfig).
-	  Expanding costs Gems (UpgradeUnitCapacity remote). The server pushes
-	  UnitCount / UnitCapacity / UnitCapacityUpgrades as player attributes.
+	STORAGE
+	  Server-enforced caps on units, items and cosmetics (see
+	  ReplicatedStorage/InventoryConfig). The counter and EXPAND button follow the
+	  open tab. Expanding costs Gems (UpgradeUnitCapacity(kind) remote). The server
+	  pushes <Prefix>Count / <Prefix>Capacity / <Prefix>CapacityUpgrades
+	  (Unit..., Item..., Cosmetic...) as player attributes.
 
 	ctx.inventoryFocusUnit(unitId)
 	  Opens the inventory on the Units tab, selects that unit, scrolls to it,
@@ -373,6 +375,7 @@ function InventoryMenu.build(ctx)
 	local cardsById = {}   -- [itemId] = { card, index }  (rebuilt by renderGrid)
 	local updateDetails
 	local updateFavoriteButton
+	local refreshCapacity
 
 	local function itemBelongsToTab(item, tabName)
 		local cls = item:getClass()
@@ -888,6 +891,7 @@ function InventoryMenu.build(ctx)
 			UI.setSelected(b, i == index)
 		end
 		renderGrid()
+		refreshCapacity()
 	end
 
 	for i, b in ipairs(tabButtons) do
@@ -897,23 +901,30 @@ function InventoryMenu.build(ctx)
 	search:GetPropertyChangedSignal("Text"):Connect(renderGrid)
 
 	------------------------------------------------------------------
-	-- UNIT STORAGE  (counter, expand pop-up)
+	-- STORAGE  (counter + expand pop-up for the open tab)
 	------------------------------------------------------------------
 	local currency = InventoryConfig.Currency
 
-	local function unitsTabIndex()
+	local function tabIndex(name)
 		for i, tab in ipairs(tabsCfg) do
-			if tab.Name == "Units" then return i end
+			if tab.Name == name then return i end
 		end
 		return 1
 	end
 
-	local function storageNumbers()
-		local upgrades = player:GetAttribute("UnitCapacityUpgrades") or 0
-		local count = player:GetAttribute("UnitCount")
-		if type(count) ~= "number" then count = #(data[unitsTabIndex()] or {}) end
-		local cap = player:GetAttribute("UnitCapacity")
-		if type(cap) ~= "number" then cap = InventoryConfig.getCapacity(upgrades) end
+	-- the open tab's storage ("Units" / "Items" / "Cosmetics"); any other tab shows units
+	local function activeKind()
+		local name = tabsCfg[activeIndex] and tabsCfg[activeIndex].Name
+		return InventoryConfig.Storage[name] and name or "Units"
+	end
+
+	local function storageNumbers(kind)
+		local prefix = InventoryConfig.Storage[kind].Prefix
+		local upgrades = player:GetAttribute(prefix .. "CapacityUpgrades") or 0
+		local count = player:GetAttribute(prefix .. "Count")
+		if type(count) ~= "number" then count = #(data[tabIndex(kind)] or {}) end
+		local cap = player:GetAttribute(prefix .. "Capacity")
+		if type(cap) ~= "number" then cap = InventoryConfig.getCapacity(upgrades, kind) end
 		return count, cap, upgrades
 	end
 
@@ -921,6 +932,7 @@ function InventoryMenu.build(ctx)
 	local expandCost    = UI.get("Cost", expandDialog)
 	local expandCancel  = UI.get("Cancel", expandDialog)
 	local expandConfirm = UI.get("Confirm", expandDialog)
+	local expandKind    = "Units" -- the tab the open pop-up expands
 
 	local function closeExpand()
 		expandDialog.Visible = false
@@ -928,13 +940,14 @@ function InventoryMenu.build(ctx)
 	end
 	expandCancel.Activated:Connect(closeExpand)
 
-	local function refreshCapacity()
-		local count, cap, upgrades = storageNumbers()
+	refreshCapacity = function()
+		local kind = activeKind()
+		local count, cap, upgrades = storageNumbers(kind)
 		local full = count >= cap
-		capacityLabel.Text = string.format('UNITS <font color="#%s">%d</font> / %d',
-			(full and C.Red or C.Cyan):ToHex(), count, cap)
+		capacityLabel.Text = string.format('%s <font color="#%s">%d</font> / %d',
+			kind:upper(), (full and C.Red or C.Cyan):ToHex(), count, cap)
 
-		local cost = InventoryConfig.getUpgradeCost(upgrades)
+		local cost = InventoryConfig.getUpgradeCost(upgrades, kind)
 		if cost then
 			UI.setText(expandBtn, "EXPAND")
 			UI.setLook(expandBtn, nil)
@@ -945,14 +958,17 @@ function InventoryMenu.build(ctx)
 	end
 
 	expandBtn.Activated:Connect(function()
-		local _, cap, upgrades = storageNumbers()
-		local cost = InventoryConfig.getUpgradeCost(upgrades)
+		local kind = activeKind()
+		local noun = kind:sub(1, -2):lower() -- "unit" / "item" / "cosmetic"
+		local _, cap, upgrades = storageNumbers(kind)
+		local cost = InventoryConfig.getUpgradeCost(upgrades, kind)
 		if not cost then
-			ctx.notify("Unit storage is already at the maximum (" .. cap .. ").")
+			ctx.notify(kind:sub(1, -2) .. " storage is already at the maximum (" .. cap .. ").")
 			return
 		end
-		expandInfo.Text = string.format("+%d unit slots   (%d  →  %d)",
-			InventoryConfig.UpgradeAmount, cap, cap + InventoryConfig.UpgradeAmount)
+		local add = InventoryConfig.Storage[kind].Upgrade
+		expandKind = kind
+		expandInfo.Text = string.format("+%d %s slots   (%d  →  %d)", add, noun, cap, cap + add)
 		expandCost.Text = ctx.commas(cost) .. " " .. string.upper(currency)
 		feedPicker.Visible = false
 		slotPicker.Visible = false
@@ -962,8 +978,8 @@ function InventoryMenu.build(ctx)
 	end)
 
 	expandConfirm.Activated:Connect(function()
-		local _, _, upgrades = storageNumbers()
-		local cost = InventoryConfig.getUpgradeCost(upgrades)
+		local _, _, upgrades = storageNumbers(expandKind)
+		local cost = InventoryConfig.getUpgradeCost(upgrades, expandKind)
 		closeExpand()
 		if not cost then return end
 		local have = player:GetAttribute(currency) or 0
@@ -971,22 +987,24 @@ function InventoryMenu.build(ctx)
 			ctx.notify("Not enough " .. currency .. " (need " .. ctx.commas(cost) .. ")")
 			return
 		end
-		ctx.fireRemote("UpgradeUnitCapacity")
+		ctx.fireRemote("UpgradeUnitCapacity", expandKind)
 	end)
 
-	local lastCap = nil
-	local function onCapacityAttr()
-		local _, cap = storageNumbers()
-		if lastCap and cap > lastCap then
-			ctx.notify("Unit storage expanded to " .. cap .. "!")
+	local lastCap = {}
+	for kind, s in pairs(InventoryConfig.Storage) do
+		local function onCapacityAttr()
+			local _, cap = storageNumbers(kind)
+			if lastCap[kind] and cap > lastCap[kind] then
+				ctx.notify(kind:sub(1, -2) .. " storage expanded to " .. cap .. "!")
+			end
+			lastCap[kind] = cap
+			refreshCapacity()
 		end
-		lastCap = cap
-		refreshCapacity()
+		player:GetAttributeChangedSignal(s.Prefix .. "Capacity"):Connect(onCapacityAttr)
+		player:GetAttributeChangedSignal(s.Prefix .. "CapacityUpgrades"):Connect(refreshCapacity)
+		player:GetAttributeChangedSignal(s.Prefix .. "Count"):Connect(refreshCapacity)
+		onCapacityAttr()
 	end
-	player:GetAttributeChangedSignal("UnitCapacity"):Connect(onCapacityAttr)
-	player:GetAttributeChangedSignal("UnitCapacityUpgrades"):Connect(refreshCapacity)
-	player:GetAttributeChangedSignal("UnitCount"):Connect(refreshCapacity)
-	onCapacityAttr()
 
 	------------------------------------------------------------------
 	-- FOCUS A UNIT  (HUD unit slots call this)
@@ -1027,7 +1045,7 @@ function InventoryMenu.build(ctx)
 	end
 
 	ctx.inventoryFocusUnit = function(unitId)
-		local idx = unitsTabIndex()
+		local idx = tabIndex("Units")
 		manager.open("Inventory")
 		if search.Text ~= "" then search.Text = "" end
 		if activeIndex ~= idx then setTab(idx) end

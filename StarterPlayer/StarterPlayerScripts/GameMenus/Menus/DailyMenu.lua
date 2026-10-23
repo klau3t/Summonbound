@@ -77,6 +77,7 @@ function DailyMenu.build(ctx)
 
 	local ItemDatabase     = safeRequire("ItemDatabase")
 	local CosmeticDatabase = safeRequire("CosmeticDatabase")
+	local InventoryConfig  = safeRequire("InventoryConfig")
 	local UnitDatabase     = ctx.unitDatabase
 
 	------------------------------------------------------------------
@@ -102,20 +103,21 @@ function DailyMenu.build(ctx)
 			return false
 		end
 
+		-- returns the entry and the inventory tab it lands in
 		if ItemDatabase and ItemDatabase.Items then
 			for _, e in ipairs(ItemDatabase.Items) do
-				if matches(e.Name) then return e end
+				if matches(e.Name) then return e, "Items" end
 			end
 		end
 		if CosmeticDatabase and CosmeticDatabase.Cosmetics then
 			for _, e in ipairs(CosmeticDatabase.Cosmetics) do
-				if matches(e.Name) then return e end
+				if matches(e.Name) then return e, "Cosmetics" end
 			end
 		end
 		if UnitDatabase then
 			for _, pool in ipairs({ UnitDatabase.GemPool or {}, UnitDatabase.CoinPool or {} }) do
 				for _, e in ipairs(pool) do
-					if matches(e.Name) then return e end
+					if matches(e.Name) then return e, "Units" end
 				end
 			end
 		end
@@ -133,7 +135,7 @@ function DailyMenu.build(ctx)
 			explicitIcon = raw.Icon
 		end
 
-		local entry = findEntry(name)
+		local entry, kind = findEntry(name)
 		local color = explicitColor
 
 		if not color and explicitRarity then
@@ -169,6 +171,7 @@ function DailyMenu.build(ctx)
 
 		return {
 			name = name,
+			kind = kind, -- inventory tab it lands in, nil for currency
 			color = color or C.Panel2, -- neutral if we can't tell
 			icon = validIcon(explicitIcon) or (entry and validIcon(entry.Icon)) or currencyIcon or nil,
 		}
@@ -283,6 +286,18 @@ function DailyMenu.build(ctx)
 	local refreshDaily
 	local function claimDaily()
 		local d = daily.day
+		-- storage check (the server enforces this too and refuses the claim)
+		local kind = cards[d] and cards[d].reward.kind
+		local s = kind and InventoryConfig and InventoryConfig.Storage[kind]
+		if s then
+			local count = player:GetAttribute(s.Prefix .. "Count")
+			local cap = player:GetAttribute(s.Prefix .. "Capacity")
+			if type(count) == "number" and type(cap) == "number" and count >= cap then
+				ctx.notify(string.format("%s storage full (%d / %d). Make room or expand it in your Inventory.",
+					kind:sub(1, -2), count, cap))
+				return
+			end
+		end
 		ctx.fireRemote("ClaimDaily", d)
 		ctx.notify("Claimed Day " .. d .. ":  " .. rewardName(d))
 		daily.day = (d >= 7) and 1 or (d + 1)
