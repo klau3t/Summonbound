@@ -101,9 +101,6 @@ function MainHUD.build(ctx)
 		end
 
 		local value = row:FindFirstChild("Value")
-		-- the pill behind the amount takes the currency's colour
-		local pill = row:FindFirstChild("Pill")
-		if pill and typeof(c.Color) == "Color3" then pill.BackgroundColor3 = c.Color end
 		local function refresh()
 			local v = player:GetAttribute(cname)
 			if type(v) ~= "number" then v = 0 end

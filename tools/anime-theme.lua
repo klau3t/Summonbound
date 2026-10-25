@@ -1,7 +1,7 @@
 -- Studio Command Bar helper (NOT a project script).
 -- Restyles StarterGui.GameMenus into a "studs" Roblox look: see-through dark panels with
--- thin black borders, a bright header colour per menu, vivid solid buttons with a Lego
--- stud texture, near-square corners and Fredoka One lettering with a black outline.
+-- thin black borders, a bright header colour per menu with a Lego stud texture, vivid
+-- solid buttons, near-square corners and Fredoka One lettering with a black outline.
 -- Only looks change; every name the menu scripts use stays. Undo with Ctrl+Z.
 --
 -- Re-running: an already themed GUI is first reset from ServerStorage.GameMenus_NeonBackup
@@ -196,10 +196,13 @@ for _, o in gui:GetDescendants() do
 		o.CornerRadius = UDim.new(0, math.clamp(o.CornerRadius.Offset, 6, 8))
 	end
 	if o.Name == "Stripes" and o:IsA("Frame") then
-		-- diagonal stripes -> studs
+		-- diagonal stripes -> studs (buttons stay plain)
 		o.Visible = false
 		local holder = o.Parent
-		if holder:IsA("GuiObject") and not holder:FindFirstChild("Studs") then studs(holder, 28, 0.5) end
+		if holder:IsA("GuiObject") and not holder:FindFirstChild("Studs")
+			and not holder:IsA("GuiButton") and not holder.Parent:IsA("GuiButton") then
+			studs(holder, 28, 0.5)
+		end
 	end
 	-- outline button fills that have no border yet (skip unit slots: they have a rarity stroke)
 	if (o.Name == "Fill" or o.Name:match("^Look_")) and o:IsA("Frame") and not o:FindFirstChildOfClass("UIStroke")
@@ -208,18 +211,17 @@ for _, o in gui:GetDescendants() do
 	end
 end
 
--- buttons: icon colour fills the whole button, studs on top
+-- buttons: icon colour fills the whole button
 for _, fill in gui:GetDescendants() do
-	if (fill.Name == "Fill" or fill.Name:match("^Look_")) and fill:IsA("Frame") and fill.Parent:IsA("TextButton") then
+	if fill.Name == "Fill" and fill:IsA("Frame") and fill.Parent:IsA("TextButton") then
 		local icon = fill.Parent:FindFirstChild("Icon")
 		local iconFill = icon and icon:FindFirstChild("Fill")
 		local cut = fill:FindFirstChild("Cut")
-		if fill.Name == "Fill" and iconFill and iconFill:IsA("UIGradient") and cut then
+		if iconFill and iconFill:IsA("UIGradient") and cut then
 			cut.Color = iconFill.Color
 			cut.Rotation = 90
 			if not icon:FindFirstChildOfClass("UIStroke") then blackBorder(icon, 2) end
 		end
-		if not fill:FindFirstChild("Studs") then studs(fill, 24, 0.5) end
 	end
 end
 
@@ -257,51 +259,17 @@ for _, b in gui:GetDescendants() do
 	end
 end
 
--- HUD currencies: a glossy outlined pill per currency with the big icon overlapping its
--- left end and the amount in bold white. MainHUD colours each pill with its currency's colour.
+-- HUD currencies: no box or border, just the big icon with the amount in bold white beside it
 local currencies = gui.HUD.Currencies
 local rows = currencies:GetChildren()
 table.insert(rows, gui.Templates:FindFirstChild("CurrencyRow"))
 for _, row in rows do
 	local icon, value = row:FindFirstChild("Icon"), row:FindFirstChild("Value")
-	if row:IsA("Frame") and icon and value and not row:FindFirstChild("Pill") then
+	if row:IsA("Frame") and icon and value then
 		row.BackgroundTransparency = 1
 		for _, s in row:GetChildren() do if s:IsA("UIStroke") then s.Enabled = false end end
 		local name = row:FindFirstChild("CurrencyName")
 		if name then name.Visible = false end
-
-		local pill = Instance.new("Frame")
-		pill.Name = "Pill"
-		pill.BackgroundColor3 = rgb(255, 210, 70) -- MainHUD sets the real colour
-		pill.BorderSizePixel = 0
-		pill.AnchorPoint = Vector2.new(1, 0.5)
-		pill.Position = UDim2.fromScale(1, 0.5)
-		pill.Size = UDim2.fromScale(0.9, 0.78)
-		pill.ZIndex = row.ZIndex
-		local round = Instance.new("UICorner")
-		round.CornerRadius = UDim.new(0.5, 0)
-		round.Parent = pill
-		local shade = Instance.new("UIGradient") -- currency colour on top, darker below
-		shade.Rotation = 90
-		shade.Color = ColorSequence.new(rgb(255, 255, 255), rgb(120, 120, 120))
-		shade.Parent = pill
-		blackBorder(pill, 3)
-		local shine = Instance.new("Frame") -- glossy band across the top
-		shine.Name = "Shine"
-		shine.BackgroundColor3 = rgb(255, 255, 255)
-		shine.BackgroundTransparency = 0.72
-		shine.BorderSizePixel = 0
-		shine.Position = UDim2.fromScale(0.04, 0.08)
-		shine.Size = UDim2.fromScale(0.92, 0.36)
-		shine.ZIndex = row.ZIndex
-		local shineRound = Instance.new("UICorner")
-		shineRound.CornerRadius = UDim.new(0.5, 0)
-		shineRound.Parent = shine
-		shine.Parent = pill
-		pill.Parent = row
-		studs(pill, 22, 0.75)
-		local studTex = pill:FindFirstChild("Studs")
-		if studTex then studTex:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(0.5, 0) end
 
 		icon.AnchorPoint = Vector2.new(0, 0.5)
 		icon.Position = UDim2.fromScale(0, 0.5)
@@ -322,17 +290,16 @@ for _, row in rows do
 		if stroke then stroke.Thickness = 3 end
 	end
 end
-currencies.Size = UDim2.fromScale(0.17, 0.22)
 local listCap = currencies:FindFirstChildOfClass("UISizeConstraint")
-if listCap then listCap.MaxSize = Vector2.new(300, 210) end
 
--- HUD nav: a 2 x 2 grid of boxless tiles, the icon picture (MainHUD) with its label under it
+-- HUD nav: a 2 x 2 grid of square bordered tiles, the icon picture (MainHUD) filling each
+-- tile with its label over the bottom of the picture
 local nav = gui.HUD.Nav
-nav.Size = UDim2.fromScale(0.17, 0.42)
+nav.Size = UDim2.fromScale(0.145, 0.42)
 local navCap = nav:FindFirstChildOfClass("UISizeConstraint")
-if navCap then navCap.MaxSize = Vector2.new(280, 350) end
+if navCap then navCap.MaxSize = Vector2.new(240, 240) end
 local navShape = nav:FindFirstChildOfClass("UIAspectRatioConstraint") or Instance.new("UIAspectRatioConstraint")
-navShape.AspectRatio = 0.85 -- tiles a little taller than wide: icon + label
+navShape.AspectRatio = 1
 navShape.Parent = nav
 local navList = nav:FindFirstChildOfClass("UIListLayout")
 if navList then
@@ -347,22 +314,21 @@ end
 for _, b in nav:GetChildren() do
 	local icon, label = b:FindFirstChild("Icon"), b:FindFirstChild("Label")
 	if b:IsA("TextButton") and icon and label then
-		-- the hover pop (ReactScale) stays; the box and its white hover flash go
-		for _, n in { "Fill", "Hover" } do
-			local f = b:FindFirstChild(n)
-			if f then f.Visible = false end
-		end
-		-- a square 0.9x the tile's width at the top (sized off the width: an aspect-ratio
-		-- constraint would cap it at the tile's height)
+		-- the coloured, outlined Fill is the tile; its white hover flash goes
+		local hover = b:FindFirstChild("Hover")
+		if hover then hover.Visible = false end
+		-- the picture: a square 0.86x the tile's width, centred (sized off the width: an
+		-- aspect-ratio constraint would cap it oddly)
 		local square = icon:FindFirstChildOfClass("UIAspectRatioConstraint")
 		if square then square:Destroy() end
 		icon.SizeConstraint = Enum.SizeConstraint.RelativeXX
-		icon.AnchorPoint = Vector2.new(0.5, 0)
-		icon.Position = UDim2.fromScale(0.5, 0)
-		icon.Size = UDim2.fromScale(0.9, 0.9)
+		icon.AnchorPoint = Vector2.new(0.5, 0.5)
+		icon.Position = UDim2.fromScale(0.5, 0.45)
+		icon.Size = UDim2.fromScale(0.86, 0.86)
 		label.AnchorPoint = Vector2.new(0.5, 1)
-		label.Position = UDim2.fromScale(0.5, 1)
-		label.Size = UDim2.fromScale(1.1, 0.24)
+		label.Position = UDim2.fromScale(0.5, 0.97)
+		label.Size = UDim2.fromScale(1, 0.3)
+		label.ZIndex = icon.ZIndex + 2 -- over the picture (MainHUD puts it at icon + 1)
 		label.TextXAlignment = Enum.TextXAlignment.Center
 		local stroke = label:FindFirstChildOfClass("UIStroke")
 		if stroke then stroke.Thickness = 3 end
@@ -387,17 +353,17 @@ end
 local units = gui.HUD.Units -- "UNITS" caption + Slot1..3, each slot keeping its old size
 units.AnchorPoint = Vector2.new(0.5, 1)
 units.Position = UDim2.fromScale(0.5, 0.985)
-units.Size = UDim2.fromScale(0.46, 0.15)
-units:FindFirstChildOfClass("UISizeConstraint").MaxSize = Vector2.new(720, 135)
+units.Size = UDim2.fromScale(0.4, 0.13)
+units:FindFirstChildOfClass("UISizeConstraint").MaxSize = Vector2.new(620, 116)
 keepShape(units, 5.47)
 row(units, 0.0133)
 units.Header.Size = UDim2.fromScale(0.12, 1)
 for i = 1, 3 do units["Slot" .. i].Size = UDim2.fromScale(0.28, 1) end
 
 currencies.AnchorPoint = Vector2.new(0.5, 1)
-currencies.Position = UDim2.fromScale(0.5, 0.823)
-currencies.Size = UDim2.fromScale(0.56, 0.065)
-if listCap then listCap.MaxSize = Vector2.new(840, 56) end
+currencies.Position = UDim2.fromScale(0.5, 0.845)
+currencies.Size = UDim2.fromScale(0.48, 0.055)
+if listCap then listCap.MaxSize = Vector2.new(720, 48) end
 keepShape(currencies, 15.2)
 row(currencies, 0.035)
 for _, r in currencies:GetChildren() do
@@ -408,7 +374,9 @@ if template then template.Size = UDim2.fromScale(0.31, 1) end
 
 local invButton = gui.HUD.InventoryButton -- under the nav grid
 invButton.AnchorPoint = Vector2.new(0, 0)
-invButton.Position = UDim2.fromScale(0.012, 0.68)
+invButton.Position = UDim2.fromScale(0.012, 0.63)
+invButton.Size = UDim2.fromScale(0.12, 0.064)
+invButton:FindFirstChildOfClass("UISizeConstraint").MaxSize = Vector2.new(230, 55)
 
 -- inventory tab row: a wider storage counter so "COSMETICS 0 / 50" fits on one line
 -- (keep TextWrapped on: turning it off also turns TextScaled off)
