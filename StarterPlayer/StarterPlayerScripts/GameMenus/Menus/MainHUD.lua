@@ -4,7 +4,8 @@
 	Makes the HUD in the GameMenus ScreenGui work (the look is in the
 	ScreenGui: StarterGui > GameMenus > HUD).
 
-	  HUD/Nav/Play, Party, Teleport, Quests   open their menus
+	  HUD/Nav/Play, Party, Teleport, Quests   open their menus; each Icon shows its
+	                                           picture (MenuConfig.NavIcons)
 	  HUD/Currencies/<Name>                    live values (a row per currency in
 	                                           MenuConfig.Currencies; missing rows are
 	                                           copied from Templates/CurrencyRow)
@@ -51,6 +52,27 @@ function MainHUD.build(ctx)
 		end
 	end
 
+	-- nav icon pictures (config.NavIcons, from AssetIds.MenuIcons) replace the plain glyphs
+	local navIcons = ctx.asTable(config.NavIcons)
+	for buttonName in pairs(NAV) do
+		local id = navIcons[buttonName]
+		local icon = UI.find("HUD/Nav/" .. buttonName .. "/Icon")
+		if icon and type(id) == "string" and id ~= "" then
+			icon.BackgroundTransparency = 1
+			for _, c in icon:GetChildren() do
+				if c:IsA("UIStroke") or c:IsA("UIGradient") then c.Enabled = false
+				elseif c:IsA("GuiObject") then c.Visible = false end -- the old glyph
+			end
+			UI.new("ImageLabel", {
+				Name = "Picture",
+				BackgroundTransparency = 1,
+				Image = id,
+				Size = UDim2.fromScale(1, 1), -- the theme sizes the Icon
+				ZIndex = icon.ZIndex + 1,
+			}, icon)
+		end
+	end
+
 	------------------------------------------------------------------
 	-- CURRENCIES
 	------------------------------------------------------------------
@@ -59,8 +81,7 @@ function MainHUD.build(ctx)
 		local cname = tostring(c.Name or "?")
 		local row = stats:FindFirstChild(cname)
 		if not row then
-			row = UI.clone("CurrencyRow", stats, { Name = cname, LayoutOrder = i })
-			row.Size = UDim2.fromScale(1, 0.29)
+			row = UI.clone("CurrencyRow", stats, { Name = cname, LayoutOrder = i }) -- sized like the template
 			local n = row:FindFirstChild("CurrencyName")
 			if n then n.Text = string.upper(cname) end
 		end

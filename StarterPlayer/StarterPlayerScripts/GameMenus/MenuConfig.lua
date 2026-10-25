@@ -46,6 +46,9 @@ Config.Currencies = {
 	{ Name = "Gems",    Color = Color3.fromRGB(90, 220, 255), Icon = AssetIds.Currencies.Gems },
 }
 
+-- Pictures for the HUD nav buttons (keyed by button name), from AssetIds.
+Config.NavIcons = AssetIds.MenuIcons
+
 ------------------------------------------------------------------
 -- MAIN HUD UNIT SLOTS
 -- These start EMPTY. The server pushes the equipped units on join

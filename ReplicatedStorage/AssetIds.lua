@@ -206,6 +206,17 @@ AssetIds.Theme = {
 }
 
 ------------------------------------------------------------------
+-- NAV ICONS  (HUD/Nav buttons; Assets/UI/MenuIcons/*.png)
+-- 0 = the button shows its plain glyph instead.
+------------------------------------------------------------------
+AssetIds.MenuIcons = {
+	Play     = 125189897845987,
+	Party    = 91378867686337,
+	Teleport = 85425670150771,
+	Quests   = 88531822778053,
+}
+
+------------------------------------------------------------------
 -- NORMALISING  (you don't need to touch anything below)
 -- Turns every value above into "rbxassetid://<number>", or "" when unset,
 -- so the rest of the game never has to worry about the format.

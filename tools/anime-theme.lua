@@ -326,6 +326,90 @@ currencies.Size = UDim2.fromScale(0.17, 0.22)
 local listCap = currencies:FindFirstChildOfClass("UISizeConstraint")
 if listCap then listCap.MaxSize = Vector2.new(300, 210) end
 
+-- HUD nav: a 2 x 2 grid of boxless tiles, the icon picture (MainHUD) with its label under it
+local nav = gui.HUD.Nav
+nav.Size = UDim2.fromScale(0.17, 0.42)
+local navCap = nav:FindFirstChildOfClass("UISizeConstraint")
+if navCap then navCap.MaxSize = Vector2.new(280, 350) end
+local navShape = nav:FindFirstChildOfClass("UIAspectRatioConstraint") or Instance.new("UIAspectRatioConstraint")
+navShape.AspectRatio = 0.85 -- tiles a little taller than wide: icon + label
+navShape.Parent = nav
+local navList = nav:FindFirstChildOfClass("UIListLayout")
+if navList then
+	local grid = Instance.new("UIGridLayout")
+	grid.CellSize = UDim2.new(0.5, -6, 0.5, -6)
+	grid.CellPadding = UDim2.fromOffset(12, 12)
+	grid.FillDirectionMaxCells = 2
+	grid.SortOrder = navList.SortOrder
+	navList:Destroy()
+	grid.Parent = nav
+end
+for _, b in nav:GetChildren() do
+	local icon, label = b:FindFirstChild("Icon"), b:FindFirstChild("Label")
+	if b:IsA("TextButton") and icon and label then
+		-- the hover pop (ReactScale) stays; the box and its white hover flash go
+		for _, n in { "Fill", "Hover" } do
+			local f = b:FindFirstChild(n)
+			if f then f.Visible = false end
+		end
+		-- a square 0.9x the tile's width at the top (sized off the width: an aspect-ratio
+		-- constraint would cap it at the tile's height)
+		local square = icon:FindFirstChildOfClass("UIAspectRatioConstraint")
+		if square then square:Destroy() end
+		icon.SizeConstraint = Enum.SizeConstraint.RelativeXX
+		icon.AnchorPoint = Vector2.new(0.5, 0)
+		icon.Position = UDim2.fromScale(0.5, 0)
+		icon.Size = UDim2.fromScale(0.9, 0.9)
+		label.AnchorPoint = Vector2.new(0.5, 1)
+		label.Position = UDim2.fromScale(0.5, 1)
+		label.Size = UDim2.fromScale(1.1, 0.24)
+		label.TextXAlignment = Enum.TextXAlignment.Center
+		local stroke = label:FindFirstChildOfClass("UIStroke")
+		if stroke then stroke.Thickness = 3 end
+	end
+end
+
+-- HUD layout: unit slots in a row at the bottom centre, the currencies in a row just above
+-- them, every menu button (nav grid + inventory) down the left side
+local function row(frame, gap)
+	local list = frame:FindFirstChildOfClass("UIListLayout")
+	list.FillDirection = Enum.FillDirection.Horizontal
+	list.HorizontalAlignment = Enum.HorizontalAlignment.Center
+	list.VerticalAlignment = Enum.VerticalAlignment.Center
+	list.Padding = UDim.new(gap, 0)
+end
+local function keepShape(frame, ratio)
+	local shape = frame:FindFirstChildOfClass("UIAspectRatioConstraint") or Instance.new("UIAspectRatioConstraint")
+	shape.AspectRatio = ratio
+	shape.Parent = frame
+end
+
+local units = gui.HUD.Units -- "UNITS" caption + Slot1..3, each slot keeping its old size
+units.AnchorPoint = Vector2.new(0.5, 1)
+units.Position = UDim2.fromScale(0.5, 0.985)
+units.Size = UDim2.fromScale(0.46, 0.15)
+units:FindFirstChildOfClass("UISizeConstraint").MaxSize = Vector2.new(720, 135)
+keepShape(units, 5.47)
+row(units, 0.0133)
+units.Header.Size = UDim2.fromScale(0.12, 1)
+for i = 1, 3 do units["Slot" .. i].Size = UDim2.fromScale(0.28, 1) end
+
+currencies.AnchorPoint = Vector2.new(0.5, 1)
+currencies.Position = UDim2.fromScale(0.5, 0.823)
+currencies.Size = UDim2.fromScale(0.56, 0.065)
+if listCap then listCap.MaxSize = Vector2.new(840, 56) end
+keepShape(currencies, 15.2)
+row(currencies, 0.035)
+for _, r in currencies:GetChildren() do
+	if r:IsA("Frame") then r.Size = UDim2.fromScale(0.31, 1) end
+end
+local template = gui.Templates:FindFirstChild("CurrencyRow")
+if template then template.Size = UDim2.fromScale(0.31, 1) end
+
+local invButton = gui.HUD.InventoryButton -- under the nav grid
+invButton.AnchorPoint = Vector2.new(0, 0)
+invButton.Position = UDim2.fromScale(0.012, 0.68)
+
 -- inventory tab row: a wider storage counter so "COSMETICS 0 / 50" fits on one line
 -- (keep TextWrapped on: turning it off also turns TextScaled off)
 local tabRow = gui.InventoryMenu.Content.TabRow

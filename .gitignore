@@ -7,5 +7,5 @@
 
 sourcemap.json
 
-# check image written by Assets/UI/Currency/cutout.ps1
-/Assets/UI/Currency/preview.png
+# check images written by the Assets/UI/*/*.ps1 art scripts
+/Assets/UI/*/preview.png
