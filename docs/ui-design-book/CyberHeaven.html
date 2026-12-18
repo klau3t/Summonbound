@@ -1,0 +1,673 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CyberHeaven · Lobby studies</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;color:#201f2c;background:#f5f3eb;font:16px/1.52 'Segoe UI',Arial,sans-serif}
+main{width:min(1220px,96%);margin:auto;padding:20px 0 64px}
+header,.links,.topbar,nav,.switches,.gridlinks{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+header{justify-content:space-between;margin-bottom:18px;border-bottom:1px solid #bdb9ad;padding:0 0 15px}
+.brand{font-weight:1000;letter-spacing:-.05em;font-size:23px}
+.brand i{color:#ff492d;font-size:25px}
+.brand sub{vertical-align:middle;font:700 11px/1.2 Consolas,monospace;letter-spacing:1px;margin-left:10px}
+button,select{cursor:pointer;font:inherit}
+header button,.topbar button,.links button,.gridlinks button,#ch-sketch .switches button,#ch-sketch .switches select,.topbar select{border:1px solid #cbc7ba;background:transparent;border-radius:8px;font:650 14px "Segoe UI",sans-serif;padding:9px 13px;min-height:40px;color:inherit}
+header button{border:0}
+header button[aria-current],.topbar button[aria-pressed=true],button.jump,.links button:hover,.gridlinks button:hover{background:#23212c;color:white}
+h1,h2,h3,p{margin:0}a{color:#2c4599;text-underline-offset:3px}
+h1{font:900 clamp(30px,4vw,54px)/1.12 'Segoe UI',sans-serif;letter-spacing:-.045em}
+h2{font-size:22px;letter-spacing:-.035em}
+.intro{max-width:850px;margin:12px 0 21px;color:#4c4957}
+.topbar{margin:12px 0 0;display:flex}
+.topbar h2{margin-right:auto}
+.topbar select{font-size:17px;font-weight:800;background:white;max-width:100%}
+#ch-sketch{margin:auto}
+#ch-sketch .switches{margin-top:10px!important}
+#ch-sketch .switches label{font-size:13px;font-weight:700}
+#ch-sketch .stages{max-width:1070px;margin:auto}
+#ch-sketch .caption{padding:18px 0;font-size:16px}
+#ch-sketch .caption .why{color:#524c57}
+#ch-sketch .caption small{display:block;margin-top:7px}
+#ch-sketch.phone .stages{max-width:390px}
+#ch-sketch.tablet .stages{max-width:735px}
+#ch-sketch.wall .stages{display:grid;max-width:none;grid-template-columns:repeat(2,minmax(0,1fr));gap:22px 18px}
+#ch-sketch.wall .stages>section{position:relative;min-width:0;align-self:start}
+#ch-sketch.wall .stages .game{width:990px;pointer-events:none;zoom:var(--zoom,.52)}
+#ch-sketch.wall .caption{font-size:14px;min-height:0;padding:10px 3px}
+#ch-sketch.wall .caption b{display:block;font-size:18px}
+#ch-sketch.wall .caption small,#ch-sketch.wall .caption .why{display:none}
+.openStudy{background:transparent;border:0;position:absolute;inset:0;width:100%;border-radius:8px}
+.openStudy:hover{outline:3px solid #f04d2d;outline-offset:4px}
+.field{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;margin:24px 0 34px}
+.field article{padding:16px 0;border-top:3px solid #252431}
+.field p{font-size:15px;margin:6px 0 0}
+.eyebrow{font:700 12px Consolas,monospace;color:#993921;text-transform:uppercase;letter-spacing:1px;margin:22px 0 6px}
+.case{display:grid;grid-template-columns:1fr 1.55fr 1.25fr;gap:24px;padding:23px 0;border-top:1px solid #cbc7ba;break-inside:avoid}
+.case h3{font-size:19px;line-height:1.23;letter-spacing:-.015em}
+.case a{font-size:14px}
+.case b{display:block;margin-bottom:6px}
+.case p{font-size:15px}
+.case small{display:block;color:#5c5762;margin-top:6px}
+.case .num{display:inline-block;font:800 18px/1.35 Consolas,monospace;color:#175840;margin-top:8px}
+.case .period{margin:1px 0}
+.case .ui{display:inline-block;margin-top:7px}
+.case .appeal{color:#615865;margin-top:6px;font-size:14px}
+.note{background:#e6e4da;padding:19px;border-radius:10px;margin:24px 0;font-size:15px}
+.note p+p{margin-top:7px}
+.foot{font-size:13px;color:#595563;border-top:1px solid #bdb9ad;margin-top:24px;padding:15px 0}
+.gridlinks{align-items:start;gap:6px}
+code{overflow-wrap:anywhere;font-size:13px}
+[hidden]{display:none!important}
+@media(max-width:830px){.case,.field{grid-template-columns:1fr;gap:10px}.topbar h2{display:none}#ch-sketch.wall .stages{grid-template-columns:1fr}main{width:95%}nav{gap:2px}header button,.topbar button{font-size:13px;padding:8px}#ch-sketch .switches small{margin-left:0}}
+@media print{body{background:#fff;print-color-adjust:exact}header nav,.topbar,.switches,.openStudy{display:none!important}.case,.stages>section{break-inside:avoid}main{width:100%}.field{grid-template-columns:repeat(3,1fr)}}
+</style></head><body><main>
+<header><div class="brand"><i>✦</i> CyberHeaven<sub>UI STUDIES　/　DEC 2026</sub></div>
+<nav aria-label="Design book"><button data-mode="wall" aria-current="page">All 10 designs</button><button data-mode="one">Prototype</button><button data-mode="research">15 game studies</button><button data-mode="map">Studio menu map</button></nav></header>
+<div id="book"><div id="wallintro"><h1>One lobby, ten directions.</h1><p class="intro">Start with <b>Impact</b> for the clearest Play button, <b>Pocket Party</b> for phones or <b>Card Club</b> for collectors. Choose a screen to compare all ten designs, then open any sketch to try its menus.</p></div>
+<div class="topbar" hidden><button id="prev" aria-label="Previous design">←</button><select id="theme" aria-label="Choose design"></select><button id="next" aria-label="Next design">→</button><h2 id="count"></h2><button data-width="desktop" aria-pressed="true">Desktop</button><button data-width="tablet">Tablet</button><button data-width="phone">Phone</button></div><div id="ch-sketch">
+<div class="switches"><label>Screen <select class="form-select" data-screens aria-label="Screen"></select></label><button class="btn" data-reset>Reset</button><small>Sketch mode · Sample data · No purchases</small></div>
+<div class="stages" aria-label="CyberHeaven designs">
+<section data-variant="Impact" aria-label="Impact design" ></section>
+<section data-variant="Pocket Party" aria-label="Pocket Party design" hidden></section>
+<section data-variant="Ink Scroll" aria-label="Ink Scroll design" hidden></section>
+<section data-variant="Signal" aria-label="Signal design" hidden></section>
+<section data-variant="Cover Story" aria-label="Cover Story design" hidden></section>
+<section data-variant="Waypoint" aria-label="Waypoint design" hidden></section>
+<section data-variant="Card Club" aria-label="Card Club design" hidden></section>
+<section data-variant="Team Talk" aria-label="Team Talk design" hidden></section>
+<section data-variant="Quiet Sky" aria-label="Quiet Sky design" hidden></section>
+<section data-variant="Arcade" aria-label="Arcade design" hidden></section>
+</div>
+</div>
+<style>
+#ch-sketch{font:15px/1.38 "Segoe UI",Arial,sans-serif;color:inherit}
+#ch-sketch *{box-sizing:border-box}
+#ch-sketch [hidden]{display:none!important}
+#ch-sketch .switches{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:6px 0 13px}
+#ch-sketch .switches label{display:flex;gap:8px;align-items:center}
+#ch-sketch .switches small{margin-left:auto;font:12px "Segoe UI",sans-serif;opacity:.8}
+#ch-sketch .caption{font:14px/1.5 "Segoe UI",sans-serif;padding:12px 0 4px;min-height:108px}
+#ch-sketch .caption b{margin-right:8px}
+#ch-sketch .caption .why{margin:3px 0}
+#ch-sketch .caption small{opacity:.8}
+#ch-sketch .game{position:relative;isolation:isolate;container-type:inline-size;overflow:hidden;border-radius:12px;background:#172332;color:var(--fg);font:650 15px/1.3 "Segoe UI",Arial,sans-serif;--ink:#141526;--faint:color-mix(in srgb,var(--paper) 88%,var(--fg));--stroke:color-mix(in srgb,var(--paper) 72%,var(--fg));--sh:0 5px 0 var(--ink);--edge:2px solid var(--ink);--title:"Arial Black","Segoe UI",sans-serif}
+#ch-sketch .backdrop,#ch-sketch .world{position:absolute;inset:0;width:100%;height:100%;z-index:-2}
+#ch-sketch .backdrop:after{content:"";position:absolute;inset:0;background:linear-gradient(#17162935,transparent 30%,transparent 64%,#1515347d)}
+#ch-sketch .game button,#ch-sketch .game select,#ch-sketch .game input:not([type=range]){font:inherit;font-weight:750;font-size:14px;color:var(--fg);background:var(--faint);border:1.5px solid var(--stroke);border-radius:var(--r);min-height:40px;display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:7px 12px;line-height:1.18;min-width:0;max-width:100%;text-align:center;flex-wrap:wrap}
+#ch-sketch .game button:hover{box-shadow:inset 0 0 0 2px var(--a);filter:brightness(1.08)}
+#ch-sketch .game button:active{translate:0 2px}
+#ch-sketch .game input{accent-color:var(--a);min-width:0;width:100%}
+#ch-sketch .game input[type=search]{flex:1 1 130px;text-align:left}
+#ch-sketch .game input::placeholder{color:var(--fg);opacity:.72}
+#ch-sketch .sig{width:20px;height:20px;flex:none}
+#ch-sketch .game small{font:650 13px/1.4 "Segoe UI",Arial,sans-serif}
+#ch-sketch .game .sel,#ch-sketch .game .primary,#ch-sketch .game .launch.n0,#ch-sketch .game .today{background:var(--a);color:var(--on);border-color:var(--ink);font-weight:900}
+#ch-sketch .game .sel:before{content:"✓";font-size:13px}
+#ch-sketch .game .primary{padding:11px 18px;box-shadow:0 3px var(--ink)}
+#ch-sketch .game .hud,#ch-sketch .game .menu{position:relative;min-height:clamp(482px,58cqw,625px)}
+#ch-sketch .hud>*{position:absolute}
+#ch-sketch .platform{top:3%;left:2%;background:#121727db;color:white;padding:7px 14px;border-radius:24px;font-size:17px}
+#ch-sketch .tracker{right:2.5%;top:5%;width:clamp(168px,22%,230px)}
+#ch-sketch .tracker button{background:var(--paper);color:var(--fg);display:grid;justify-content:stretch;text-align:left;width:100%;border:var(--edge);padding:11px 14px;box-shadow:var(--sh);gap:5px}
+#ch-sketch .tracker b{color:var(--a);font-size:16px}
+#ch-sketch .meter{height:7px;background:var(--stroke);overflow:hidden;border-radius:6px}
+#ch-sketch .meter i{display:block;background:var(--a);height:100%;border-radius:inherit}
+#ch-sketch .pad{top:36%;left:28%;width:48%;display:flex;justify-content:space-between;pointer-events:none}
+#ch-sketch .pad button,#ch-sketch .interact button{background:#12162cdf;color:#fff;font-size:12px;border-radius:20px;min-height:33px;border:1px solid #ffffff4a;pointer-events:auto;box-shadow:0 2px 5px #0003;padding:4px 10px}
+#ch-sketch .interact{right:5%;bottom:26%}
+#ch-sketch .launcher{display:grid;grid-template-columns:repeat(2,clamp(74px,8.2cqw,91px));gap:9px;top:49%;left:2.5%;transform:translateY(-50%)}
+#ch-sketch .game .launch,#ch-sketch .game .bag{display:flex;flex-direction:column;background:var(--paper);border:var(--edge);box-shadow:var(--sh);font-size:13px;padding:9px 6px;gap:4px;flex-wrap:nowrap;min-height:54px}
+#ch-sketch .launch .sig{width:28px;height:28px}
+#ch-sketch .hud .n9{grid-column:1/-1;min-height:40px;flex-direction:row}
+#ch-sketch .game .n9 .sig{width:18px;height:18px}
+#ch-sketch .base{left:50%;bottom:3%;transform:translateX(-50%);display:grid;justify-items:center;gap:6px}
+#ch-sketch .base .bag{position:absolute;right:calc(100% + 12px);bottom:0;min-width:78px;height:68px}
+#ch-sketch .slots,#ch-sketch .wallet{display:flex;align-items:center;justify-content:center;gap:6px;max-width:100%}
+#ch-sketch .wallet{background:var(--paper);border:var(--edge);color:var(--fg);border-radius:var(--r);padding:5px 10px;gap:11px}
+#ch-sketch .coin{display:inline-flex;align-items:center;gap:3px;white-space:nowrap;font-weight:850;font-size:13px}
+#ch-sketch .coin .sig{width:18px;height:18px;stroke-width:3px;color:#ffb736;filter:drop-shadow(0 1px #28193d)}
+#ch-sketch .Tickets .sig{color:#f1706d}
+#ch-sketch .Gems .sig{color:#46dffa}
+#ch-sketch .game .slot{position:relative;display:grid;padding:0;gap:0;background:var(--paper);border:var(--edge);box-shadow:var(--sh);overflow:hidden;width:64px}
+#ch-sketch .slot b{font-size:11px;padding:2px 2px;line-height:1.2;white-space:pre}
+#ch-sketch .slot .face,#ch-sketch .slot .blank{display:grid;place-items:center;width:60px;height:48px;overflow:hidden;font-size:24px}
+#ch-sketch .face{display:block;position:relative;background:linear-gradient(135deg,#fff7,transparent 40%),repeating-conic-gradient(from 90deg at 50% 75%,#ffffff20 0deg 10deg,transparent 10deg 24deg),var(--tone);width:100%;overflow:hidden}
+#ch-sketch .bust{display:block;width:100%;max-height:100%}
+#ch-sketch .slot .bust{height:52px}
+#ch-sketch .game .fly{display:grid;grid-template-columns:repeat(3,minmax(70px,1fr));gap:10px;padding:18px;border-radius:var(--r);background:var(--paper);box-shadow:0 0 0 999px #10112499,var(--sh);border:var(--edge);width:min(360px,94%);top:50%;left:50%;transform:translate(-50%,-50%);z-index:4}
+#ch-sketch .fly .launch{background:var(--faint)}
+#ch-sketch .fly .dismiss{grid-column:1/-1}
+#ch-sketch .menu{display:flex;align-items:center;justify-content:center;padding:3.5%;gap:12px;background:#11152b89;backdrop-filter:blur(3px)}
+#ch-sketch .panel{width:min(100%,812px);border:var(--edge);box-shadow:var(--sh),0 16px 44px #07031b55;background:var(--paper);border-radius:var(--r);padding:14px;min-width:0;position:relative}
+#ch-sketch .cap{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 0 12px;border-bottom:2px solid var(--stroke);margin-bottom:12px}
+#ch-sketch .cap h3,#ch-sketch .big{font:900 clamp(19px,2.6cqw,30px)/1.12 var(--title);letter-spacing:-.035em;display:block;margin:0;color:var(--fg);text-wrap:balance}
+#ch-sketch .cap h3{text-transform:uppercase;color:var(--a);text-align:center}
+#ch-sketch .game .cap button{font-size:12px;flex-shrink:0}
+#ch-sketch .stack{display:flex;flex-direction:column;gap:11px;min-width:0}
+#ch-sketch .line{display:flex;align-items:center;flex-wrap:wrap;gap:7px;min-width:0}
+#ch-sketch .slab{border-radius:var(--r);background:var(--faint);padding:15px;min-width:0}
+#ch-sketch .slab button:not(.primary,.sel){background:var(--paper)}
+#ch-sketch .duo{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:12px}
+#ch-sketch .duo>.slab{display:grid;align-content:center}
+#ch-sketch .grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#ch-sketch .game .unit{padding:5px;gap:3px;display:flex;flex-direction:column;font-size:13px;position:relative}
+#ch-sketch .unit.sel:before{position:absolute;top:4px;right:4px;z-index:1;border-radius:50%;width:18px;line-height:18px;background:var(--ink);color:white}
+#ch-sketch .unit .face{border-radius:calc(var(--r)*.65);height:clamp(54px,8cqw,86px)}
+#ch-sketch .unit small{font-size:11px}
+#ch-sketch .giant{width:min(170px,90%);border-radius:var(--r);border:var(--edge);margin:auto}
+#ch-sketch .tiny{width:38px;border-radius:var(--r)}
+#ch-sketch .portrait,#ch-sketch .npc{text-align:center;display:grid;justify-items:center;gap:8px}
+#ch-sketch .npc svg{width:min(145px,75%)}
+#ch-sketch .confirm{max-width:490px;text-align:center;margin:auto;padding:24px 18px}
+#ch-sketch .confirm .line{justify-content:center}
+#ch-sketch .burst{background:repeating-conic-gradient(from 10deg,var(--paper) 0 6deg,var(--faint) 6deg 12deg)}
+#ch-sketch .land{position:relative;isolation:isolate;height:118px;border-radius:var(--r);overflow:hidden}
+#ch-sketch .snow{filter:saturate(.33) hue-rotate(30deg) brightness(1.2)}
+#ch-sketch .days{display:grid;grid-template-columns:repeat(auto-fit,minmax(82px,1fr));gap:6px}
+#ch-sketch .days .slab{padding:16px 6px;text-align:center;font-size:13px}
+#ch-sketch .days .sig{width:34px;height:34px;margin:auto}
+#ch-sketch .condition b{margin-right:8px;color:var(--a)}
+#ch-sketch .sidenav{display:grid;gap:8px;width:82px;flex:none}
+#ch-sketch .sidenav .launch{padding:6px;min-height:46px}
+#ch-sketch .game .toast{position:absolute;z-index:6;background:var(--a);color:var(--on);left:50%;top:9%;transform:translateX(-50%);box-shadow:var(--sh);border:var(--edge)}
+#ch-sketch .tone0 .cap,#ch-sketch .tone0 .launcher,#ch-sketch .tone0 .primary{transform:skewX(-4deg)}
+#ch-sketch .tone0 .cap h3,#ch-sketch .tone0 .launch,#ch-sketch .tone4 .cap h3{font-style:italic;font-weight:1000}
+#ch-sketch .tone0 .launch:not(.n9){background-image:radial-gradient(#ffffff20 1.5px,transparent 1.8px);background-size:7px 7px}
+#ch-sketch .tone0 .n1{background-color:#ff695e;color:#19172d}
+#ch-sketch .tone0 .n3{background-color:#5fe6c7;color:#19172d}
+#ch-sketch .tone0 .n4{background-color:#83c6ff;color:#19172d}
+#ch-sketch .tone0 .cap h3:before{content:"// ";color:var(--b)}
+#ch-sketch .tone1,#ch-sketch .tone8{--edge:2px solid #ffffffa6;--sh:0 4px 10px #24417949}
+#ch-sketch .tone1 .launcher,#ch-sketch .tone5 .launcher{display:flex;top:auto;bottom:3%;left:50%;transform:translateX(-50%);gap:5px;align-items:stretch;padding:7px;background:var(--paper);border-radius:var(--r)}
+#ch-sketch .tone1 .launcher .launch,#ch-sketch .tone5 .launcher .launch{min-width:72px;box-shadow:none;border:0;flex-direction:column}
+#ch-sketch .tone1 .base,#ch-sketch .tone5 .base{bottom:103px}
+#ch-sketch .tone1 .base .wallet,#ch-sketch .tone5 .base .wallet{position:absolute;bottom:-2px;right:calc(100% + 12px);display:grid;gap:1px;border-radius:14px}
+#ch-sketch .tone1 .menu{align-items:end;padding:3% 3% 0}
+#ch-sketch .tone1 .panel{border-radius:28px 28px 0 0;border-bottom:0;padding:20px}
+#ch-sketch .tone1 .panel:before{content:"";display:block;width:54px;height:5px;background:var(--stroke);margin:-10px auto 8px;border-radius:8px}
+#ch-sketch .tone2{--title:Georgia,serif;--edge:2px solid #482731;--sh:3px 3px #482731}
+#ch-sketch .tone2 .backdrop{filter:sepia(.52)}
+#ch-sketch .tone2 .launcher,#ch-sketch .tone3 .launcher,#ch-sketch .tone7 .launcher{grid-template-columns:1fr}
+#ch-sketch .tone2 .launcher{left:auto;right:2.5%;top:55%}
+#ch-sketch .tone2 .launch,#ch-sketch .tone7 .launch{flex-direction:row;justify-content:start;min-height:39px;padding:6px 13px;gap:10px}
+#ch-sketch .tone2 .tracker{left:3%;top:18%}
+#ch-sketch .tone2 .interact{bottom:6%}
+#ch-sketch .tone2 .menu{flex-direction:row-reverse}
+#ch-sketch .tone2 .panel{border-block:8px solid #7e372f;background-image:repeating-linear-gradient(0deg,transparent 0 23px,#6f392711 23px 24px)}
+#ch-sketch .tone2 .cap h3{text-transform:none}
+#ch-sketch .tone3{--edge:1px solid #75deea;--sh:0 2px 0 #10152d;--title:Consolas,monospace}
+#ch-sketch .tone3 .launch{min-width:72px;min-height:42px;padding:6px}
+#ch-sketch .tone3 .launcher{top:54%;gap:5px}
+#ch-sketch .tone3 .base{top:3%;bottom:auto;display:flex;align-items:start}
+#ch-sketch .tone3 .wallet{display:grid;gap:0}
+#ch-sketch .tone3 .tracker{top:auto;bottom:5%}
+#ch-sketch .tone3 .cap{border-bottom:1px dashed var(--a)}
+#ch-sketch .tone3 .duo,#ch-sketch .tone6 .duo{grid-template-columns:minmax(0,1fr) minmax(0,1.35fr)}
+#ch-sketch .tone3 .sideblock,#ch-sketch .tone6 .sideblock{order:-1}
+#ch-sketch .tone3 .panel{background-image:linear-gradient(90deg,#64dbea09 1px,transparent 1px),linear-gradient(#64dbea09 1px,transparent 1px);background-size:20px 20px}
+#ch-sketch .tone4{--edge:3px solid #19162d;--sh:5px 5px #19162d}
+#ch-sketch .tone4 .launcher{grid-template-columns:1fr;gap:10px;left:4%;transform:translateY(-50%) rotate(-6deg)}
+#ch-sketch .tone4 .launcher .launch{min-height:42px;flex-direction:row;justify-content:start;font-size:16px;text-transform:uppercase;font-style:italic;font-weight:1000;padding:6px 12px}
+#ch-sketch .tone4 .launcher .launch:nth-child(even){translate:12px;background:var(--b)}
+#ch-sketch .tone4 .tracker{transform:rotate(3deg)}
+#ch-sketch .tone4 .panel{background-image:radial-gradient(#32142f38 1px,transparent 1px);background-size:5px 5px}
+#ch-sketch .tone4 .slab,#ch-sketch .tone4 .cap{border:var(--edge);background:var(--paper)}
+#ch-sketch .tone4 .cap{padding:5px;background:var(--b)}
+#ch-sketch .tone4 .cap h3{color:var(--ink)}
+#ch-sketch .tone4 .mainblock{box-shadow:4px 4px var(--a)}
+#ch-sketch .tone5 .launcher{position:static;transform:none;background:none}
+#ch-sketch .tone5 .launcher .launch{position:absolute;top:30%;left:42%;border:2px solid var(--a);box-shadow:0 4px #13282a;min-width:100px;min-height:39px;flex-direction:row}
+#ch-sketch .tone5 .launcher .launch:after{content:"";position:absolute;bottom:-12px;border-top:11px solid var(--a);border-inline:8px solid transparent}
+#ch-sketch .tone5 .launcher .n4{left:8%;top:42%}
+#ch-sketch .tone5 .launcher .n1{left:auto;right:6%;top:45%}
+#ch-sketch .tone5 .launcher .n9{top:auto;bottom:4%;left:50%;transform:translateX(-50%)}
+#ch-sketch .tone5 .base{bottom:16%}
+#ch-sketch .tone5 .base .bag{right:auto;left:calc(100% + 10px)}
+#ch-sketch .tone5 .pad{top:13%;left:18%;width:43%}
+#ch-sketch .tone5 .menu{justify-content:flex-end;background:#152a3526;backdrop-filter:none}
+#ch-sketch .tone5 .panel{width:79%;border-left:6px solid var(--a)}
+#ch-sketch .tone6{--edge:2px solid #ffe3a2;--sh:0 4px 0 #442452;--title:Georgia,serif}
+#ch-sketch .tone6 .launcher{grid-template-columns:1fr;top:45%}
+#ch-sketch .tone6 .base .slots{gap:0}
+#ch-sketch .tone6 .base .slot{width:90px}
+#ch-sketch .tone6 .base .face,#ch-sketch .tone6 .base .blank{width:86px;height:85px}
+#ch-sketch .tone6 .base .bust{height:85px}
+#ch-sketch .tone6 .base .slot:first-child{transform:rotate(-10deg) translateY(6px)}
+#ch-sketch .tone6 .base .slot:last-child{transform:rotate(10deg) translateY(6px)}
+#ch-sketch .tone6 .base .bag{right:calc(100% + 25px)}
+#ch-sketch .tone6 .base .wallet{position:absolute;left:calc(100% + 25px);bottom:4px;display:grid;gap:2px}
+#ch-sketch .tone6 .panel{outline:1px solid #ffe3a26b;outline-offset:-7px;padding:19px}
+#ch-sketch .tone6 .unit{border-width:2px}
+#ch-sketch .tone7 .launcher{padding:10px;background:var(--paper);border-radius:20px}
+#ch-sketch .tone7 .teamtag{display:grid;gap:2px}
+#ch-sketch .tone7 .teamtag button{border:0;font-size:12px;min-height:30px}
+#ch-sketch .tone7 .launch{box-shadow:none;background:var(--faint);border:none}
+#ch-sketch .tone7 .n0{background:var(--a)}
+#ch-sketch .tone7 .sidenav{width:120px}
+#ch-sketch .tone7 .cap{border-bottom:none}
+#ch-sketch .tone7 .cap h3{text-transform:none}
+#ch-sketch .tone8 .launcher{display:flex;top:auto;bottom:5%;right:3%;left:auto;transform:none}
+#ch-sketch .tone8 .launcher .launch{min-width:72px;flex-direction:column}
+#ch-sketch .tone8 .base{left:3%;transform:none}
+#ch-sketch .tone8 .base .bag{display:none}
+#ch-sketch .tone8 .tracker{opacity:.95}
+#ch-sketch .tone8 .fly{background:none;border:0;border-radius:50%;width:312px;height:288px;box-shadow:0 0 0 999px #0c1b3840,inset 0 0 0 40px #ffffff63;display:block}
+#ch-sketch .tone8 .fly button{position:absolute;left:50%;top:50%;width:88px;transform:translate(-50%,-50%) rotate(var(--turn,0deg)) translateY(-112px) rotate(calc(-1 * var(--turn,0deg)))}
+#ch-sketch .tone8 .fly button:nth-child(2){--turn:60deg}
+#ch-sketch .tone8 .fly button:nth-child(3){--turn:120deg}
+#ch-sketch .tone8 .fly button:nth-child(4){--turn:180deg}
+#ch-sketch .tone8 .fly button:nth-child(5){--turn:240deg}
+#ch-sketch .tone8 .fly button:nth-child(6){--turn:300deg}
+#ch-sketch .tone8 .fly .dismiss{transform:translate(-50%,-50%)}
+#ch-sketch .tone8 .panel{width:85%;padding:20px}
+#ch-sketch .tone8 .slab{background:var(--paper)}
+#ch-sketch .tone8 .sideblock{background:var(--faint)}
+#ch-sketch .tone9{--sh:4px 5px 0 #100f28;--edge:3px solid #100f28;--title:Consolas,monospace}
+#ch-sketch .tone9 .launcher{top:auto;bottom:5%;transform:none}
+#ch-sketch .tone9 .launcher .n9{grid-column:auto;flex-direction:column}
+#ch-sketch .tone9 .launch{min-height:64px}
+#ch-sketch .tone9 .base{left:auto;right:4%;transform:none;bottom:5%}
+#ch-sketch .tone9 .cap{background:var(--ink);padding:6px;border-bottom:4px solid var(--b)}
+#ch-sketch .tone9 .slab{border:2px solid var(--stroke)}
+#ch-sketch .tone9 .cap h3{letter-spacing:.06em}
+#ch-sketch .tone9 .meter i{background:repeating-linear-gradient(90deg,var(--a) 0 10px,transparent 10px 13px)}
+
+@container (max-width:740px){
+#ch-sketch .game .sidenav{width:76px}
+#ch-sketch .sidenav .launch{flex-direction:column;justify-content:center}
+#ch-sketch .menu{padding:2%}
+#ch-sketch .game .panel{width:100%;padding:12px}
+#ch-sketch .slab{padding:10px}
+#ch-sketch .game .pad{width:42%;left:33%}
+#ch-sketch .tone5 .pad{width:39%;left:15%}
+#ch-sketch .game .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#ch-sketch .game .unit{padding:4px}
+#ch-sketch .tone6 .base .slot{width:66px}
+#ch-sketch .tone6 .base .face,#ch-sketch .tone6 .base .blank{width:62px;height:65px}
+#ch-sketch .tone6 .base .bust{height:64px}
+#ch-sketch .tone4 .launcher{left:3%}
+#ch-sketch .tone4 .launcher .launch{font-size:13px}
+#ch-sketch .tone5 .base .wallet{bottom:-6px}
+#ch-sketch .tone2 .interact{bottom:3%;right:2%}
+}
+@container (max-width:570px){
+#ch-sketch .game .hud{min-height:560px}
+#ch-sketch .game .menu{min-height:560px;flex-direction:column}
+#ch-sketch .game .duo{grid-template-columns:1fr}
+#ch-sketch .game .sideblock{order:initial}
+#ch-sketch .game .sidenav{display:flex;flex-direction:row;width:100%;gap:5px}
+#ch-sketch .game .sidenav .launch{flex:1;font-size:11px;padding:4px 0}
+#ch-sketch .game .sidenav .sig{width:20px;height:20px}
+#ch-sketch .game .cap button span{display:none}
+#ch-sketch .game .panel{padding:10px}
+#ch-sketch .game .grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+#ch-sketch .game .portrait{grid-template-columns:100px 1fr;align-items:center}
+#ch-sketch .game .giant,#ch-sketch .game .npc svg{max-width:100px}
+#ch-sketch .game .tracker{right:8px;top:12px;left:auto;width:155px;transform:none}
+#ch-sketch .game .tracker button{min-height:0;gap:3px;padding:7px 9px}
+#ch-sketch .game .tracker b{font-size:13px}
+#ch-sketch .game .platform{font-size:14px}
+#ch-sketch .game .base{top:auto;left:50%;bottom:15px;right:auto;transform:translateX(-50%);display:grid;gap:5px}
+#ch-sketch .game .wallet{position:static;display:flex;gap:8px;padding:4px 8px;transform:none}
+#ch-sketch .game .launcher{grid-template-columns:1fr;top:46%;bottom:auto;left:9px;right:auto;transform:translateY(-50%);gap:5px}
+#ch-sketch .game .launcher .launch{width:77px;min-height:44px;display:flex;flex-direction:column;justify-content:center;font-size:12px;gap:2px;padding:4px;translate:none}
+#ch-sketch .game .launcher .launch .sig{width:21px;height:21px}
+#ch-sketch .game .bag{display:none}
+#ch-sketch .game .interact{bottom:26%;right:6px}
+#ch-sketch .game .pad{left:auto;right:8px;top:25%;gap:12px;width:auto;flex-direction:column}
+#ch-sketch .game .pad button{font-size:12px;min-height:40px;padding:5px 8px}
+#ch-sketch .tone1 .launcher{bottom:6px;top:auto;left:50%;width:98%;transform:translateX(-50%);justify-content:center;gap:1px;padding:4px}
+#ch-sketch .tone1 .launcher .launch{width:auto;min-width:0;flex:1;font-size:10px;padding:3px 0}
+#ch-sketch .tone1 .base{bottom:68px}
+#ch-sketch .tone1 .interact{bottom:32%}
+#ch-sketch .tone2 .launcher{right:8px;left:auto}
+#ch-sketch .tone2 .pad{left:8px;right:auto}
+#ch-sketch .tone2 .interact{right:auto;left:7px}
+#ch-sketch .tone5 .launcher{position:static;transform:none}
+#ch-sketch .tone5 .launcher .launch{width:80px}
+#ch-sketch .tone5 .launcher .n0{top:25%;left:8%}
+#ch-sketch .tone5 .launcher .n1{top:46%}
+#ch-sketch .tone5 .launcher .n9{top:auto;bottom:25%;left:4%;transform:none}
+#ch-sketch .tone5 .base .bag{display:none}
+#ch-sketch .tone6 .base .wallet{display:flex}
+#ch-sketch .tone7 .launcher{padding:5px;align-items:stretch;max-width:99px}
+#ch-sketch .tone7 .teamtag button{padding:4px 2px;font-size:11px}
+#ch-sketch .tone8 .launcher{flex-direction:column;top:48%}
+#ch-sketch .tone9 .launcher{gap:8px}
+#ch-sketch .tone9 .launcher .launch{flex-direction:row}
+}
+@container (max-width:390px){
+#ch-sketch .game .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#ch-sketch .game .sidenav{flex-wrap:wrap}
+#ch-sketch .game .sidenav .launch{min-width:60px}
+#ch-sketch .game .cap h3{font-size:16px}
+#ch-sketch .game .cap button{padding:6px}
+#ch-sketch .tone1 .launcher .launch{font-size:9px}
+}
+@media(pointer:coarse){
+#ch-sketch .game button,#ch-sketch .game .teamtag button,#ch-sketch .game .pad button,#ch-sketch .game .interact button{min-height:44px}
+}
+
+#ch-sketch .tone2 .sidenav{width:120px}
+#ch-sketch .tone2 .sidenav .launch{padding:7px 5px}
+#ch-sketch .tone4 .launcher{gap:15px;transform:translateY(-50%) rotate(-4deg)}
+#ch-sketch .tone6 .base .slots{gap:17px}
+#ch-sketch .tone6 .base .slot:first-child{transform:rotate(-8deg) translateY(6px)}
+#ch-sketch .tone6 .base .slot:last-child{transform:rotate(8deg) translateY(6px)}
+#ch-sketch .showcase{display:flex;flex-wrap:wrap;justify-content:center;gap:3px}
+#ch-sketch .showcase button{display:grid;font-size:11px;justify-items:center;padding:4px}
+#ch-sketch .showcase span:not(.face){max-width:57px}
+#ch-sketch .tone6 .sideblock .line>.tiny{width:95px}
+#ch-sketch .tone6 .slab .big{font-style:italic}
+#ch-sketch .tone7 .mainblock .line{border-bottom:1px solid var(--stroke);padding-bottom:5px}
+#ch-sketch .tone9 .body{border-bottom:5px double var(--b);padding-bottom:9px}
+#ch-sketch .tone0 .body .mainblock{border-left:4px solid var(--b)}
+@container(max-width:740px){#ch-sketch .tone2 .sidenav{width:80px}#ch-sketch .tone6 .base .slots{gap:12px}}
+@container(max-width:570px){#ch-sketch .tone2 .sidenav{width:100%}#ch-sketch .tone4 .launcher{transform:translateY(-50%);gap:6px}}
+</style>
+<script>
+(function launch(art,concepts,screens){
+const root=document.getElementById('ch-sketch'), {icon,portrait,world}=art()
+const nav=['Play','Party','Inventory','Quests','Teleport','Summon','Traits','Daily','Talk']
+const path=[1,2,8,5,4,17,21,6,7]
+const parents=[0,0,0,2,0,0,5,27,0,8,8,8,11,11,8,8,8,0,17,17,19,0,21,8,14,1,4,0,8,9,10,17,2,2,13]
+const units=['Flame Ronin','Flame Ninja','Night Bell','Moss','Sol','Flame Shogun'], rare=['Legendary','Rare','Epic','Uncommon','Uber','Mythical'], colors=['#ffb635','#5fbcf1','#b799ff','#72daa1','#ffdf83','#ff83a8'], levels=[60,28,32,18,38,72]
+const initial=()=>({page:0,u:0,sort:'Level',tab:0,cash:0,show:false,saved:[],lock:true,protect:[4,5],feed:[0],qty:0,toast:'',join:false,friends:false,stage:0,selected:0,ready:false,roster:[0,1,null],seen:false,slot:1,subject:0,skill:2,passive:5,feedSort:0})
+const designs=Array.from(root.querySelectorAll('[data-variant]'))
+const state=initial()
+const picker=root.querySelector('[data-screens]')
+picker.innerHTML=screens.map((x,i)=>`<option value="${i}">${x}</option>`).join('')
+const btn=(label,act,cls='')=>`<button type="button" class="cursor-interaction ${cls}" data-act="${act}">${label}</button>`
+const to=(n,label,cls='')=>btn(label,'p'+n,cls)
+const action=(n,label)=>to(n,label,'primary')
+const box=(s,cl='')=>`<div class="slab ${cl}">${s}</div>`
+const stack=(...s)=>`<div class="stack">${s.join('')}</div>`
+const row=(...s)=>`<div class="line">${s.join('')}</div>`
+const duo=(a,b)=>`<div class="duo">${box(a,'mainblock')}${box(b,'sideblock')}</div>`
+const label=(val)=>`<small>${val}</small>`
+const big=(val)=>`<strong class="big">${val}</strong>`
+const meter=(pct)=>`<div class="meter"><i style="width:${pct}%"></i></div>`
+const msg=(txt,a='Done',n=0,cls='primary')=>btn(a,`note:${n}:${txt}`,cls)
+const tabs=(titles,cur,key='tab')=>`<div class="line tabs">${titles.map((t,j)=>btn(t,key+':'+j,cur===j?'sel':'')).join('')}</div>`
+const back=(n,word='Cancel')=>to(n,word)
+const money=(type,val)=>`<span class="coin ${type}">${icon(type)} ${val}</span>`
+const wallet=()=>`<div class="wallet">${money('Tickets','12')}${money('Coins','41,000')}${money('Gems','4,250')}</div>`
+function face(i,cl=''){return `<span class="face ${cl}" style="--tone:${colors[i]}">${portrait(i)}</span>`}
+function unit(i,act='pick:',cls=''){return btn(`${face(i)}<b>${units[i]}</b>${label(rare[i]+' · Lv '+levels[i])}`,act+i,'unit '+cls)}
+function slots(choose=false){return `<div class="slots">${state.roster.map((u,i)=>btn(`${u==null?'<span class="blank">＋</span>':face(u)}<b>${i+1}  ${u==null?'Add':'Lv '+levels[u]}</b>`,choose?'slot:'+i:u==null?'p8':'pick:'+u,'slot')).join('')}</div>`}
+function launchers(items){return items.map(i=>to(path[i],icon(nav[i])+`<span>${nav[i]}</span>`,'launch n'+i)).join('')}
+function hud(v){
+const groups=[[0,1,4,3],[0,1,2,3,4],[0,1,2,3,4],[0,2,1,4,3],[0,2,3,1],[0,4,1],[0,1,3,4],[0,1,2],[0],[0,1,2,3,4]]
+const extra=[0,1,2,3,4,5,6,7,8].filter(n=>!groups[v].includes(n))
+
+let more=btn(icon('More')+(state.show?'Close':v==8?'Wheel':'More'),'more','launch n9')
+let team=v==7?`<div class="teamtag">${to(2,'♛ You · Leader')} ${to(2,'Kai · Ready')}${to(3,'+ Invite')}</div>`:''
+return `<div class="hud">
+<div class="platform"><b>◈</b> ≡　▣</div>
+<div class="tracker">${to(5,`<b>Feed the Flame</b>${label('2 / 3　·　1,000 coins + 2 XP')}${meter(67)}`)}</div>
+<div class="pad">${to(17,icon('Summon')+' Summon')}${to(21,icon('Traits')+' Traits')}</div>
+<div class="launcher">${team}${launchers(groups[v])}${more}</div>
+<div class="base">${wallet()}${slots()}${[0,5,6].includes(v)?to(8,icon("Inventory")+" Inventory","bag"):''}</div>
+<div class="interact">${to(27,'Talk · Mr. Piggy')}</div>
+${state.show?`<div class="fly">${launchers(extra.filter(i=>v!=8||![5,6].includes(i)))}${btn('Close','more','dismiss')}</div>`:''}
+</div>`
+}
+const main=(i=0)=>`<div class="portrait">${face(i,'giant')}<div>${label(rare[i]+' · Level '+levels[i])}${big(units[i])}</div></div>`
+const condition=(q,t)=>`<div class="condition"><b>${q?'✓':'○'}</b>${t}</div>`
+function page(n,v){
+const s=state,u=s.u
+let ttl=units[u],type=s.cash?'Coins':'Gems',costs=s.cash?[150,1250,6000]:[75,700,3000],qty=[1,10,50][s.qty],cost=costs[s.qty],locked=Number(s.lock),price=s.passive===0?money('Gems',75):money('Gems',75*(2-locked))+(s.lock?' + '+money('Coins',500):'')
+const odds=s.cash?['Ember Rookie · 100% total','6 identical entries · 1 in 6 each']:['Moss · 64.10%','Flame Ninja · 25.64%','Night Bell · 5.13%','Flame Ronin · 1.28%','Flame Shogun · 1.28%','Sol · 1.28%','Unknown · 1.28%']
+const rates=['Scholar 45%','Swift 28%','Haste 15%','Precision 8%','Ruthless 3.5%','Brutality 0.5%']
+const stage=[['Cedar Pass','Frost Steps','Moon Keep'],['Ember Gate','Silent Summit','Tide Break'],['Lantern Run','Fox Parade','Cloud Race']][s.stage]
+const names=['Sun gate','Winter ridge','Summon pad','Trait altar']
+const quests=[['Feed the Flame','First Steps'],['Mountain path','Gather allies'],['Light the towers','Save the lanterns']][s.tab%3]
+const qname=quests[s.selected%2]
+const confirm=(headline,body,yes,no=parents[n])=>box(stack(label('Review'),big(headline),body,row(back(no),yes)),'confirm')
+const members=['♛ You · Leader','Kai · Ready','Nia · Waiting','Empty seat']
+const group=['Units','Items','Cosmetics']
+const grid=(rows)=>`<div class="grid">${rows.join('')}</div>`
+switch(n){
+case 1:return stack(tabs(['Worlds','Raids','Events'],s.stage,'stage'),duo(stack(label('Choose a stage'),...stage.map((x,i)=>btn(`0${i+1}　${x}`,'sel:'+i,i==s.selected?'sel':''))),stack(`<div class="land">${world()}</div>`,big(stage[s.selected]),s.selected===2?'Locked · Clear '+stage[1]+' first':'Normal · Hold the bridge',label('Clear reward · 250 coins + 1 crystal'),row(s.selected===2?btn('View '+stage[1],'sel:1','primary'):action(25,'Begin'),to(2,'Party')))))
+case 2:return duo(stack(label('Your party · 3 / 4'),...members.map((x,i)=>row(i!=3?face(i,'tiny'):'＋',x,i==2?to(32,'Kick'):i==3?to(3,'Invite'):'')),row(btn(s.ready?'Ready ✓':'Ready up','ready','primary'),to(33,'Leave'))),stack(label('Players nearby'),'<input type="search" aria-label="Find a player" placeholder="Find a player">',btn((s.friends?'✓ ':'')+'Friends only','friends',s.friends?'sel':''),'<div class="person">'+row(face(4,'tiny'),'Nova',msg('Invite sent to Nova','Invite',2))+'</div>',s.friends?'':'<div class="person">'+row(face(3,'tiny'),'Rain',msg('Invite sent to Rain','Invite',2))+'</div>','<small hidden class="zero">No matches</small>',to(1,'Choose stage'),to(3,'View incoming invite')))
+case 3:return box(stack(face(1,'giant'),big('Join Kai’s party?'),'Cedar Pass · 2 of 4 players',row(msg('Invite declined','Decline',0,''),msg('Joined Kai’s party','Accept',2))),'confirm')
+case 4:return duo(stack(label('Island destinations'),...names.map((x,i)=>btn(icon(['Teleport','Teleport','Summon','Traits'][i])+x,'sel:'+i,s.selected===i?'sel':''))),stack(`<div class="land ${s.selected==1?'snow':''}">${world()}</div>`,big(names[s.selected]),label(['Village plaza','Snow and fog','Choose a banner','Change traits'][s.selected]),action(26,'Travel here')))
+case 5:return stack(row(tabs(['Daily','Weekly','Event'],s.tab),to(6,icon('Daily')+' Daily rewards')),duo(stack(...quests.map((x,j)=>btn(`${x}　${j?'1 / 1':'2 / 3'}`,'sel:'+j,s.selected==j?'sel':'')),to(7,'NPC quests')),stack(big(qname),[['Feed three units or items','Summon a unit'],['Clear three stages','Join a party'],['Activate three towers','Find a lantern']][s.tab][s.selected%2],meter(s.selected?100:67),label('Reward · 1,000 coins + 2 XP crystals'),s.selected?msg('Reward collected','Claim',5):msg('Quest pinned to HUD','Track',0))))
+case 6:return stack(label('One reward each day · 24 hours between claims'),`<div class="days">${Array.from({length:7},(_,i)=>box(stack('Day '+(i+1),icon(i?'Daily':'Coins'),i?'Not set':'100 coins'),i?'':'today')).join('')}</div>`,row(to(5,'Quests'),s.seen?'Claimed · 24h until next':btn('Claim 100 coins','daily','primary')))
+case 7:return duo(`<div class="npc"><svg viewBox="0 0 120 112"><g stroke="#352344" stroke-width="4" fill="#ffabb1"><path d="M25 45L9 9Q44 8 50 32M67 30Q91 6 111 11L97 50"/><rect x="13" y="22" width="94" height="80" rx="35"/><ellipse cx="60" cy="72" rx="27" ry="17" fill="#ed6b89"/><path d="M35 44v10m49-10v10M50 67v10m20-10v10" stroke-width="7"/></g></svg>${big('Mr. Piggy')}</div>`,stack(label('Daily Slop · Quest'),big('Got a minute?'),'Find one Epic unit, then come back and talk to me.',msg('Daily Slop added to quests','Accept quest',5),to(5,'Check my quests'),to(0,'Maybe later')))
+case 8:case 9:case 10:{
+let list=[0,1,2,3,4,5].sort((a,b)=>s.sort=='Level'?levels[b]-levels[a]:s.sort=='Name'?units[a].localeCompare(units[b]):s.sort=='Power'?[5,2,3,1,6,4][b]-[5,2,3,1,6,4][a]:[4,2,3,1,6,5][b]-[4,2,3,1,6,5][a])
+return stack(row(...group.map((t,i)=>to(8+i,t,i==n-8?'sel':'')),to(16,`${n==8?'6':'2'} / 50  ＋`)),row(`<input type="search" aria-label="Search inventory" placeholder="Find ${group[n-8].toLowerCase()}">`,`<select aria-label="Sort inventory" data-sort>${['Name','Rarity','Level','Power'].map(z=>`<option ${z==s.sort?'selected':''}>${z}</option>`).join('')}</select>`),duo(stack(n==8?grid(list.map(i=>unit(i,'pick:',u==i?'sel':''))):grid((n==9?['XP Crystal × 5','Ember shard × 2']:['Dawn trail','Cloud cape']).map((t,i)=>btn(icon(i?'Traits':'Summon')+t,'item:'+i,'unit'))),`<span hidden class="zero">No matches</span>`),n==8?stack(row(face(u,'tiny'),big(ttl)),label(rare[u]+' · Level '+levels[u]),meter(62),label('XP 62% · Equipped slots'),slots(),row(action(23,'Equip'),to(11,'Inspect')),row(to(14,'Feed'),to(15,'Sell'),btn(s.saved.includes(u)?'★ Saved':'☆ Save','star'))):stack(big(n==9?'Use an item':'Try a look'),label(n==9?'Preview the effect before use':'Appearance only'),action(n==9?29:30,n==9?'Use':'Preview'))))
+}
+case 11:return duo(stack(main(u),`<input aria-label="Rotate portrait" type="range" min="-25" max="25" value="0">`,row(to(8,'Roster'),u===0?action(13,'Evolve'):label('No evolution available'))),stack(big('Stats'),row('Power '+[4750,1220,1880,740,5200,4390][u],'XP 62%'),meter(62),label('Combat · Fire'),row(btn('Ember Slash','skill:0'),btn('Thunder Step','skill:1')),label('Traits'),row(btn('Flame Aura','skill:2'),btn('Critical Edge','skill:3')),u===0||u===5?to(21,'Open trait altar'):label('Trait slots unlock at Legendary')))
+case 12:return duo(main(u),stack(big(['Ember Slash','Thunder Step','Flame Aura','Critical Edge'][s.skill]),label(s.skill<2?'Skill':'Built-in trait'),['Fire · 120 power · 6s cooldown','Lightning · 180 power · 10s cooldown','Boosts the fighter’s fire attacks.','A chance to land a stronger hit.'][s.skill],label('Combat traits stay with your fighter.'),to(11,'Back to stats','primary')))
+case 13:return duo(stack(main(5),label('Evolution preview')),stack(big('Flame Ronin → Shogun'),condition(true,'Level 60'),condition(true,'3 Ember Rookies'),condition(true,'5,000 coins'),action(34,'Review evolution')))
+case 14:return stack(row(big('Feed '+ttl),btn('Select all','all'),btn('Clear','none')),row(label('Sort materials'),tabs(['Name','Rarity','Level','Power'],s.feedSort,'feedSort')),grid([[1,0,2],[2,0,1],[1,2,0],[0,2,1]][s.feedSort].map(j=>btn(['XP Crystal · Rare','Ember Rookie · Lv 4','XP Crystal · Epic'][j],'feed:'+j,s.feed.includes(j)?'sel':''))),meter(s.feed.length*30),row(back(8),s.feed.length?action(24,`Review ${s.feed.length} selected`):'Choose materials'))
+case 15:return confirm('Sell '+ttl+'?',s.saved.includes(u)?'Saved units are protected. Remove the star to sell.':'This removes the unit from your collection. You get 120 coins.',s.saved.includes(u)?'':msg('Sale preview complete','Sell for 120 coins',8))
+case 16:return confirm('50 → 60 slots','Expand this tab by 10 slots. First upgrade costs 100 gems.',msg('Expansion preview complete','Expand · 100 gems',8))
+case 17:return stack(row(tabs(['Gems','Coins'],s.cash,'cash'),money(type,s.cash?'41,000':'4,250'),to(18,'All odds')),duo(s.cash?stack(face(3,'giant'),big('Ember Rookie'),'Common · 100%'):stack(main(0),label('1.28% per roll · example pool'),'<div class="showcase">'+[1,2,3,4,5].map(x=>to(18,face(x,'tiny')+'<span>'+units[x]+'</span>')).join('')+'</div>'),stack(label('Lineup changes in 24m 12s · sample'),...[1,10,50].map((x,j)=>btn(`×${x}　${money(type,costs[j])}`,'qty:'+j,j==0?'primary':'')),to(28,'Storage full preview'))))
+case 18:return stack(big(type+' · Chance per roll'),...odds.map(x=>row(x)),label('Example · repeated slots combined · percentages rounded'),to(17,'Back to summon','primary'))
+case 19:return box(stack(label('Reveal · 1 / '+qty),s.cash?stack(face(3,'giant'),big('Ember Rookie')):main(0),meter(100/qty),row(to(20,'Skip to results'),action(20,'Continue'))),'confirm burst')
+case 20:return stack(big(qty+' received'),s.cash?row(face(3,'tiny'),'Ember Rookie × '+qty):grid((qty==1?[0]:[0,1,2,3]).map((i,j)=>btn(face(i)+units[i]+' × '+(qty==1?1:[1,2,1,qty-4][j]),'pick:'+i,'unit'))),row(to(17,'Back to summon'),action(8,'Open inventory')))
+case 21:return duo(stack(label('Choose a fighter'),tabs(['Flame Shogun','Flame Ronin'],s.passive===5?0:1,'passive'),row(face(s.passive,'tiny'),label(rare[s.passive])),s.passive===5?btn('A · Ruthless　'+(s.lock?'Locked ✓':'Lock'),'lock',s.lock?'sel':''):'',btn('B · Haste　'+(s.slot?'Open · Lock':'Locked ✓'),'lock2',s.slot?'':'sel'),label('Gems per open slot · 75'),(s.lock||s.passive===0)&&!s.slot?'Unlock a slot to reroll':action(22,`Review · ${s.slot?price:money('Gems',75)+money('Coins',500)}`)),stack(label('Extra warning for selected rarities'),row(...rates.map((x,j)=>btn(x,'protect:'+j,s.protect.includes(j)?'sel':''))),label('Grade odds · D 40% · C 30% · B 18% · A 9% · S 3%')))
+case 22:return confirm('Replace '+([!s.lock&&s.passive!==0?'Ruthless A':'',s.slot?'Haste B':''].filter(Boolean).join(' and ')||'nothing')+'?',stack(s.passive===0?'Flame Ronin · one slot':s.lock?'Keep Ruthless A.':!s.slot?'Keep Haste B.':'Both traits will change.',((s.slot&&s.protect.includes(2))||(!s.lock&&s.passive===5&&s.protect.includes(4)))?big('Protected trait selected'):'',label('One roll per open slot. Previous traits cannot be restored.'),(s.lock||s.passive===0)&&!s.slot?'No open slots':s.slot?row(price):'75 gems + 500 coins'),(s.lock||s.passive===0)&&!s.slot?'':msg('Reroll preview complete','Confirm reroll',21))
+case 23:return box(stack(big('Equip '+ttl),'Choose one of three slots.',slots(true),back(8)),'confirm')
+case 24:return confirm('Use '+s.feed.length+' materials?','Selected materials are used up. Saved units stay protected.',msg('Feed preview complete','Feed '+ttl,8))
+case 25:return confirm(stage[s.selected]+' · Ready?',stack('You are the leader. Your party travels together.',row('You · Ready','Kai · Ready'),label('Normal · Clear the bridge')),msg('Stage launch preview','Start stage',0))
+case 26:return confirm('Go to '+names[s.selected]+'?','Your team stays equipped.',msg('Arrived at '+names[s.selected],'Travel',s.selected==2?17:s.selected==3?21:0))
+case 27:return box(stack(big('Mr. Piggy'),label('Quest available'),row(to(0,'Walk away'),action(7,icon('Talk')+' Talk'))),'confirm')
+case 28:return confirm('No free slots','You need room for every new unit. Free space or expand before summoning.',action(8,'Manage units'),17)
+case 29:return confirm(s.subject?'Ember shard':'XP Crystal',s.subject?'Keep this material for crafting.':'Select a unit to receive XP.',s.subject?to(9,'Keep'):action(14,'Choose materials'))
+case 30:return duo(main(u),stack(label('Appearance only'),big(s.subject?'Cloud cape':'Dawn trail'),'No change to power.',msg('Appearance applied','Apply',10)))
+case 31:return confirm('Summon ×'+qty+'?',stack(row('Total',money(type,cost)),to(18,'Check odds'),qty>44?'Only 44 spaces free.':'Preview only · no currency spent'),qty>44?action(28,'Check storage'):action(19,'Show reveal'))
+case 32:return confirm('Remove Nia?','Nia will leave your party.',msg('Removed Nia','Remove',2))
+case 33:return confirm('Leave the party?','You can still play solo.',msg('Left the party','Leave party'))
+case 34:return confirm('Evolve Flame Ronin?','Uses 3 Ember Rookies and 5,000 coins. This cannot be undone.',msg('Evolution preview complete','Evolve',11))
+}
+}
+
+function go(n){
+ state.page=n;state.show=false;state.selected=0;state.tab=0
+ if(n===13||n===34)state.u=0
+ if(n===21&&state.u===0&&state.page===21&&state.passive===0)state.lock=false
+}
+function draw(v){
+ const stage=designs[v], [name,format,desc,trade,games,a,b,paper,fg,r]=concepts[v], n=state.page
+ let primaryText=[1,2,4,8].includes(v)?'#fff':'#131629'
+ let rail=[2,3,7].includes(v)?`<div class="sidenav">${launchers(v==7?[1,0,3,2]:[0,2,3,1,4])}</div>`:''
+ let heading= n==0?'Lobby':screens[n]
+ let frame=stage.querySelector('.game')
+ if(!frame){
+  stage.innerHTML=`<div class="game tone${v}" aria-label="${name} sketch"></div><div class="caption"></div>`
+  frame=stage.querySelector('.game')
+  frame.style.cssText=`--a:${a};--b:${b};--paper:${paper};--fg:${fg};--on:${primaryText};--r:${r}px`
+  stage.querySelector('.caption').innerHTML=`<div><b>${name}　/　${format}</b> ${desc}</div><div class="why">${trade}</div><small>References　${games.split('|').join('　·　')}</small>`
+  if(globalThis.Tweak){
+   let params={radius:r,accent:a}
+   const tweak=new Tweak({container:frame,onChange:()=>{frame.style.setProperty('--r',params.radius+'px');frame.style.setProperty('--a',params.accent)}})
+   tweak.addSlider(params,"radius",{label:"Corners",min:0,max:28,step:1,unit:"px"})
+   tweak.addColorPicker(params,"accent",{label:"Action colour",reference:"--a"})
+  }
+ }
+ const scene=`<div class="backdrop">${world().replaceAll('skyline','skyline'+v)}</div>`
+ frame.innerHTML=scene+(n?`<div class="menu">${rail}<div class="panel"><div class="cap">${to(parents[n],icon('Back')+'<span>Back</span>')}<h3>${heading}</h3>${to(0,icon('Close')+'<span>Close</span>')}</div><div class="body">${page(n,v).replaceAll('skyline','inset'+v)}</div></div></div>`:hud(v))+(state.toast?btn(state.toast+' ×','clear','toast'):'')
+}
+function redraw(){
+ picker.value=state.page
+ designs.forEach((d,i)=>draw(i))
+}
+picker.onchange=()=>{state.toast='';go(+picker.value);redraw()}
+root.addEventListener('click',e=>{
+ const hit=e.target.closest('[data-act]');if(!hit)return
+ const [key,val,txt]=hit.dataset.act.split(':'), j=Number(val), s=state
+ s.toast=''
+ if(/^p\d+$/.test(key)){const n=Number(key.slice(1));if(n===21&&s.page===11){s.passive=s.u;s.lock=s.u===5;s.slot=1}if([25,26].includes(n))s.page=n;else go(n)}
+ if(key=='note'){go(j);s.toast=txt}
+ if(['cash','tab','stage','sel'].includes(key)){s.selected=0;s[key=='sel'?'selected':key]=j;s.qty=0}
+ if(key=='feedSort')s.feedSort=j
+ if(key=='passive'){s.passive=j?0:5;s.lock=!j;s.slot=1}
+ if(key=='pick'){s.u=j;go(8)}
+ if(key=='qty'){s.qty=j;go(31)}
+ if(key=='slot'){s.roster=s.roster.map(x=>x==s.u?null:x);s.roster[j]=s.u;go(0);s.toast=units[s.u]+' equipped'}
+ if(key=='item'){s.subject=j;go(s.page==9?29:30)}
+ if(key=='more')s.show=!s.show
+ if(key=='daily'){s.seen=true;s.toast='100 coins claimed'}
+ if(key=='all')s.feed=[0,1,2]
+ if(key=='none')s.feed=[]
+ if(key=='feed'||key=='protect')s[key]=s[key].includes(j)?s[key].filter(x=>x!=j):s[key].concat(j)
+ if(key=='star')s.saved=s.saved.includes(s.u)?s.saved.filter(x=>x!=s.u):s.saved.concat(s.u)
+ if(key=='skill'){s.skill=j;go(12)}
+ if(['lock','friends','ready'].includes(key))s[key]=!s[key]
+ if(key=='lock2')s.slot=1-s.slot
+ redraw()
+})
+root.addEventListener('input',e=>{
+ const el=e.target, frame=el.closest('.game')
+ if(!frame)return
+ if(el.type=='range')frame.querySelector('.giant svg').style.transform=`rotate(${el.value}deg)`
+ if(el.type=='search'){
+  const list=Array.from(frame.querySelectorAll('.unit,.person'))
+  for(const x of list)x.hidden=!x.textContent.toLowerCase().includes(el.value.toLowerCase())
+  frame.querySelector('.zero').hidden=list.some(x=>!x.hidden)
+ }
+ if(el.hasAttribute('data-sort')){state.sort=el.value;redraw()}
+})
+root.querySelector('[data-reset]').onclick=()=>{Object.assign(state,initial());redraw()}
+redraw()
+})(function art(){
+const ink='#13172c'
+function icon(name){
+ const glyph={
+ Play:'M4 4L20 12 4 20Z',Party:'M12 8a3 3 0 1 1-6 0 3 3 0 1 1 6 0 M2 20v-2q7-8 14 0v2 M16 5q6 2 1 6 M18 14q4 1 4 6',
+ Inventory:'M4 21V10q0-5 5-5h6q5 0 5 5v11Z M9 5V2h6v3 M8 20v-6h8v6 M9 9h6',
+ Quests:'M7 5H4v17h16V5h-3 M8 3h8v4H8Z M8 14l3 3 6-6',
+ Teleport:'M12 2l9 9-9 11L3 11Z M8 12l4-5 4 5 M8 16l4-5 4 5',
+ Summon:'M12 1l2.6 8L23 12l-8.4 2.6L12 23l-2.6-8.4L1 12l8.4-3Z M19 2v4m-2-2h4',
+ Traits:'M4 6l8-4 8 4v7l-8 9-8-9Z M8 10l4-3 4 3-4 6Z',
+ Daily:'M3 9h18v4H3Z M5 13v8h14v-8 M12 9v12 M12 8C1 8 7-4 12 8C17-4 23 8 12 8',
+ Talk:'M3 4h18v13H11l-6 5v-5H3Z M7 10h1m3 0h1m3 0h1',
+ More:'M3 3h7v7H3Z M14 3h7v7h-7Z M3 14h7v7H3Z M14 14h7v7h-7Z',
+ Back:'M21 12H3l8-8 M3 12l8 8',Close:'M5 5l14 14M5 19L19 5',
+ Coins:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0 M12 7l4 5-4 5-4-5Z',
+ Gems:'M2 9l5-6h10l5 6-10 12Z M2 9h20 M8 9l4-6 4 6-4 12Z',
+ Tickets:'M2 6h20v4q-4 2 0 4v4H2v-4q4-2 0-4Z M15 6v3m0 6v3',
+ }
+ return `<svg viewBox="0 0 24 24" aria-hidden="true" class="sig"><path d="${glyph[name]||glyph.Summon}" stroke="currentColor" stroke-width="2.15" stroke-linejoin="round" stroke-linecap="round" fill="${name=='Play'?'currentColor':'none'}"/></svg>`
+}
+function portrait(i){
+ i=i%6
+ const [hair,shade,skin,cloth,light]=[
+ ['#ff8c34','#ab272c','#ffd1a2','#c23536','#ffed90'],['#6df9ff','#276ca9','#d99165','#19537b','#d4fbff'],['#ecd5ff','#8e69d3','#ffe0c2','#693d9f','#fff'],['#525386','#252946','#b46948','#146256','#96ffe6'],['#fff49c','#e18932','#ffe1b4','#2542a0','#fff'],['#fa7697','#9c2e65','#f4bb8b','#77295b','#ffe2bc']][i]
+ const fringe=[
+ 'M14 50L4 23 24 30 18 8 39 19 47 0 58 16 83 2 76 22 97 17 85 42 78 58 73 33 50 50 54 34 30 48 34 36 21 60Z',
+ 'M14 53L9 20 23 26Q45-5 75 15L95 34 81 33 76 61 67 33 43 51 47 34 30 49 27 39 19 67Z',
+ 'M14 73Q-2 5 45 8Q95 4 86 87L72 71 66 40 56 50 52 32 37 46 40 35 31 45 25 72Z',
+ 'M14 65L8 33 17 38Q11 14 37 14L50 4 57 14 81 6 77 20Q100 19 78 64L70 33 46 43 54 31Q33 37 25 31Z',
+ 'M17 63L7 23 23 29 11 10 44 18 66 1 65 18 95 10 78 34 91 31 76 65 70 34 35 54 39 39 24 50Z',
+ 'M17 69Q-2 21 39 10L55 1 53 13Q82 8 90 29L78 72 70 33 57 49 55 34 22 54Z'][i]
+ return `<svg viewBox="0 0 100 100" class="bust" aria-hidden="true"><g stroke="${ink}" stroke-width="3" stroke-linejoin="round">
+ <path fill="${shade}" d="M15 30L10 70 18 66 9 81 43 75 89 83 83 71 94 74 83 28Z"/>
+ <path fill="${cloth}" d="M-4 104L8 84 38 73V65H61V76L89 83 105 104Z"/>
+ <path fill="${skin}" d="M21 26L78 23 75 61 67 73 48 82 31 73 23 60Z"/>
+ <path fill="#712c36" opacity=".26" stroke="none" d="M24 48L66 36 75 51 68 70 49 80 37 74 35 67 30 64 42 73 39 61 30 52Z"/>
+ <path fill="#fff" d="M28 49L44 54 42 59 33 58Z M55 54L71 48 66 58 57 59Z"/>
+ <path stroke="none" fill="${ink}" d="M35 52h6v7h-6zM59 52h6v7h-6zM47 58l-2 6 4 1z M43 69l14-2-5 4z"/>
+ <path fill="${hair}" d="${fringe}"/><path fill="${light}" stroke="none" d="M20 30L41 19 40 25 66 15 44 32 43 28 25 37Z"/>
+ <path fill="${shade}" stroke="none" d="M49 42L58 30 71 27 62 36Z"/>
+ ${i==1||i==3?`<path fill="${ink}" d="M24 62Q50 72 75 59L70 80H31Z"/><path stroke="${light}" d="M38 70l22 4M54 69l6 1"/>`:''}
+ ${i==2||i==5?`<path fill="${light}" d="M77 15l4 7 9 3-8 3-5 11-3-11-9-3 9-3Z"/>`:''}
+ <path fill="${cloth}" d="M12 72L51 84 85 70 78 91 58 101H26Z"/><path fill="${light}" stroke="none" d="M18 77L55 90 72 82 50 98Z"/>
+ <path d="M6 95L19 88 25 100M93 97L82 87 74 100" fill="${shade}"/></g></svg>`
+}
+function world(){
+ const trees=(x,y,s,c)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-5 0L-2-89 4-78 8 0Z" fill="#45384c"/><path d="M0-132L-36-62-20-67-50-26 0-35 43-21 23-59 35-52Z" fill="${c}"/><path d="M0-132L-36-62-6-83-13-47-50-26-20-66Z" fill="#b8e392" opacity=".45"/></g>`
+ const shrine=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s})"><path d="M-66 0V-95H66V0" fill="#efc783"/><path fill="#be6955" d="M30 0V-95H70V0"/><path fill="#4f4056" d="M-65-93H68V-75H-65ZM-55-68H-36V0H-55ZM-29-68H-9V0H-29ZM-3-68H20V0H-3ZM36-68H51V-32H36Z"/><path fill="#342f4b" d="M-107-77Q-64-85-34-142H31Q70-89 107-77Z"/><path fill="#536187" d="M-102-89L-51-138H-8L-31-88Z"/><path stroke="#ed7351" stroke-width="9" d="M-111-93Q-98-74 104-87" fill="none"/><path fill="#f5bf66" d="M-10-138L0-166 9-138Z"/></g>`
+ return `<svg viewBox="0 0 1000 550" preserveAspectRatio="xMidYMid slice" class="world" aria-label="Illustrated island plaza"><defs><linearGradient id="skyline" x2="0" y2="1"><stop stop-color="#5ca6eb"/><stop offset="1" stop-color="#ffe4b9"/></linearGradient></defs>
+ <path fill="url(#skyline)" d="M0 0h1000v350H0z"/><circle cx="683" cy="112" r="63" fill="#fff6d1"/>
+ <path fill="#fff9ed" opacity=".85" d="M-25 142L70 126Q74 79 145 107Q183 47 232 96Q287 87 311 115L456 137ZM588 178L727 153Q767 99 830 136Q892 48 946 120L1040 152Z"/>
+ <path fill="#7c92bf" d="M0 169L200 75 295 191 403 130 454 191 568 66 715 203 899 94 1000 159V323H0Z"/>
+ <path fill="#e1efff" d="M468 177L568 66 653 145 576 111 568 140 543 124Z"/>
+ <path d="M0 84L124 148 164 235 238 184 292 229 450 198 566 228 755 159 849 222 1000 110V340H0Z" fill="#548995"/>
+ <path d="M0 281L207 256 408 284 855 248 1000 242V550H0Z" fill="#76b578"/>
+ ${Array.from({length:22},(_,i)=>trees(i*50,275+i%3*10,.35+(i*13%8)/10,'#377e71')).join('')}
+ ${shrine(312,308,.86)}${shrine(808,291,.74)}${shrine(808,218,.54)}${shrine(808,166,.38)}${shrine(957,319,1.1)}
+ <path fill="#a7ce74" d="M0 317L318 305 442 290 1000 322V550H0Z"/>
+ <path fill="#c7a58e" d="M455 292L555 292 1120 550H-100Z"/>
+ <path fill="#f1d5ad" d="M466 292L536 292 950 550H45Z"/>
+ <path fill="#deb993" d="M241 435L368 388 672 403 544 399 482 431ZM427 339L562 326 678 369 499 362 539 349ZM42 550L299 478 359 504 679 465 951 550Z"/>
+ <path fill="#638856" d="M0 355L275 338 327 359 0 509ZM1000 340L750 348 819 410 1000 514Z"/>
+ ${trees(173,371,2.1,'#206c60')}${trees(903,393,1.75,'#22796c')}
+ <g fill="#ac3630"><path d="M428 301L420 180H440L444 301ZM579 301L583 180H604L594 301ZM394 210H623V220H394Z"/><path fill="#ed6543" d="M387 177H630V192H387Z"/><path fill="#342f4b" d="M374 157Q516 176 641 157L624 177H389Z"/><path d="M492 191H525V217H492Z"/></g>
+ <g fill="#ffbda2">${Array.from({length:40},(_,i)=>`<path transform="translate(${i*113%1000} ${i*47%400}) rotate(${i*73})" d="M0 0q6-8 14-3Q8 4 0 0"/>`).join('')}</g>
+ <ellipse cx="503" cy="423" rx="61" ry="12" fill="#644958" opacity=".35"/>
+ <g stroke="#1b203a" stroke-width="4" stroke-linejoin="round"><path fill="#28324c" d="M475 372L528 372 536 423H507L500 388 495 423H465Z"/><path d="M474 311L453 322 442 376 469 380 470 358 470 388H529L532 356 540 381 560 375 551 320 525 310Z" fill="#323657"/><path fill="#535881" d="M477 320L499 378 526 320 524 381 477 383Z"/><path fill="#efaa4d" d="M462 360L541 302 545 308 467 368Z"/><path fill="#eb4536" d="M469 302L530 300 533 319 480 332 431 305 381 320 415 295 440 295 463 310Z"/><path fill="#20233b" d="M475 304L459 279 470 280 463 253 484 266 494 242 505 260 529 250 524 267 544 265 531 303 500 312Z"/><path fill="#464465" stroke="none" d="M473 264L488 274 494 253 504 272 524 258 508 286 486 287Z"/></g></svg>`
+}
+return {icon,portrait,world}
+},[["Impact","Cut-paper panels","A two-by-two launcher puts Play and Party together. An ink outline links a selected unit to the action drawer beside it.","A strong starting point for short sessions. Four loud tiles compete with small quest text, so only Play gets the yellow treatment.","Anime Crusaders X|ABA|Blox Fruits","#ffdf41","#ff7256","#191a32","#fff7ed",5],["Pocket Party","Thumb-first dock","A single bottom dock opens soft, wide sheets. Team slots stay above the dock and secondary actions sit one tap away.","Good for landscape phones. Check that the dock leaves the movement and jump corners free on small screens.","Volleyball Legends|Anime Champions X|Anime Pixel Legends","#2760db","#ff7859","#fff9ec","#172549",22],["Ink Scroll","Right-hand journal","A right-hand chapter list opens a warm paper panel. An ink stamp marks the main action, with quieter options underneath.","A calm reading surface for quests and traits. Long names need room beside the chapter list.","Blox Fruits|King Legacy|The Strongest Battlegrounds","#af2b29","#e97932","#fff0d1","#2b2022",2],["Signal","Split console","Team status runs along the top. A narrow tool strip opens a wide console with comparisons on the left and data on the right.","Good for players comparing builds. Keep stats out of the default lobby view and expand abbreviations on touch.","Attack on Titan Revolution|King Legacy|Jujutsu Shenanigans","#74f5fa","#a396ff","#0d2036","#e4faff",1],["Cover Story","Comic spread","A diagonal action stack sits opposite a quest panel. Heavy framing makes each menu read like a page with one starring action.","Most expressive for reveals. Reserve the dots and ink bursts for margins so body copy stays quiet.","Anime Pixel Defense|Gacha Online RP|ABA","#dc2158","#ffda32","#fffaf4","#221b35",0],["Waypoint","World markers","Play, Party and Teleport appear over places in the plaza. A fixed dock catches essential actions when the camera turns.","Explorers get a physical sense of where to go. Production markers would need offscreen arrows and collision handling.","King Legacy|Blue Lock: Rivals|Blox Fruits","#ffca64","#64e3a5","#142f32","#fffae6",12],["Card Club","Collector’s hand","A hand of oversized unit cards opens the collection. Inventory leads with the current fighter and the roster sits beside it.","Strong for players who like showing a team. Keep empty slots equally legible and avoid hiding level labels under cards.","ABA|Anime Champions X|Gacha Online RP","#ffdf8e","#ef91e8","#31204c","#fff1ff",14],["Team Talk","Social sidebar","The party roster doubles as a launcher. Readiness sits beside each name and the leader’s Play action stays in reach.","Fast for a group. A solo player needs an equally clear way to begin without filling four seats.","Blue Lock: Rivals|Jujutsu Shenanigans|Anime Adventures","#94ffbf","#ffad6b","#102e39","#f4fffc",18],["Quiet Sky","Focus wheel","A labeled six-way wheel opens on demand. Compact status and one tracked objective keep the avatar visible in the default view.","Leaves the most room for the world. The wheel costs a tap, so keep Play visible outside it.","The Strongest Battlegrounds|Volleyball Legends|ABA","#2359b3","#79cade","#f3faff","#17305d",26],["Arcade","Pixel cabinet","A blocky command pad groups actions beside a row of equipped fighters. High-contrast labels and chunky frames replace glow.","Readable on a busy map. Limit pixel styling to frames and titles so smaller text remains easy to scan.","Anime Pixel Legends|Steal an Anime Pack|Anime Pixel Defense","#60ffc8","#ff85b3","#251d48","#fdf4ff",0]],["Lobby","Play","Party","Invite","Teleport","Quests","Daily rewards","NPC dialogue","Inventory","Items","Cosmetics","Inspect","Trait details","Evolve","Feed","Sell","Expand storage","Summon","Summon odds","Reveal","Results","Traits","Confirm reroll","Equip","Feed review","Stage ready","Travel","Talk prompt","Storage full","Item details","Appearance","Summon review","Remove member","Leave party","Evolution review"])
+</script></div><div id="research" hidden>
+<div class="eyebrow">Field notes　/　Roblox anime experiences</div>
+<h1>What belongs on the first screen?</h1>
+<p class="intro">Make three things visible in the first glance. Where can I play? Who is on my team? What am I working toward? The visual payoff belongs on the fighter, the moment a friend joins, and the reward reveal.</p>
+<div class="field">
+<article><h2>One loud action</h2><p>Give Play the strongest silhouette. Borrow the framed hierarchy from Anime Crusaders X and the contextual cue from Blue Lock: Rivals. Let the leader see Start when a stage is selected.</p></article>
+<article><h2>Faces before stats</h2><p>Use ABA’s portrait-first browsing and the fixed capacity cues in Attack on Titan Revolution. Put the lineup beside the selected fighter so the cost of replacing a teammate is obvious.</p></article>
+<article><h2>Let the result breathe</h2><p>Keep the odds beside the action as in Anime Pixel Defense. After a reveal, keep a recap even when skipped. Add a deliberate review for replacing high-value traits, inspired by Anime Adventures.</p></article>
+</div>
+<div class="note"><p><b>How to read the sample.</b> Fifteen distinct Roblox experiences, including anime-inspired sports, action, style and collection games. Every linked RoVitals average passed 10,000 concurrent players for the stated period, checked December 18, 2026 UTC. Twelve use rolling 30-day means. Three had under 30 days of tracking, so their seven-day means appear separately. Dates reflect the latest samples on the linked pages. Counts change over time.</p>
+<p><b>Evidence.</b> Each entry links its Roblox listing, player history and an interface source. These are public screenshots, descriptions, guides, footage breakdowns and update notes from different releases. No claim of playing each title or surveying its players. The age 12–18 rationale is a design hypothesis. CCU measures reach, not why someone stayed.</p></div>
+<div id="cases"></div>
+<div class="note"><b>What I would test first</b><p>Compare Impact, Pocket Party and Card Club with ages 12–14 and 15–18 separately. On a phone, ask a new player to equip a fighter, find a stage and invite a friend. Record first taps, time, accidental closes and whether the character stayed visible. Then ask the player to explain a ten-pull cost and the chance of the featured unit before selecting anything.</p><p>For returning players, test a trait lock, a skipped reveal and a party where the player is not the leader. Prefer the layout that reduces mistakes while preserving clear reward feedback. No money or real rewards are involved.</p></div></div>
+<div id="map" hidden><div class="eyebrow">Studio audit　/　StarterGui → GameMenus</div>
+<h1>From lobby to last confirmation.</h1><p class="intro">The connected Studio place has 13 main interface surfaces plus toast messages and reusable templates. These entry points open the selected design. The screen picker also jumps directly to any of the 35 review states.</p><div id="routes"></div>
+<div class="note"><p><b>What came from Studio.</b> Read-only inventory of the live GameMenus tree and its 12 menu scripts. Party invites share the party script. Templates supply the tracker, slot, row, choice, toast and result components. The three equipped slots are separate from the four-player party.</p>
+<p><b>What came from the repository.</b> MenuConfig, SummonConfig, SummonRotation, UnitDatabase, PassiveConfig, InventoryConfig, NPCQuestConfig and DailyConfig supplied the currencies, fees, grade chances, slot limits, evolution example and daily reward. Review the current server values before shipping.</p>
+<p><b>What is illustrative.</b> Original portraits, island art, levels, balances, example destinations, sample friends and activities. The play and travel lists contain example content because their local configs are empty. Day one pays 100 coins. Days two through seven are unset. The sketches keep those slots visibly unconfigured.</p>
+<p><b>Odds.</b> The Gem example combines nine weighted slots into seven identities. Two Uncommon slots at 25 each, two Rare at 10, one Epic at 4 and four higher slots at 1 each give a total weight of 78. The featured Legendary has a 1 in 78 chance per roll. The six identical Coin entries resolve to one name. Example names stand in for unfinished unit names. The actual UI must group identical units and read live odds from the server. Trait and grade weights are shown separately.</p>
+<p><b>Scope.</b> Sketches illustrate menu paths, not live progression. Actions only preview outcomes and may reset between views. The HUD shortcuts simulate walking to the summon and trait pads. Touch users should have labels, a safe area for Roblox controls and targets at least 44 pixels high. Check the finalists in Studio's device simulator before implementation.</p></div></div>
+<footer class="foot">THE GAME　 /　 CyberHeaven　 ·　 Original interface concepts for ages 12–18　 ·　 No changes to the live game</footer></main><script>(function book(data,concepts,states){
+ const $=q=>document.querySelector(q), all=q=>[...document.querySelectorAll(q)]
+ const stages=all('[data-variant]'), gallery=$('#ch-sketch'), select=$('#theme')
+ select.innerHTML=concepts.map(([n],i)=>`<option value="${i}">${n}</option>`).join('')
+ let idx=0, mode='wall', size='desktop'
+ const width=()=>{if(mode=='wall')gallery.style.setProperty('--zoom',Math.min(1,(stages[0].clientWidth||490)/990))}
+ function show(k,i=idx){
+  mode=k;idx=(i+10)%10;select.value=idx;$('#count').textContent=(idx+1)+' / 10'
+  $('#book').hidden=!['one','wall'].includes(k)
+  $('#wallintro').hidden=k!='wall'
+  $('.topbar').hidden=k!='one'
+  $('#research').hidden=k!='research';$('#map').hidden=k!='map'
+  gallery.className=k=='wall'?'wall':size
+  all('[data-mode]').forEach(b=>{if(b.dataset.mode==k)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current')})
+  stages.forEach((d,j)=>{d.hidden=k!='wall'&&j!=idx;d.querySelector('.game').inert=k=='wall';d.querySelector('.openStudy').hidden=k!='wall'})
+  width()
+ }
+ stages.forEach((el,i)=>{
+  let b=document.createElement('button')
+  b.className='openStudy';b.setAttribute('aria-label','Open '+concepts[i][0])
+  b.onclick=()=>{show('one',i);window.scrollTo(0,0)}
+  el.appendChild(b)
+ })
+ select.onchange=()=>show('one',+select.value)
+ $('#prev').onclick=()=>show('one',idx-1);$('#next').onclick=()=>show('one',idx+1)
+ all('[data-mode]').forEach(b=>b.onclick=()=>show(b.dataset.mode))
+ all('[data-width]').forEach(b=>b.onclick=()=>{size=b.dataset.width;all('[data-width]').forEach(x=>x.setAttribute('aria-pressed',x===b));show('one')})
+ const link=(src,caption)=>`<a href="${src}" target="_blank" rel="noopener noreferrer">${caption} ↗</a>`
+ const study=d=>`<article class="case"><div><h3>${d.game}</h3><span class="num">${d.avg.toLocaleString('en-US')} avg CCU</span><small class="period">${d.period.replace('d to',' days ending')}<br>${d.at} · ${d.tracked} days tracked</small>${link(d.roblox,'Roblox')}　${link(d.ccu,'CCU history')}</div><div><b>Interface detail</b><p>${d.detail}</p><p class="appeal">${d.why}</p><span class="ui">${link(d.source,d.kind)}</span></div><div><b>Try in CyberHeaven</b><p>${d.adapt}</p><small>${concepts.filter(x=>x[4].split('|').includes(d.game)).map(x=>x[0]).join(' · ')}</small></div></article>`
+ $('#cases').innerHTML=['30d','7d'].map((p,j)=>`<div class="eyebrow">${j?'Seven days · 3 newer listings':'Thirty days · 12 listings'}</div>`+data.filter(d=>d.period.startsWith(p)).sort((a,b)=>a.game.localeCompare(b.game)).map(study).join('')).join('')
+ const routes=[
+ ['HUD · Toasts','The lobby shows three equipped units, three currencies and tracked progress. Try equipping a fighter to trigger a toast.',[0,23]],
+ ['PlayMenu','Select Worlds, Raids or Events. Choose a stage, see its reward or unlock condition, then review the party.',[1,25]],
+ ['PartyMenu','Friends filter, player invites, ready state, kick and leave. Four people including the leader.',[2,32,33]],
+ ['PartyInvitePopup','Open an incoming invitation and accept or decline it.',[3]],
+ ['TeleportMenu','Choose a destination and preview the trip.',[4,26]],
+ ['QuestMenu','Daily, Weekly and Event lists, tracker and claim state. Open the daily calendar here.',[5,6]],
+ ['DailyMenu','Seven days with first reward and claimed state.',[6]],
+ ['NpcDialogue','Talk prompt, speaker portrait and quest choices.',[27,7]],
+ ['InventoryMenu','Search, sort, save, equip, feed, sell, expand or use an item. Select a card to see its actions.',[8,9,10,29,30,14,24,23,15,16,28]],
+ ['InspectOverlay','Portrait control, stats, innate trait detail, evolution requirements and final review.',[11,12,13,34]],
+ ['SummonMenu','Gem and coin tabs, hourly lineup, odds, quantities, totals and capacity checks.',[17,18,31,28]],
+ ['SummonReveal','One illustrated reel frame, progress, skip action and grouped results.',[19,20]],
+ ['PassivesMenu','Example two-slot fighter, lock charges, rarity warnings, passive and grade chances, review.',[21,22]]]
+ $('#routes').innerHTML=routes.map(([name,what,nums])=>`<article class="case"><h3><code>${name}</code></h3><p>${what}</p><div class="gridlinks">${nums.map(n=>`<button data-route="${n}">${states[n]}</button>`).join('')}</div></article>`).join('')
+ all('[data-route]').forEach(b=>b.onclick=()=>{show('one');const p=$('[data-screens]');p.value=b.dataset.route;p.dispatchEvent(new Event('change'));window.scrollTo(0,0)})
+ window.addEventListener('resize',width)
+ show('one',9)
+})([{"game":"Blox Fruits","avg":297125,"period":"30d to 2026-12-18","ccu":"https://rovitals.com/game/2753915549","roblox":"https://www.roblox.com/games/2753915549","detail":"A compact quest card pairs a live target count with both payouts. The rest of the HUD stays visible.","why":"A quick glance answers both how far and what for during a short session.","adapt":"Keep one tracked quest on the HUD with a count, reward icons and a tap to open its details.","source":"https://games.gg/blox-fruits/","kind":"Screenshot description","at":"05:22 UTC","tracked":129},{"game":"The Strongest Battlegrounds","avg":48682,"period":"30d to 2026-12-18","ccu":"https://rovitals.com/game/10449761463","roblox":"https://www.roblox.com/games/10449761463","detail":"The character picker drops a dark list under the top controls. Colored class symbols distinguish its rows.","why":"A player can scan silhouettes quickly while still seeing the arena.","adapt":"Use a compact unit swap list anchored to a slot, with a portrait and written role on every row.","source":"https://playsurge.gg/breakdowns/the-strongest-battlegrounds","kind":"Footage breakdown · 04:08","at":"04:38 UTC","tracked":129},{"game":"Volleyball Legends","avg":46326,"period":"30d to 2026-12-18","ccu":"https://rovitals.com/game/73956553001240","roblox":"https://www.roblox.com/games/73956553001240","detail":"Styles, Inventory and Shop sit along the bottom. Shop opens a second level of tabs on the left.","why":"Frequently used controls remain reachable while the court stays visible.","adapt":"Keep Play, Units and Party at thumb height. Put secondary filters inside the selected menu.","source":"https://progameguides.com/roblox/haikyuu-legends-beginners-guide/","kind":"Illustrated guide","at":"05:01 UTC","tracked":129},{"game":"Blue Lock: Rivals","avg":13350,"period":"30d to 2026-12-18","ccu":"https://rovitals.com/game/18668065416","roblox":"https://www.roblox.com/games/18668065416","detail":"A match prompt signals when a player can activate Awakening. The lobby keeps style selection on a separate screen.","why":"A timely cue can teach an action without asking new players to remember every shortcut.","adapt":"When the party can launch, highlight Start beside the stage name for the leader. Tell teammates who can start.","source":"https://www.destructoid.com/blue-lock-rivals-style-tier-list/","kind":"Illustrated guide","at":"03:59 UTC","tracked":129},{"game":"Anime Adventures","avg":67635,"period":"30d to 2026-12-18","ccu":"https://rovitals.com/game/8304191830","roblox":"https://www.roblox.com/games/8304191830","detail":"One shortcut opens an overview of deployed units. Replacing a top-grade stat requires confirmation.","why":"Experienced players can act quickly while an extra pause protects hard-earned progress.","adapt":"Let a tap on the team strip open Inspect. Spell out the trait and cost before a reroll replaces it.","source":"https://progameguides.com/roblox/anime-adventures-patch-notes-upd-20-shibuya/","kind":"Update notes","at":"04:44 UTC","tracked":126},{"game":"ABA","avg":10159,"period":"30d to 2026-12-18","ccu":"https://rovitals.com/game/1458767429","roblox":"https://www.roblox.com/games/1458767429","detail":"Rows of portrait icons group fighters by series. Selecting a portrait brings up price, moves and alternate looks.","why":"Portraits offer a fast visual route to a favorite, and details reward a closer look.","adapt":"Group owned units by role, then open a side preview with stats and traits while retaining the grid position.","source":"https://www.sportskeeda.com/roblox-news/anime-battle-arena-akira-fudo-how-unlock-moves","kind":"Screenshot description","at":"04:38 UTC","tracked":129},{"game":"Gacha Online RP","avg":12135,"period":"30d to 2026-12-18","ccu":"https://rovitals.com/game/5289509545","roblox":"https://www.roblox.com/games/5289509545","detail":"An earlier customization flow put outfit saving under Character Info within Customize.","why":"The destination makes sense once learned, but the save action is hard to discover.","adapt":"Put Preview and Apply side by side on the cosmetic itself. Mark the current look explicitly.","source":"https://www.touchtapplay.com/roblox-gacha-online-how-to-save-outfits/","kind":"Historical outfit guide","at":"04:50 UTC","tracked":129},{"game":"Jujutsu Shenanigans","avg":89294,"period":"30d to 2026-12-18","ccu":"https://rovitals.com/game/9391468976","roblox":"https://www.roblox.com/games/9391468976","detail":"Three cyan segments face three purple segments at the top of a duel. Small overhead markers identify opponents.","why":"Segment counts make a match state readable while attention stays on movement.","adapt":"On Party, show one labeled slot per player and separate the leader with a crown plus text.","source":"https://playsurge.gg/breakdowns/jujutsu-shenanigans","kind":"Footage breakdown · 06:35","at":"04:38 UTC","tracked":129},{"game":"Anime Pixel Legends","avg":978880,"period":"7d to 2026-12-18","ccu":"https://rovitals.com/game/127888232241302","roblox":"https://www.roblox.com/games/127888232241302","detail":"A lower-right summon shortcut is available during a fight. Party cards sit along the bottom.","why":"A familiar location makes it easy to return to the team, but a purchase prompt could distract during combat.","adapt":"Reserve that lower corner for the free team viewer and keep paid actions at the lobby pad.","source":"https://allthings.how/anime-pixel-legends-units-and-upgrades-guide-roblox/","kind":"Captioned gameplay frames","at":"05:51 UTC","tracked":19},{"game":"Steal an Anime Pack","avg":29251,"period":"30d to 2026-12-18","ccu":"https://rovitals.com/game/133151378618377","roblox":"https://www.roblox.com/games/133151378618377","detail":"Speed, income and cash readouts sit just above the hotbar along the bottom edge.","why":"One glance can connect a stat change to the equipment just used.","adapt":"Place wallet totals immediately above three equipped units, away from the quest tracker.","source":"https://allthings.how/trails-steal-an-anime-pack-guide-speed-stat-and-hotbar/","kind":"Captioned HUD frames","at":"05:22 UTC","tracked":55},{"game":"Anime Crusaders X","avg":81423,"period":"30d to 2026-12-18","ccu":"https://rovitals.com/game/107573139811370","roblox":"https://www.roblox.com/games/107573139811370","detail":"A gold frame distinguishes the Hero from six units along the bottom. Two columns of outlined icons handle navigation.","why":"A distinctive frame can help a player spot an important role in a busy lineup.","adapt":"Give the party leader a crown cutout and a Leader label. Reserve gold for that role inside Party.","source":"https://playsurge.gg/breakdowns/anime-crusaders-x","kind":"Gameplay breakdown, 01:08","at":"05:11 UTC","tracked":117},{"game":"Anime Pixel Defense","avg":14472,"period":"7d to 2026-12-18","ccu":"https://rovitals.com/game/119794779241962","roblox":"https://www.roblox.com/games/119794779241962","detail":"The Summon screen puts featured units on pedestals, with odds in a side panel. Results appear in a card grid.","why":"The featured unit can feel special while the chance of receiving it stays readable.","adapt":"Place the featured portrait next to exact odds and costs. Let players skip the flourish and review every result.","source":"https://playsurge.gg/breakdowns/anime-pixel-defense","kind":"Gameplay breakdown, 00:50 and 04:21","at":"05:06 UTC","tracked":13},{"game":"King Legacy","avg":27744,"period":"30d to 2026-12-18","ccu":"https://rovitals.com/game/4520749081","roblox":"https://www.roblox.com/games/4520749081","detail":"A compact list of moves pairs their keys with the stat requirements for locked actions.","why":"Players can identify their next goal without searching through a separate help screen.","adapt":"Write the exact unlock condition into each locked stage tile. Include a shortcut to the preceding stage.","source":"https://playsurge.gg/breakdowns/king-legacy","kind":"Footage breakdown · 00:54","at":"05:34 UTC","tracked":129},{"game":"Anime Champions X","avg":13440,"period":"7d to 2026-12-18","ccu":"https://rovitals.com/game/78266264678775","roblox":"https://www.roblox.com/games/78266264678775","detail":"The squad bar combines level labels, an empty silhouette and a cooldown timer. Coins and gems sit immediately above it.","why":"One glance tells a player who is equipped and what is ready to use.","adapt":"Show each equipped unit’s level in its slot and give an empty slot a clear Add unit label.","source":"https://anime-champions-x.wiki/guides/anime-champions-x-controls","kind":"HUD guide","at":"04:05 UTC","tracked":24},{"game":"Attack on Titan Revolution","avg":36072,"period":"30d to 2026-12-18","ccu":"https://rovitals.com/game/13379208636","roblox":"https://www.roblox.com/games/13379208636","detail":"The equipment screen shows five equipped ability slots while the player chooses skills.","why":"An explicit capacity makes it easier to plan a build and notice gaps.","adapt":"Keep the equipped lineup visible above the inventory. Let players tap a filled slot to choose a replacement.","source":"https://games.gg/roblox/guides/attack-on-titan-revolution-skills/","kind":"Illustrated guide","at":"05:11 UTC","tracked":129}],[["Impact","Cut-paper panels","A two-by-two launcher puts Play and Party together. An ink outline links a selected unit to the action drawer beside it.","A strong starting point for short sessions. Four loud tiles compete with small quest text, so only Play gets the yellow treatment.","Anime Crusaders X|ABA|Blox Fruits","#ffdf41","#ff7256","#191a32","#fff7ed",5],["Pocket Party","Thumb-first dock","A single bottom dock opens soft, wide sheets. Team slots stay above the dock and secondary actions sit one tap away.","Good for landscape phones. Check that the dock leaves the movement and jump corners free on small screens.","Volleyball Legends|Anime Champions X|Anime Pixel Legends","#2760db","#ff7859","#fff9ec","#172549",22],["Ink Scroll","Right-hand journal","A right-hand chapter list opens a warm paper panel. An ink stamp marks the main action, with quieter options underneath.","A calm reading surface for quests and traits. Long names need room beside the chapter list.","Blox Fruits|King Legacy|The Strongest Battlegrounds","#af2b29","#e97932","#fff0d1","#2b2022",2],["Signal","Split console","Team status runs along the top. A narrow tool strip opens a wide console with comparisons on the left and data on the right.","Good for players comparing builds. Keep stats out of the default lobby view and expand abbreviations on touch.","Attack on Titan Revolution|King Legacy|Jujutsu Shenanigans","#74f5fa","#a396ff","#0d2036","#e4faff",1],["Cover Story","Comic spread","A diagonal action stack sits opposite a quest panel. Heavy framing makes each menu read like a page with one starring action.","Most expressive for reveals. Reserve the dots and ink bursts for margins so body copy stays quiet.","Anime Pixel Defense|Gacha Online RP|ABA","#dc2158","#ffda32","#fffaf4","#221b35",0],["Waypoint","World markers","Play, Party and Teleport appear over places in the plaza. A fixed dock catches essential actions when the camera turns.","Explorers get a physical sense of where to go. Production markers would need offscreen arrows and collision handling.","King Legacy|Blue Lock: Rivals|Blox Fruits","#ffca64","#64e3a5","#142f32","#fffae6",12],["Card Club","Collector’s hand","A hand of oversized unit cards opens the collection. Inventory leads with the current fighter and the roster sits beside it.","Strong for players who like showing a team. Keep empty slots equally legible and avoid hiding level labels under cards.","ABA|Anime Champions X|Gacha Online RP","#ffdf8e","#ef91e8","#31204c","#fff1ff",14],["Team Talk","Social sidebar","The party roster doubles as a launcher. Readiness sits beside each name and the leader’s Play action stays in reach.","Fast for a group. A solo player needs an equally clear way to begin without filling four seats.","Blue Lock: Rivals|Jujutsu Shenanigans|Anime Adventures","#94ffbf","#ffad6b","#102e39","#f4fffc",18],["Quiet Sky","Focus wheel","A labeled six-way wheel opens on demand. Compact status and one tracked objective keep the avatar visible in the default view.","Leaves the most room for the world. The wheel costs a tap, so keep Play visible outside it.","The Strongest Battlegrounds|Volleyball Legends|ABA","#2359b3","#79cade","#f3faff","#17305d",26],["Arcade","Pixel cabinet","A blocky command pad groups actions beside a row of equipped fighters. High-contrast labels and chunky frames replace glow.","Readable on a busy map. Limit pixel styling to frames and titles so smaller text remains easy to scan.","Anime Pixel Legends|Steal an Anime Pack|Anime Pixel Defense","#60ffc8","#ff85b3","#251d48","#fdf4ff",0]],["Lobby","Play","Party","Invite","Teleport","Quests","Daily rewards","NPC dialogue","Inventory","Items","Cosmetics","Inspect","Trait details","Evolve","Feed","Sell","Expand storage","Summon","Summon odds","Reveal","Results","Traits","Confirm reroll","Equip","Feed review","Stage ready","Travel","Talk prompt","Storage full","Item details","Appearance","Summon review","Remove member","Leave party","Evolution review"])</script></body></html>
