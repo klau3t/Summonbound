@@ -9,3 +9,6 @@ sourcemap.json
 
 # check images written by the Assets/UI/*/*.ps1 art scripts
 /Assets/UI/*/preview.png
+
+# Third-party reference repos (see vault note 'Tool Repos')
+/Tool Repos/
