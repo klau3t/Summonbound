@@ -95,7 +95,7 @@ function Passives.build(S, screen, templates, env)
 	for i, rarity in ipairs(pc.RarityOrder or {}) do
 		local b = S.button(rl, rarity, string.upper(rarity), {
 			Size = UDim2.fromScale(1, 0.12), LayoutOrder = i, ZIndex = 13,
-		}, { fill = Seq.Dark, selected = Seq.Purple, cut = 8, maxSize = 20, textStroke = false })
+		}, { fill = Seq.Dark, selected = Seq.Purple, cut = 8, maxSize = 20 }) -- outline keeps rarity colours readable
 		S.new("UIStroke", { Name = "RarityStroke", Color = C.Violet, Thickness = 2,
 			ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
 	end

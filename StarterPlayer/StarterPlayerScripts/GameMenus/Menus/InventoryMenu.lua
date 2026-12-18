@@ -244,7 +244,7 @@ function InventoryMenu.build(ctx)
 
 	-- open / close -------------------------------------------------
 	local drawerOpen = false
-	local menuCenter = UDim2.fromScale(0.5, 0.5)
+	local menuCenter = menuFrame.Position -- where the ScreenGui puts the window
 
 	local function drawerShiftPx()
 		local scale = (menuScale and menuScale.Scale > 0) and menuScale.Scale or 1
@@ -256,7 +256,7 @@ function InventoryMenu.build(ctx)
 		drawerOpen = open
 
 		local panelPos = open and OPEN_POS or CLOSED_POS
-		local menuPos = open and UDim2.new(0.5, -drawerShiftPx(), 0.5, 0) or menuCenter
+		local menuPos = open and (menuCenter + UDim2.fromOffset(-drawerShiftPx(), 0)) or menuCenter
 
 		if instant then
 			drawer.Position = panelPos

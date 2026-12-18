@@ -44,10 +44,10 @@ UI.Colors = {
 	Accent   = rgb(255, 60, 130),
 	Accent2  = rgb(60, 175, 255),
 	Stroke   = rgb(0, 0, 0),
-	Panel    = rgb(52, 52, 60),
-	Panel2   = rgb(62, 62, 72),
-	Bg       = rgb(26, 26, 31),
-	BgAccent = rgb(20, 20, 24),
+	Panel    = rgb(58, 45, 128), -- indigo steps from tools/UIBuilder/Style.lua (Row1, TabDark, Navy2, Deep)
+	Panel2   = rgb(66, 54, 140),
+	Bg       = rgb(30, 22, 74),
+	BgAccent = rgb(13, 10, 33),
 	Black    = Color3.new(0, 0, 0),
 	White    = Color3.new(1, 1, 1),
 }

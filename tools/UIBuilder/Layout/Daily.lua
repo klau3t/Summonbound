@@ -11,7 +11,7 @@ function Daily.build(S, screen, templates, env)
 	local grid = S.frame(content, "Days", { Size = UDim2.fromScale(1, 0.84), ZIndex = 12 })
 
 	local colW, gapX = 0.235, 0.02
-	local rowH, gapY = 0.405, 0.03
+	local rowH, gapY = 0.485, 0.03
 	for day = 1, 7 do
 		local pos, size
 		if day == 7 then

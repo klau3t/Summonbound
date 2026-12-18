@@ -10,11 +10,12 @@ function Inventory.build(S, screen, templates, env)
 
 	local frame, content, header = S.menu(screen, "Inventory", "INVENTORY", 1.4)
 
-	-- search box in the header, between the title and the close button
+	-- search box in the header, between the title ribbon and the close button, in
+	-- the part of the header that lies inside the window (the top part hangs above it)
 	S.textBox(header, "Search", "Search...", {
 		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.fromScale(0.86, 0.5),
-		Size = UDim2.fromScale(0.3, 0.62),
+		Position = UDim2.fromScale(0.88, 0.7),
+		Size = UDim2.fromScale(0.3, 0.46),
 		ZIndex = 14,
 	})
 

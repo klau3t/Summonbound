@@ -1,22 +1,26 @@
 --[[
-	Style  -  Sketch A "Neon Shonen" building blocks  (UI BUILDER ONLY)
+	Style  -  "Anime Arcade" building blocks  (UI BUILDER ONLY)
 
 	This code never runs in the game. tools/UIBuilder/dev/tool.py (gen) runs it once to
 	produce Assets/UI/GameMenus.rbxmx, the ScreenGui you import into StarterGui.
 	After that, the ScreenGui is edited in Studio like any other GUI.
 
 	Look:
-	  * navy panels with a cyan -> violet -> pink neon border
-	  * the top-left and bottom-right corners cut off diagonally (a transparency
-	    UIGradient on the panel and on its border)
-	  * pink -> orange headers with light diagonal stripes
-	  * Bangers lettering for headings, Gotham Black for numbers / names
+	  * deep indigo windows with a thick black "ink" outline, a thin light inner rim
+	    and faint diagonal speed lines
+	  * a slanted title ribbon in the menu's own colour that sticks out over the
+	    window's top edge, and a round red close button on the top-right corner
+	  * chunky buttons: bright top-lit gradient, black outline and a dark "lip" under
+	    them so they look pressable
+	  * Luckiest Guy lettering for titles and buttons, Fredoka One for names and
+	    numbers, Builder Sans for small text. Light text always has a black outline.
 
 	Naming rules the game scripts rely on (keep these names if you restyle):
 	  * buttons are TextButtons with a "Label" TextLabel inside (text goes there)
 	  * "Fill" is a button's normal background, "Selected" its selected look
 	  * "Look_<Name>" frames are alternative looks a script switches between
 	  * text colour per state: attributes TextOn / TextOff on the button
+	  * menu shells: <Key>Menu > Header > Title (Pop UIScale), Shine, Close; Content
 ]]
 
 local S = {}
@@ -25,33 +29,37 @@ local function rgb(r, g, b) return Color3.fromRGB(r, g, b) end
 local WHITE = Color3.new(1, 1, 1)
 S.White = WHITE
 
+-- The key names are shared with the layouts, so they stay even where the colour
+-- changed (Navy* is now indigo, Plum is now the black ink, Cyan is sky blue...).
 S.C = {
-	Navy1    = rgb(27, 33, 84),
-	Navy2    = rgb(22, 15, 61),
-	Navy3    = rgb(42, 13, 68),
-	Row1     = rgb(29, 25, 80),
-	Row2     = rgb(20, 15, 56),
-	Deep     = rgb(18, 12, 51),
-	Store    = rgb(20, 15, 53),
-	TabDark  = rgb(32, 24, 74),
-	Cyan     = rgb(57, 243, 255),
-	Violet   = rgb(122, 92, 255),
-	Pink     = rgb(255, 61, 242),
-	Orange   = rgb(255, 122, 61),
-	Red      = rgb(255, 45, 85),
-	Green    = rgb(61, 255, 138),
-	Green2   = rgb(24, 201, 106),
-	Yellow   = rgb(255, 225, 77),
-	Amber    = rgb(255, 138, 0),
-	Blue     = rgb(24, 184, 255),
-	Lavender = rgb(159, 168, 255),
-	Pale     = rgb(207, 212, 255),
-	Plum     = rgb(59, 7, 80),
-	DarkInk  = rgb(6, 42, 23),
+	Navy1    = rgb(44, 32, 104),   -- window top
+	Navy2    = rgb(30, 22, 74),
+	Navy3    = rgb(19, 14, 48),    -- window bottom
+	Row1     = rgb(58, 45, 128),   -- rows / cells
+	Row2     = rgb(40, 31, 94),
+	Deep     = rgb(13, 10, 33),    -- wells, scroll areas
+	Store    = rgb(18, 14, 44),
+	TabDark  = rgb(66, 54, 140),
+	Cyan     = rgb(70, 205, 255),
+	Violet   = rgb(146, 98, 255),
+	Pink     = rgb(255, 76, 168),
+	Orange   = rgb(255, 140, 44),
+	Red      = rgb(255, 60, 76),
+	Green    = rgb(96, 238, 104),
+	Green2   = rgb(28, 186, 88),
+	Yellow   = rgb(255, 216, 64),
+	Amber    = rgb(255, 150, 24),
+	Blue     = rgb(44, 140, 255),
+	Lavender = rgb(198, 190, 255), -- secondary text
+	Pale     = rgb(238, 234, 255), -- body text
+	Plum     = rgb(10, 8, 24),     -- ink: outlines and text strokes
+	DarkInk  = rgb(10, 8, 24),
 	Black    = rgb(0, 0, 0),
 	White    = WHITE,
 }
 local C = S.C
+local INK = C.Plum
+local LIP = 4 -- px of dark "lip" under a button
 
 local function seq(...)
 	local cols = { ... }
@@ -65,25 +73,21 @@ end
 S.seq = seq
 
 S.Seq = {
-	Neon      = seq(C.Cyan, C.Violet, C.Pink),
-	Panel     = ColorSequence.new({
-		ColorSequenceKeypoint.new(0, C.Navy1),
-		ColorSequenceKeypoint.new(0.6, C.Navy2),
-		ColorSequenceKeypoint.new(1, C.Navy3),
-	}),
+	Neon      = seq(INK),                          -- default border: plain ink
+	Panel     = seq(C.Navy1, C.Navy2, C.Navy3),
 	Row       = seq(C.Row1, C.Row2),
-	Header    = seq(C.Pink, C.Orange),
-	Cool      = seq(C.Cyan, C.Violet),
-	Hot       = seq(C.Pink, C.Orange),
-	Gold      = seq(C.Yellow, C.Pink),
-	Go        = seq(C.Green, C.Green2),
-	Play      = seq(C.Green, C.Blue),
-	Party     = seq(C.Pink, C.Orange),
-	Warp      = seq(C.Cyan, C.Violet),
-	Quest     = seq(C.Yellow, C.Amber),
-	Stop      = seq(rgb(255, 77, 109), rgb(214, 20, 60)),
-	Purple    = seq(rgb(181, 77, 255), rgb(122, 92, 255)),
-	Dark      = seq(C.TabDark, C.TabDark),
+	Header    = seq(C.Yellow, C.Amber),
+	Cool      = seq(rgb(110, 222, 255), C.Blue),
+	Hot       = seq(rgb(255, 122, 190), rgb(232, 40, 120)),
+	Gold      = seq(rgb(255, 236, 120), C.Amber),
+	Go        = seq(rgb(150, 255, 130), C.Green2),
+	Play      = seq(rgb(150, 255, 130), C.Green2),
+	Party     = seq(rgb(255, 130, 200), rgb(214, 50, 170)),
+	Warp      = seq(rgb(186, 140, 255), rgb(110, 60, 235)),
+	Quest     = seq(rgb(255, 236, 120), C.Amber),
+	Stop      = seq(rgb(255, 110, 110), rgb(220, 30, 60)),
+	Purple    = seq(rgb(200, 130, 255), rgb(130, 60, 230)),
+	Dark      = seq(rgb(82, 68, 166), rgb(56, 44, 120)),
 	Rainbow   = ColorSequence.new({
 		ColorSequenceKeypoint.new(0.0, rgb(255, 79, 139)),
 		ColorSequenceKeypoint.new(0.2, rgb(255, 216, 74)),
@@ -94,12 +98,26 @@ S.Seq = {
 	}),
 }
 
+-- title ribbon colour per menu key (S.menu)
+S.Ribbon = {
+	Summon    = seq(rgb(255, 130, 200), rgb(230, 40, 130)),
+	Inventory = seq(rgb(110, 222, 255), C.Blue),
+	Play      = seq(rgb(150, 255, 130), C.Green2),
+	Party     = seq(rgb(255, 130, 200), rgb(214, 50, 170)),
+	Quest     = seq(rgb(255, 236, 120), C.Amber),
+	Daily     = seq(rgb(255, 236, 120), C.Amber),
+	Teleport  = seq(rgb(186, 140, 255), rgb(110, 60, 235)),
+	Passives  = seq(rgb(200, 130, 255), rgb(130, 60, 230)),
+	Default   = seq(rgb(255, 236, 120), C.Amber),
+}
+
 local FAMILY = "rbxasset://fonts/families/"
+-- keys kept from the old kit: Bangers = display face, Black = names / numbers
 S.Font = {
-	Bangers = Font.new(FAMILY .. "Bangers.json", Enum.FontWeight.Regular),
-	Black   = Font.new(FAMILY .. "GothamSSm.json", Enum.FontWeight.Heavy),
-	Bold    = Font.new(FAMILY .. "GothamSSm.json", Enum.FontWeight.Bold),
-	Medium  = Font.new(FAMILY .. "GothamSSm.json", Enum.FontWeight.Medium),
+	Bangers = Font.new(FAMILY .. "LuckiestGuy.json", Enum.FontWeight.Regular),
+	Black   = Font.new(FAMILY .. "FredokaOne.json", Enum.FontWeight.Regular),
+	Bold    = Font.new(FAMILY .. "BuilderSans.json", Enum.FontWeight.Bold),
+	Medium  = Font.new(FAMILY .. "BuilderSans.json", Enum.FontWeight.Medium),
 }
 
 ------------------------------------------------------------------
@@ -130,7 +148,9 @@ function S.frame(parent, name, props)
 end
 
 function S.corner(parent, px)
-	return new("UICorner", { CornerRadius = UDim.new(0, px or 6) }, parent)
+	local c = parent:FindFirstChildOfClass("UICorner") or new("UICorner", {}, parent)
+	c.CornerRadius = UDim.new(0, px or 10)
+	return c
 end
 
 function S.pad(parent, l, t, r, b)
@@ -151,69 +171,43 @@ function S.limit(parent, maxSize, minSize)
 	return new("UITextSizeConstraint", { MaxTextSize = maxSize or 24, MinTextSize = minSize or 8 }, parent)
 end
 
-------------------------------------------------------------------
--- CUT CORNERS
--- A UIGradient's Transparency cuts the top-left and bottom-right corners off.
--- The rotation follows the box's shape so the cut is a true 45 degree slant,
--- `cutPx` pixels long, at the design resolution (1920 x 1080).
-------------------------------------------------------------------
-local function boxSize(obj)
-	local s = obj.AbsoluteSize
-	if s.X <= 0 or s.Y <= 0 then return 200, 60 end
-	return s.X, s.Y
+local function ink(parent, thickness, name)
+	return new("UIStroke", {
+		Name = name or "Border",
+		Color = INK,
+		Thickness = thickness or 3,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+		LineJoinMode = Enum.LineJoinMode.Round,
+	}, parent)
 end
+S.ink = ink
 
-local function cutGradient(obj, cutPx, colors)
-	local w, h = boxSize(obj)
-	local theta = math.atan2(h, w)
-	local t = (cutPx / w) * math.cos(theta) / (math.cos(theta) + math.sin(theta))
-	t = math.clamp(t, 0.004, 0.2)
-	return new("UIGradient", {
-		Name = "Cut",
-		Color = colors or seq(WHITE),
-		Rotation = math.deg(theta),
-		Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 1),
-			NumberSequenceKeypoint.new(t, 1),
-			NumberSequenceKeypoint.new(t + 0.0005, 0),
-			NumberSequenceKeypoint.new(1 - t - 0.0005, 0),
-			NumberSequenceKeypoint.new(1 - t, 1),
-			NumberSequenceKeypoint.new(1, 1),
-		}),
-	}, obj)
+-- Old kit compatibility: was the diagonal cut-corner shape. Now a plain top-lit
+-- gradient plus rounded corners on its parent.
+function S.cutGradient(obj, cutPx, colors)
+	if obj:IsA("GuiObject") then S.corner(obj, math.max(cutPx or 10, 8)) end
+	return new("UIGradient", { Name = "Cut", Color = colors or seq(WHITE), Rotation = 90 }, obj)
 end
-S.cutGradient = cutGradient
 
 ------------------------------------------------------------------
 -- PANELS
 ------------------------------------------------------------------
 -- Gives an existing frame the panel look.
--- opts.fill (ColorSequence), opts.border (ColorSequence or false),
--- opts.thickness, opts.cut (px, 0 = square corners), opts.corner (px)
+-- opts.fill (ColorSequence), opts.border (ColorSequence or false: Seq.Neon / nil =
+-- black ink, anything else = that colour), opts.thickness, opts.corner (px; old
+-- opts.cut also rounds), opts.rotation, opts.transparency
 function S.dress(f, opts)
 	opts = opts or {}
 	f.BackgroundColor3 = WHITE
 	f.BackgroundTransparency = opts.transparency or 0
 	f.BorderSizePixel = 0
-	local cut = opts.cut or 14
-	if opts.corner then S.corner(f, opts.corner) end
-	if cut > 0 then
-		cutGradient(f, cut, opts.fill or S.Seq.Panel)
-	else
-		new("UIGradient", { Name = "Fill", Color = opts.fill or S.Seq.Panel, Rotation = opts.rotation or 45 }, f)
-	end
+	S.corner(f, opts.corner or math.max(opts.cut or 12, 8))
+	new("UIGradient", { Name = "Fill", Color = opts.fill or S.Seq.Panel, Rotation = opts.rotation or 90 }, f)
 	if opts.border ~= false then
-		local st = new("UIStroke", {
-			Name = "Border",
-			Color = WHITE,
-			Thickness = opts.thickness or 3,
-			ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-			LineJoinMode = Enum.LineJoinMode.Miter,
-		}, f)
-		if cut > 0 then
-			cutGradient(f, math.max(cut - 3, 1), opts.border or S.Seq.Neon).Parent = st
-		else
-			new("UIGradient", { Name = "Colors", Color = opts.border or S.Seq.Neon, Rotation = 45 }, st)
+		local st = ink(f, opts.thickness or 3)
+		if opts.border and opts.border ~= S.Seq.Neon then
+			st.Color = WHITE
+			new("UIGradient", { Name = "Colors", Color = opts.border, Rotation = 45 }, st)
 		end
 	end
 	return f
@@ -228,7 +222,7 @@ function S.panel(parent, name, props, opts)
 	return S.dress(f, opts)
 end
 
--- Diagonal light stripes over a surface (cheap repeating pattern: one gradient).
+-- Diagonal light stripes over a surface (speed lines; one gradient, no image).
 function S.stripes(parent, name, transparency, zIndex, bands)
 	local f = new("Frame", {
 		Name = name or "Stripes",
@@ -251,21 +245,42 @@ function S.stripes(parent, name, transparency, zIndex, bands)
 	end
 	kps[#kps + 1] = NumberSequenceKeypoint.new(1, (n % 2 == 1) and off or on)
 	new("UIGradient", { Name = "Bands", Rotation = 25, Transparency = NumberSequence.new(kps) }, f)
+	local c = parent:FindFirstChildOfClass("UICorner")
+	if c then new("UICorner", { CornerRadius = c.CornerRadius }, f) end
 	return f
 end
+
+-- soft white light over the top part of a surface
+local function topLight(parent, z, strength)
+	local f = new("Frame", {
+		Name = "TopLight",
+		BackgroundColor3 = WHITE,
+		BorderSizePixel = 0,
+		Size = UDim2.fromScale(1, 0.5),
+		ZIndex = z,
+		Active = false,
+	}, parent)
+	local c = parent:FindFirstChildOfClass("UICorner")
+	if c then new("UICorner", { CornerRadius = c.CornerRadius }, f) end
+	new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, strength or 0.7), NumberSequenceKeypoint.new(1, 1),
+	}) }, f)
+	return f
+end
+S.topLight = topLight
 
 ------------------------------------------------------------------
 -- TEXT
 ------------------------------------------------------------------
 local TEXT_STYLES = {
-	title = { font = "Bangers", color = WHITE, stroke = C.Plum, thickness = 3 },
-	head  = { font = "Bangers", color = WHITE, stroke = C.Black, thickness = 2 },
-	label = { font = "Bangers", color = C.Lavender },
-	value = { font = "Black", color = WHITE },
-	name  = { font = "Black", color = WHITE },
+	title = { font = "Bangers", color = WHITE, stroke = INK, thickness = 3 },
+	head  = { font = "Bangers", color = WHITE, stroke = INK, thickness = 2 },
+	label = { font = "Bangers", color = C.Lavender, stroke = INK, thickness = 1.5 },
+	value = { font = "Black", color = WHITE, stroke = INK, thickness = 1.5 },
+	name  = { font = "Black", color = WHITE, stroke = INK, thickness = 1.5 },
 	body  = { font = "Bold", color = C.Pale },
 	small = { font = "Bold", color = C.Lavender },
-	glow  = { font = "Bangers", color = WHITE, stroke = C.Cyan, thickness = 3, strokeT = 0.35 },
+	glow  = { font = "Bangers", color = WHITE, stroke = INK, thickness = 2.5 },
 }
 
 -- S.text(parent, name, text, props, styleName, maxSize)
@@ -286,7 +301,6 @@ function S.text(parent, name, text, props, style, maxSize)
 			Name = "TextStroke",
 			Color = st.stroke,
 			Thickness = st.thickness or 2,
-			Transparency = st.strokeT or 0,
 			ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual,
 			LineJoinMode = Enum.LineJoinMode.Round,
 		}, l)
@@ -295,35 +309,40 @@ function S.text(parent, name, text, props, style, maxSize)
 	return l
 end
 
--- Big heading with a hard drop shadow (a copy of the text behind it).
+-- Big heading with a hard ink drop shadow (a copy of the text behind it).
 -- Returns the holder frame and the main label (named "Label").
 function S.heading(parent, name, text, props, opts)
 	opts = opts or {}
 	local holder = S.frame(parent, name, props)
 	local z = holder.ZIndex
-	local depth = opts.depth or 4
-	local shade = S.text(holder, "Shadow", text, {
-		Position = UDim2.fromOffset(depth, depth),
-		TextColor3 = opts.shadow or C.Plum,
-		TextXAlignment = opts.align or Enum.TextXAlignment.Left,
-		ZIndex = z,
-	}, "label", opts.maxSize or 64)
-	shade.TextColor3 = opts.shadow or C.Plum
-	local main = S.text(holder, "Label", text, {
-		TextXAlignment = opts.align or Enum.TextXAlignment.Left,
-		ZIndex = z + 1,
-	}, opts.style or "title", opts.maxSize or 64)
+	local depth = opts.depth or 3
+	local main
+	for _, which in ipairs({ "Shadow", "Label" }) do
+		local l = S.text(holder, which, text, {
+			Position = which == "Shadow" and UDim2.fromOffset(depth, depth) or UDim2.new(),
+			TextXAlignment = opts.align or Enum.TextXAlignment.Left,
+			ZIndex = which == "Shadow" and z or z + 1,
+		}, opts.style or "title", opts.maxSize or 56)
+		if which == "Shadow" then
+			l.TextColor3 = INK
+			l.TextStroke.Color = INK
+		else
+			main = l
+		end
+	end
 	return holder, main
 end
 
 ------------------------------------------------------------------
 -- BUTTONS
--- TextButton (transparent) > Fill (gradient) [+ Selected / Look_*] > Label
+-- TextButton (transparent) > Lip (dark, outlined) + Fill (top-lit gradient)
+-- [+ Selected / Look_*] + Hover + Label
 ------------------------------------------------------------------
--- opts.fill (ColorSequence), opts.border (ColorSequence | false), opts.cut (px),
+-- opts.fill (ColorSequence), opts.border (false = no outline), opts.corner (px),
 -- opts.textColor, opts.font ("Bangers" | "Black" | "Bold"), opts.maxSize,
 -- opts.align, opts.selected (ColorSequence for a "Selected" look),
--- opts.textOn / opts.textOff (Color3 per selected state), opts.looks ({ Name = ColorSequence })
+-- opts.textOn / opts.textOff (Color3 per selected state), opts.looks ({ Name = ColorSequence }),
+-- opts.lip (px, default 4; 0 = flat)
 function S.button(parent, name, text, props, opts)
 	opts = opts or {}
 	local b = new("TextButton", apply({
@@ -335,57 +354,64 @@ function S.button(parent, name, text, props, opts)
 		Size = UDim2.fromScale(1, 1),
 	}, props), parent)
 	local z = b.ZIndex
-	local cut = opts.cut or 10
+	local radius = opts.corner or 10
+	local lip = opts.lip or LIP
+	local faceSize = UDim2.new(1, 0, 1, -lip)
 
-	local function fillFrame(fname, colors, visible)
+	-- the dark base under the face; it carries the outline for the whole button
+	local base = new("Frame", {
+		Name = "Lip",
+		BackgroundColor3 = rgb(8, 6, 22),
+		BorderSizePixel = 0,
+		Size = UDim2.fromScale(1, 1),
+		ZIndex = z,
+		Active = false,
+	}, b)
+	S.corner(base, radius)
+	if opts.border ~= false then ink(base, opts.thickness or 2.5) end
+
+	local function face(fname, colors, visible)
 		local f = new("Frame", {
 			Name = fname,
 			BackgroundColor3 = WHITE,
 			BorderSizePixel = 0,
-			Size = UDim2.fromScale(1, 1),
+			Size = faceSize,
 			ZIndex = z,
 			Visible = visible ~= false,
 			Active = false,
 		}, b)
-		if cut > 0 then
-			cutGradient(f, cut, colors)
-		else
-			new("UIGradient", { Name = "Fill", Color = colors, Rotation = opts.rotation or 0 }, f)
-			if opts.corner then S.corner(f, opts.corner) end
-		end
-		if opts.border ~= false and opts.border ~= nil then
-			local st = new("UIStroke", {
-				Name = "Border",
-				Color = WHITE,
-				Thickness = opts.thickness or 2,
-				ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-				LineJoinMode = Enum.LineJoinMode.Miter,
-			}, f)
-			if cut > 0 then
-				local g = cutGradient(f, math.max(cut - 2, 1), opts.border)
-				g.Parent = st
-			else
-				new("UIGradient", { Name = "Colors", Color = opts.border, Rotation = 45 }, st)
-			end
-		end
+		S.corner(f, radius)
+		new("UIGradient", { Name = "Fill", Color = colors, Rotation = 90 }, f)
+		-- glossy highlight on the top half
+		local gloss = new("Frame", {
+			Name = "Gloss",
+			BackgroundColor3 = WHITE,
+			BorderSizePixel = 0,
+			Position = UDim2.fromOffset(3, 2),
+			Size = UDim2.new(1, -6, 0.45, 0),
+			ZIndex = z,
+			Active = false,
+		}, f)
+		S.corner(gloss, math.max(radius - 2, 2))
+		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({
+			NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 0.95),
+		}) }, gloss)
 		return f
 	end
 
-	fillFrame("Fill", opts.fill or S.Seq.Cool)
-	if opts.selected then
-		fillFrame("Selected", opts.selected, false)
-	end
-	S.hover(b, cut, z + 1)
+	face("Fill", opts.fill or S.Seq.Cool)
+	if opts.selected then face("Selected", opts.selected, false) end
 	for lookName, colors in pairs(opts.looks or {}) do
-		fillFrame("Look_" .. lookName, colors, lookName == opts.defaultLook)
+		face("Look_" .. lookName, colors, lookName == opts.defaultLook)
 	end
 	if opts.looks then
-		local fill = b:FindFirstChild("Fill")
-		fill.Visible = opts.defaultLook == nil
+		b:FindFirstChild("Fill").Visible = opts.defaultLook == nil
 	end
+	local hover = S.hover(b, radius, z + 1)
+	hover.Size = faceSize
 
 	local fontKey = opts.font or "Bangers"
-	local label = S.new("TextLabel", {
+	local label = new("TextLabel", {
 		Name = "Label",
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
@@ -394,18 +420,18 @@ function S.button(parent, name, text, props, opts)
 		FontFace = S.Font[fontKey],
 		TextScaled = true,
 		TextXAlignment = opts.align or Enum.TextXAlignment.Center,
-		Size = UDim2.fromScale(1, 1),
+		Size = faceSize,
 		ZIndex = z + 2,
 	}, b)
 	S.limit(label, opts.maxSize or 24, 8)
-	S.pad(label, opts.padX or 12, opts.padY or 4)
+	S.pad(label, opts.padX or 6, opts.padY or 2) -- small: phone buttons are narrow
 	if opts.textStroke ~= false then
 		new("UIStroke", {
 			Name = "TextStroke",
-			Color = opts.textStroke or C.Plum,
-			Thickness = opts.textStrokeThickness or 1.5,
-			Transparency = opts.textStrokeT or 0.2,
+			Color = INK,
+			Thickness = opts.textStrokeThickness or 2,
 			ApplyStrokeMode = Enum.ApplyStrokeMode.Contextual,
+			LineJoinMode = Enum.LineJoinMode.Round,
 		}, label)
 	end
 	if opts.textOn then b:SetAttribute("TextOn", opts.textOn) end
@@ -414,9 +440,8 @@ function S.button(parent, name, text, props, opts)
 	return b, label
 end
 
--- White overlay the game fades in on hover / flashes on press. Same corner
--- cut as the button so it never shows outside the shape.
-function S.hover(b, cut, z)
+-- White overlay the game fades in on hover / flashes on press.
+function S.hover(b, radius, z)
 	local h = new("Frame", {
 		Name = "Hover",
 		BackgroundColor3 = WHITE,
@@ -426,34 +451,36 @@ function S.hover(b, cut, z)
 		ZIndex = z or b.ZIndex + 1,
 		Active = false,
 	}, b)
-	if cut and cut > 0 then
-		local g = cutGradient(h, cut)
-		g.Name = "Shape"
-	end
+	if radius and radius > 0 then S.corner(h, radius) end
 	return h
 end
 
 -- Makes a non-standard clickable (a card, a slot) react like the buttons.
-function S.reactive(b, cut)
-	S.hover(b, cut or 0, b.ZIndex + 1)
+function S.reactive(b, radius)
+	S.hover(b, (radius and radius > 0) and radius or 10, b.ZIndex + 1)
 	new("UIScale", { Name = "ReactScale", Scale = 1 }, b)
 end
 
--- Common button looks
+-- Common button looks (every one has white lettering with a black outline)
 S.Btn = {
 	primary = { fill = S.Seq.Cool },
 	hot     = { fill = S.Seq.Hot },
-	go      = { fill = S.Seq.Go, textColor = C.DarkInk, textStroke = false },
+	go      = { fill = S.Seq.Go },
 	stop    = { fill = S.Seq.Stop },
 	purple  = { fill = S.Seq.Purple },
-	gold    = { fill = S.Seq.Quest, textColor = rgb(58, 26, 0), textStroke = false },
-	dark    = { fill = S.Seq.Dark, textColor = C.Pale, textStroke = false },
+	gold    = { fill = S.Seq.Gold },
+	dark    = { fill = S.Seq.Dark, textColor = C.Pale },
 }
 
+-- the old kit gave some buttons dark lettering without an outline; here every
+-- button keeps white lettering with an ink outline
+local DROP = { textStroke = true, textColor = true }
 function S.btnOpts(kind, extra)
 	local o = {}
 	for k, v in pairs(S.Btn[kind] or {}) do o[k] = v end
-	for k, v in pairs(extra or {}) do o[k] = v end
+	for k, v in pairs(extra or {}) do
+		if not (DROP[k] and (v == false or v == C.DarkInk)) then o[k] = v end
+	end
 	return o
 end
 
@@ -463,7 +490,7 @@ end
 function S.textBox(parent, name, placeholder, props)
 	local box = new("TextBox", apply({
 		Name = name,
-		BackgroundColor3 = C.Store,
+		BackgroundColor3 = C.Deep,
 		BorderSizePixel = 0,
 		Text = "",
 		PlaceholderText = placeholder or "",
@@ -475,14 +502,8 @@ function S.textBox(parent, name, placeholder, props)
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Size = UDim2.fromScale(1, 1),
 	}, props), parent)
-	S.corner(box, 4)
-	local st = new("UIStroke", {
-		Name = "Border",
-		Color = C.Cyan,
-		Thickness = 2,
-		Transparency = 0.6,
-		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
-	}, box)
+	S.corner(box, 10)
+	local st = ink(box, 2.5)
 	S.limit(box, 18, 8)
 	S.pad(box, 12, 4)
 	return box, st
@@ -493,18 +514,18 @@ function S.scroller(parent, name, props, layout, layoutProps)
 	local s = new("ScrollingFrame", apply({
 		Name = name,
 		BackgroundColor3 = C.Deep,
-		BackgroundTransparency = 0.35,
+		BackgroundTransparency = 0.25,
 		BorderSizePixel = 0,
 		ScrollBarThickness = 6,
-		ScrollBarImageColor3 = C.Cyan,
+		ScrollBarImageColor3 = C.Yellow,
 		CanvasSize = UDim2.new(),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		ScrollingDirection = Enum.ScrollingDirection.Y,
 		Size = UDim2.fromScale(1, 1),
 	}, props), parent)
-	S.corner(s, 6)
+	S.corner(s, 12)
 	new("UIStroke", {
-		Name = "Border", Color = C.Violet, Thickness = 1.5, Transparency = 0.5,
+		Name = "Border", Color = rgb(96, 76, 200), Thickness = 2, Transparency = 0.25,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 	}, s)
 	if layout == "grid" then
@@ -521,7 +542,7 @@ function S.scroller(parent, name, props, layout, layoutProps)
 end
 
 ------------------------------------------------------------------
--- ICON BADGE  (rounded gradient square with a glyph)
+-- ICON BADGE  (rounded gradient square with a glyph and an ink outline)
 ------------------------------------------------------------------
 function S.badge(parent, name, glyph, colors, props, glyphColor)
 	local f = new("Frame", apply({
@@ -531,8 +552,9 @@ function S.badge(parent, name, glyph, colors, props, glyphColor)
 		SizeConstraint = Enum.SizeConstraint.RelativeYY,
 		Size = UDim2.fromScale(0.72, 0.72),
 	}, props), parent)
-	S.corner(f, 10)
-	new("UIGradient", { Name = "Fill", Color = colors, Rotation = 45 }, f)
+	S.corner(f, 12)
+	new("UIGradient", { Name = "Fill", Color = colors, Rotation = 90 }, f)
+	ink(f, 2.5)
 	S.text(f, "Glyph", glyph, {
 		AnchorPoint = Vector2.new(0.5, 0.5),
 		Position = UDim2.fromScale(0.5, 0.5),
@@ -546,7 +568,9 @@ end
 ------------------------------------------------------------------
 -- MENU SHELL
 -- <Key>Menu (hidden)
---   Header   pink -> orange strip: Stripes, Shine (animated), Title, Close
+--   Rim, Stripes, TopLight   window decoration
+--   Header   transparent strip over the top edge:
+--            Ribbon (slanted, menu colour), Shine (animated), Title, Close (round)
 --   Content  where the menu's own boxes go
 ------------------------------------------------------------------
 -- opts.name / opts.size / opts.maxSize override the defaults.
@@ -554,104 +578,95 @@ function S.menu(screen, key, title, aspect, opts)
 	opts = opts or {}
 	local frame = new("Frame", {
 		Name = opts.name or (key .. "Menu"),
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = opts.size or UDim2.fromScale(0.6, 0.78),
+		-- pinned near the bottom: on a phone that keeps the title ribbon below Roblox's
+		-- top-bar buttons (58 px); big on phones (height-bound), capped by MaxSize on monitors
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.fromScale(0.5, 0.97),
+		Size = opts.size or UDim2.fromScale(0.9, 0.78),
 		Visible = opts.visible == true,
 		ZIndex = 10,
 	}, screen)
 	new("UIAspectRatioConstraint", { AspectRatio = aspect or 1.4 }, frame)
-	new("UISizeConstraint", { MaxSize = opts.maxSize or Vector2.new(950, 720), MinSize = Vector2.new(300, 200) }, frame)
+	new("UISizeConstraint", { MaxSize = opts.maxSize or Vector2.new(1000, 720), MinSize = Vector2.new(300, 200) }, frame)
 	new("UIScale", { Name = "OpenScale", Scale = 1 }, frame)
-	S.dress(frame, { cut = 22, thickness = 3 })
+	S.dress(frame, { corner = 20, thickness = 4 })
 
-	-- soft neon light in two corners
-	local pinkGlow = S.frame(frame, "GlowPink", {
-		AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(1, 0),
-		Size = UDim2.fromScale(0.55, 0.6), BackgroundTransparency = 0,
-		BackgroundColor3 = C.Pink, ZIndex = 10,
+	-- thin light rim just inside the ink outline
+	local rim = S.frame(frame, "Rim", {
+		Position = UDim2.fromOffset(5, 5),
+		Size = UDim2.new(1, -10, 1, -10),
+		ZIndex = 10,
 	})
-	new("UIGradient", { Rotation = 135, Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.7), NumberSequenceKeypoint.new(0.55, 1), NumberSequenceKeypoint.new(1, 1),
-	}) }, pinkGlow)
-	local cyanGlow = S.frame(frame, "GlowCyan", {
-		AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1),
-		Size = UDim2.fromScale(0.55, 0.6), BackgroundTransparency = 0,
-		BackgroundColor3 = C.Cyan, ZIndex = 10,
-	})
-	new("UIGradient", { Rotation = -45, Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.75), NumberSequenceKeypoint.new(0.55, 1), NumberSequenceKeypoint.new(1, 1),
-	}) }, cyanGlow)
+	S.corner(rim, 16)
+	new("UIStroke", { Color = WHITE, Thickness = 1.5, Transparency = 0.8 }, rim)
+	S.stripes(frame, "Stripes", 0.965, 10, 9) -- 9 bands max: a NumberSequence holds 20 points
+	topLight(frame, 10, 0.88)
 
-	-- header strip: square on the left, slanted at the right end
-	local header = new("Frame", {
-		Name = "Header",
+	-- header: hangs over the window's top edge
+	local header = S.frame(frame, "Header", {
+		Position = UDim2.fromScale(0, -0.055),
+		Size = UDim2.fromScale(1, 0.13),
+		ZIndex = 11,
+	})
+
+	local ribbon = new("Frame", {
+		Name = "Ribbon",
 		BackgroundColor3 = WHITE,
 		BorderSizePixel = 0,
-		Position = UDim2.fromScale(0, 0),
-		Size = UDim2.fromScale(1, 0.115),
+		Position = UDim2.fromScale(0.025, 0),
+		Size = UDim2.fromScale(0.4, 1),
+		Rotation = -2,
 		ZIndex = 11,
-	}, frame)
-	do
-		local w, h = boxSize(header)
-		local theta = math.atan2(h, w)
-		local k = math.cos(theta) / (math.cos(theta) + math.sin(theta))
-		local tl = math.clamp((20 / w) * k, 0.004, 0.2)
-		local br = math.clamp((0.04 * w + 0) / w * k * 1.6, 0.004, 0.3)
-		new("UIGradient", {
-			Name = "Cut",
-			Color = S.Seq.Header,
-			Rotation = math.deg(theta),
-			Transparency = NumberSequence.new({
-				NumberSequenceKeypoint.new(0, 1),
-				NumberSequenceKeypoint.new(tl, 1),
-				NumberSequenceKeypoint.new(tl + 0.0005, 0),
-				NumberSequenceKeypoint.new(1 - br - 0.0005, 0),
-				NumberSequenceKeypoint.new(1 - br, 1),
-				NumberSequenceKeypoint.new(1, 1),
-			}),
-		}, header)
-	end
-	local stripes = S.stripes(header, "Stripes", 0.84, 11, 10)
-	stripes.Size = UDim2.fromScale(0.94, 1)
+	}, header)
+	S.corner(ribbon, 12)
+	new("UIGradient", { Name = "Fill", Color = S.Ribbon[key] or S.Ribbon.Default, Rotation = 90 }, ribbon)
+	ink(ribbon, 3.5)
+	S.stripes(ribbon, "Stripes", 0.88, 11, 8)
+	topLight(ribbon, 11, 0.6)
+
 	local shine = new("Frame", {
 		Name = "Shine",
 		BackgroundColor3 = WHITE,
 		BorderSizePixel = 0,
-		Size = UDim2.fromScale(0.94, 1),
+		Position = ribbon.Position,
+		Size = ribbon.Size,
+		Rotation = ribbon.Rotation,
 		ZIndex = 12,
 		Active = false,
 	}, header)
+	S.corner(shine, 12)
 	new("UIGradient", {
 		Name = "ShineGradient",
 		Rotation = 20,
 		Offset = Vector2.new(-1.2, 0),
 		Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.44, 1),
-			NumberSequenceKeypoint.new(0.5, 0.6),
+			NumberSequenceKeypoint.new(0.5, 0.55),
 			NumberSequenceKeypoint.new(0.56, 1), NumberSequenceKeypoint.new(1, 1),
 		}),
 	}, shine)
 
 	local titleHolder = S.heading(header, "Title", title, {
 		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromScale(0.035, 0.52),
-		Size = UDim2.fromScale(0.6, 0.86),
+		Position = UDim2.fromScale(0.05, 0.5),
+		Size = UDim2.fromScale(0.35, 0.7),
+		Rotation = -2,
 		ZIndex = 13,
-	}, { maxSize = 64, depth = 4 })
+	}, { maxSize = 54, depth = 3 })
 	new("UIScale", { Name = "Pop", Scale = 1 }, titleHolder)
 
-	local close = S.button(header, "Close", "✕", {
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.fromScale(0.985, 0.5),
-		Size = UDim2.fromScale(0.08, 0.72),
+	-- round close button sitting on the window's top-right corner
+	local close = S.button(header, "Close", "X", {
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.new(1, -8, 0.42, 0),
+		Size = UDim2.fromScale(0.1, 0.9),
 		ZIndex = 14,
-	}, { fill = S.seq(C.Red, rgb(214, 20, 60)), cut = 9, maxSize = 30, font = "Black", textStroke = false })
-	new("UIAspectRatioConstraint", { AspectRatio = 1.25, DominantAxis = Enum.DominantAxis.Height }, close)
+	}, { fill = S.Seq.Stop, corner = 100, maxSize = 34, padX = 2, padY = 6 })
+	new("UIAspectRatioConstraint", { AspectRatio = 1, DominantAxis = Enum.DominantAxis.Height }, close)
 
 	local content = S.frame(frame, "Content", {
-		Position = UDim2.fromScale(0.03, 0.145),
-		Size = UDim2.fromScale(0.94, 0.825),
+		Position = UDim2.fromScale(0.03, 0.1),
+		Size = UDim2.fromScale(0.94, 0.86),
 		ZIndex = 12,
 	})
 	return frame, content, header

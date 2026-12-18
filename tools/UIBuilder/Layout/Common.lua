@@ -31,7 +31,7 @@ function Common.tab(S, parent, name, text, props)
 	local C, Seq = S.C, S.Seq
 	return S.button(parent, name, text, props, {
 		fill = Seq.Dark, selected = Seq.Cool, cut = 12, maxSize = 28,
-		textColor = C.Lavender, textOn = S.White, textOff = C.Lavender, textStroke = C.Plum, textStrokeT = 0.4,
+		textColor = C.Pale, textOn = S.White, textOff = C.Pale, textStroke = C.Plum, textStrokeT = 0.4,
 	})
 end
 

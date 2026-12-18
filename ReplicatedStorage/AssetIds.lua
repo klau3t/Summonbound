@@ -38,9 +38,7 @@
 	their Icon / Portrait from here, so you never paste an id anywhere else.
 
 	ART WE MADE (upload it, then paste its id below):
-	  Currencies.Coins    Assets/GoldCoin/gold_coin_cartoon.png   (or gold_coin.png)
-	  Currencies.Gems     Assets/Gem/gem.png
-	  Currencies.Tickets  Assets/Ticket/ticket.png
+	  Currencies.*, MenuIcons.*   Assets/UI/Icons/*.png   (Blender: make_icons.py, then fit_icons.py)
 	  
 	  HELLO FROM ROJO
 
@@ -98,9 +96,9 @@ AssetIds.Music = {
 -- CURRENCY ICONS  (HUD bottom-left, quest rewards, daily rewards)
 ------------------------------------------------------------------
 AssetIds.Currencies = {
-	Coins   = 118415431607151,   -- Assets/UI/Currency/coin.png
-	Gems    = 107639599955466,   -- Assets/UI/Currency/gem.png
-	Tickets = 112310552047444,   -- Assets/UI/Currency/ticket.png
+	Coins   = 117027042077057,   -- Assets/UI/Icons/coin.png
+	Gems    = 100847949678771,   -- Assets/UI/Icons/gem.png
+	Tickets = 110826081427451,   -- Assets/UI/Icons/ticket.png
 }
 
 ------------------------------------------------------------------
@@ -206,14 +204,14 @@ AssetIds.Theme = {
 }
 
 ------------------------------------------------------------------
--- NAV ICONS  (HUD/Nav buttons; Assets/UI/MenuIcons/*.png)
+-- NAV ICONS  (HUD/Nav buttons; Assets/UI/Icons/*.png)
 -- 0 = the button shows its plain glyph instead.
 ------------------------------------------------------------------
 AssetIds.MenuIcons = {
-	Play     = 125189897845987,
-	Party    = 91378867686337,
-	Teleport = 85425670150771,
-	Quests   = 88531822778053,
+	Play     = 124428724621395,  -- play.png
+	Party    = 111388670312202,  -- party.png
+	Teleport = 113190670005380,  -- warp.png
+	Quests   = 132437062721967,  -- quests.png
 }
 
 ------------------------------------------------------------------

@@ -114,12 +114,12 @@ function NpcDialogue.build(S, screen, templates, env)
 	})
 
 	------------------------------------------------------------------
-	-- QUEST TRACKER (in the HUD, top-right)
+	-- QUEST TRACKER (in the HUD, top-right, below the currency pills' row)
 	------------------------------------------------------------------
 	local hud = screen:FindFirstChild("HUD") or screen
 	local tracker = S.frame(hud, "QuestTracker", {
 		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(0.988, 0, 0.04, 0),
+		Position = UDim2.new(0.988, 0, 0, 70),
 		Size = UDim2.fromOffset(260, 0),
 		AutomaticSize = Enum.AutomaticSize.Y,
 		Visible = false,
