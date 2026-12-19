@@ -114,7 +114,7 @@ S.Ribbon = {
 local FAMILY = "rbxasset://fonts/families/"
 -- keys kept from the old kit: Bangers = display face, Black = names / numbers
 S.Font = {
-	Bangers = Font.new(FAMILY .. "LuckiestGuy.json", Enum.FontWeight.Regular),
+	Bangers = Font.new(FAMILY .. "FredokaOne.json", Enum.FontWeight.Regular),
 	Black   = Font.new(FAMILY .. "FredokaOne.json", Enum.FontWeight.Regular),
 	Bold    = Font.new(FAMILY .. "BuilderSans.json", Enum.FontWeight.Bold),
 	Medium  = Font.new(FAMILY .. "BuilderSans.json", Enum.FontWeight.Medium),
