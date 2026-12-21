@@ -6,7 +6,7 @@ for who the game is for and what it must feel like.
 
 ## The project
 
-Summonbound (Roblox place name still CyberHeaven until it is renamed in Studio): a Roblox anime collection and fighting game in Luau.
+Summonbound: a Roblox anime collection and fighting game in Luau.
 Players summon units, build a party and fight through stages. Most time is spent in the
 lobby menus: HUD, Summon and reveal, Inventory, Inspect, Traits, Daily Rewards, Quests,
 NPC dialogue, Party, Play (stage select) and Teleport.

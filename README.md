@@ -36,7 +36,7 @@ script changes in Studio within a second.
 1. Install [Git](https://git-scm.com), [VS Code](https://code.visualstudio.com) and Rojo 7.x
    (download `rojo.exe` from github.com/rojo-rbx/rojo/releases and put it on your PATH, or use Rokit:
    `rokit add rojo-rbx/rojo`). In Studio install the **Rojo** plugin (Toolbox / Creator Store).
-2. In VS Code: *Ctrl+Shift+P > Git: Clone* > `https://github.com/klau3t/THE-GAME` > open the folder.
+2. In VS Code: *Ctrl+Shift+P > Git: Clone* > `https://github.com/klau3t/Summonbound` > open the folder.
    Switch to the branch **`Main-Game-Scripts`**. Optional extensions: *Luau Language Server*, *Rojo*.
 
 **Every session**
