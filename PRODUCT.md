@@ -17,7 +17,7 @@ Two overlapping groups, both confirmed:
 
 ## Product Purpose
 
-"THE GAME" (working place name CyberHeaven) is a Roblox anime collection and fighting game. Players summon and collect anime units, build a party, and fight through levels alone or with friends.
+Summonbound is a Roblox anime collection and fighting game. Players summon and collect anime units, build a party, and fight through levels alone or with friends.
 
 ## Positioning
 

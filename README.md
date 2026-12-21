@@ -1,4 +1,4 @@
-# THE GAME
+# Summonbound
 
 Roblox anime collection / fighting game (Luau). The folder layout mirrors the
 Explorer in Roblox Studio and uses [Rojo](https://rojo.space) naming:
@@ -58,7 +58,7 @@ Edit scripts in VS Code, not in Studio, or the next sync may overwrite your chan
 **Getting Claude's changes**: Claude pushes to a `claude/...` branch. Merge its pull request into
 `Main-Game-Scripts` on GitHub, then `git pull` (VS Code: *Sync Changes*).
 
-`rojo build -o CyberHeaven.rbxlx` makes a fresh place file from the repo (only the synced services).
+`rojo build -o Summonbound.rbxlx` makes a fresh place file from the repo (only the synced services).
 
 ## Asset ids (images, sounds, music, animations)
 
