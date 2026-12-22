@@ -1,0 +1,9 @@
+std = "roblox"
+
+[lints]
+# warn, not deny: AssetIds.lua reads _G.warn
+global_usage = "warn"
+unused_variable = "warn"
+shadowing = "warn"
+# the codebase uses one-line guards and setters throughout
+multiple_statements = "allow"

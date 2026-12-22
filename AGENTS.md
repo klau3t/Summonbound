@@ -111,7 +111,10 @@ Codex and Claude both work on this project. To avoid overwriting each other:
 
 ## Checks
 
-There is no CI and no unit test suite yet. Before handing over:
+CI (`.github/workflows/ci.yml`) builds the Rojo project and runs Selene on the four game
+folders. Lint errors fail it; warnings and StyLua formatting are advisory. Run `rokit install`
+once to get the tools. Don't reformat files you aren't otherwise changing. There is no unit
+test suite yet. Before handing over:
 
 1. Read your diff (`git diff`) for stray debug prints and leftover code.
 2. For UI changes, the mock harness can run menu scripts without Studio (needs `luau`,

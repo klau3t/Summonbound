@@ -1,0 +1,30 @@
+name: CI
+
+on:
+  push:
+    branches: [Main-Game-Scripts]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install toolchain
+        uses: CompeyDev/setup-rokit@v0.2.2
+
+      - name: Rojo project builds
+        run: rojo build default.project.json --output /tmp/game.rbxl
+
+      - name: Lint
+        run: selene --allow-warnings ReplicatedStorage ServerStorage ServerScriptService StarterPlayer
+
+      # Advisory: the existing code has never been run through StyLua
+      - name: Check formatting
+        if: always()
+        continue-on-error: true
+        run: stylua --check ReplicatedStorage ServerStorage ServerScriptService StarterPlayer

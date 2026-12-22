@@ -173,6 +173,7 @@ RunService.Heartbeat:Connect(function(dt)
 	local t = os.clock()
 
 	-- Axis perpendicular to wind: positive rotation tilts the canopy downwind
+	-- selene: allow(incorrect_standard_library_use)
 	local leanAxis = Vector3.yAxis:Cross(windDir)
 	local sideAxis = windDir
 
