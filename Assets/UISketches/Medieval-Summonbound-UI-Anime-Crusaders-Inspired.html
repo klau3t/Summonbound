@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Summonbound · Expedition board</title>
+<!-- Single interactive UI study. Anime Crusaders inspired the browse / inspect / act flow.
+     Original artwork, sample stages, local state only. No game or account connection. -->
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#101e33;color:#fff7e4;font:600 15px/1.35 "Trebuchet MS",system-ui,sans-serif;--gold:#ffdc91;--mint:#84f8d2;--edge:#53637a;--muted:#b5c7da;display:grid;min-height:100svh;place-items:center;padding:clamp(12px,2vh,32px) 2.5vw;isolation:isolate}
+#world{position:fixed;inset:-15px;z-index:-1;filter:blur(7px) brightness(.55);background:#183951}svg{display:block}#world svg,.art svg,.thumb svg{width:100%;height:100%}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation;background:linear-gradient(#344961,#1e2d44);border:1px solid var(--edge);box-shadow:inset 0 1px #ffffff1a,0 3px #090f1d;border-radius:9px;min-height:44px;display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 14px;font-weight:800;transition:filter .15s,transform .15s}
+button:hover{filter:brightness(1.19);transform:translateY(-1px)}button:active{transform:translateY(2px)}button:focus-visible{outline:3px solid white;outline-offset:3px}
+main{width:min(100%,1020px);min-width:0;position:relative}
+.board{background:linear-gradient(145deg,#243951,#101c31 52%,#172842);border:2px solid #d7b573;box-shadow:0 0 0 4px #0b1525,0 15px 50px #071021b0,inset 0 0 0 4px #101b30,inset 0 0 0 5px #766549;border-radius:19px;padding:clamp(15px,2.6vw,29px)}
+header,nav,footer,.row,.group,.line{display:flex;align-items:center;gap:10px}header,footer,.row{justify-content:space-between}
+header{padding-bottom:19px;flex-wrap:wrap}nav{gap:6px}nav button{border-radius:6px;min-width:100px;padding:10px 15px}
+nav button[aria-pressed=true],.diff [aria-pressed=true]{color:var(--gold);border-color:#f3cb71;background:linear-gradient(#624c30,#362b26);box-shadow:inset 0 -3px #e9b866,0 3px #080f21}
+.crest{width:56px;color:var(--gold);filter:drop-shadow(0 4px 2px #080e1d)}
+h1,h2,h3,p{margin:0}h1,h2{font:bold clamp(26px,3vw,38px)/1.1 Georgia,serif;letter-spacing:-.7px}h1{font-size:clamp(24px,2.8vw,33px)}
+small,.label{display:block;text-transform:uppercase;font:800 11px/1.5 system-ui;letter-spacing:1.7px;color:var(--gold)}
+.line:after,.line:before{height:1px;background:linear-gradient(90deg,transparent,#ad905d);content:"";flex:1}.line:after{transform:scaleX(-1)}.line{color:#ecca80;font-size:12px;line-height:1;margin:-5px 0 14px}
+.layout{display:grid;grid-template-columns:31% 1fr;gap:clamp(12px,2vw,24px)}
+aside,.brief{min-width:0}.count{color:var(--muted);font-size:13px}
+#list{display:grid;gap:11px;margin-top:13px}
+.stage{position:relative;background:#101d30;justify-content:start;text-align:left;gap:12px;padding:6px 10px 6px 6px;min-height:76px;width:100%}
+.stage[aria-pressed=true]{border-color:var(--mint);box-shadow:0 0 0 1px #73ebc4,inset 0 0 22px #43c9b323,0 4px 10px #060c18;background:#153a40}
+.stage b{font-size:clamp(14px,1.6vw,17px);display:block}.stage small{color:var(--muted);letter-spacing:.8px;font-size:10px;margin-bottom:3px}.stage[aria-pressed=true] small,.mint{color:var(--mint)}
+.thumb{width:29%;height:64px;border-radius:5px;overflow:hidden;flex:none}
+.pager{display:flex;gap:10px;justify-content:center;align-items:center;margin-top:18px}.pager button{width:44px;padding:0;font:28px Georgia}.dots{display:flex;gap:8px;margin:0 6px}.dots i{transform:rotate(45deg);height:8px;width:8px;background:#4f6173}.dots .on{background:var(--gold)}
+.art{position:relative;isolation:isolate;overflow:hidden;aspect-ratio:2.6;border:1px solid #9c895e;border-radius:10px;box-shadow:0 3px #070e1a;touch-action:pan-y}
+.art:after{content:"";position:absolute;inset:0;background:linear-gradient(0deg,#081328f5,transparent 58%);z-index:0}
+.caption{position:absolute;bottom:8%;left:4%;z-index:1;text-shadow:0 2px 5px #071022}.caption small{margin-bottom:3px}
+#desc{margin:14px 0;color:#d5e2ed;font-weight:500;min-height:2.7em}
+.diff{display:flex;gap:7px}.diff button{font-size:14px;min-width:88px}
+.rewards{display:flex;gap:8px;flex-wrap:wrap;margin:7px 0 0}.prize{flex:1;display:flex;align-items:center;justify-content:center;gap:7px;background:#0c1727;border:1px solid #405068;padding:8px;border-radius:8px;min-height:53px;white-space:nowrap}
+.prize svg{width:32px;filter:drop-shadow(0 2px 3px #01030b)}.prize b{font-size:16px}.prize span{color:#c3d4e8;font-size:12px;display:block}
+footer{border-top:1px solid #786e5a;margin-top:20px;padding-top:17px;flex-wrap:wrap}
+.party{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.party>div{margin-right:6px}.slot{padding:0;width:46px;height:46px;border:1px dashed #7890a6;background:#101c2c;font-size:23px;color:#c9e5fc}.slot.filled{border:1px solid #e2bc71;background:#31475b;color:var(--gold);font-size:16px}
+.action{background:linear-gradient(#96ffde,#49d4af);border:2px solid #b1ffe4;box-shadow:inset 0 -4px #25977f,0 4px #092222,0 0 20px #42ffc329;color:#092d32;min-height:55px;font-size:19px;min-width:230px;font-weight:900}
+.note{text-align:center;color:#dae6f1;font-size:12px;margin:15px auto 0;text-shadow:0 2px 4px #020812}
+dialog{border:2px solid #d7b573;background:#182941;color:#fff7e4;width:min(440px,94vw);border-radius:14px;padding:20px;box-shadow:0 10px 60px #020611}dialog::backdrop{background:#06101ebd;backdrop-filter:blur(5px)}dialog h2{font-size:26px}dialog p{margin:16px 0;color:#dfebf9}dialog .row{margin:10px 0}dialog .action{width:100%;margin-top:20px}dialog .row:first-child{margin-top:0}.member{padding:12px 0;border-top:1px solid #40536b}
+@media(max-width:810px){nav button{min-width:0;padding:10px 12px}.layout{grid-template-columns:32% 1fr}.thumb{display:none}.stage{padding:10px}.art{aspect-ratio:2.15}.prize{padding:6px;gap:4px}.prize svg{width:26px}.group{gap:6px}}
+@media(max-width:660px){body{padding:10px}main{width:100%}header{justify-content:center;gap:12px;padding-bottom:15px}nav{width:100%}nav button{flex:1;font-size:14px;padding:8px 4px}.layout{display:block}#list{display:none}aside{display:flex;justify-content:space-between;align-items:center;margin:0 0 12px}.pager{margin:0;gap:5px}.art{aspect-ratio:2}.action{width:100%;min-width:0}.party{width:100%;justify-content:center;gap:5px}.slot{width:44px;height:44px}footer{margin-top:14px;padding-top:12px;gap:14px}.diff button{min-width:0;padding:8px 13px}#desc{font-size:14px;margin:11px 0}.prize{font-size:13px;flex-direction:column;text-align:center;gap:3px}.prize b{font-size:14px}.label,small{letter-spacing:1px}.count{display:none}.crest{width:46px}.board{padding:14px}.line{margin-bottom:8px}.dots{gap:6px}}
+@media(max-width:385px){.diff button{padding:7px 10px}.prize{padding:4px}.label{font-size:10px}.party>div{margin-right:0}.party small{letter-spacing:0}}
+</style></head><body>
+<div id="world" aria-hidden="true"></div>
+<main>
+<section class="board">
+<header><div class="group">
+<svg class="crest" viewBox="0 0 64 72" aria-hidden="true"><path fill="#0b1a2b" stroke="currentColor" stroke-width="2" d="M4 12L32 3 60 12 56 46 32 68 8 46Z"/><path fill="#14776d" d="M10 16L32 9 54 16 50 43 32 61 14 43Z"/><path fill="#124a53" d="M32 9L54 16 50 43 32 61Z"/><path fill="currentColor" d="M32 9L39 32 53 36 38 40 32 57 26 40 11 36 25 32Z"/><path fill="#fff5cd" d="M32 17L32 36 26 34Z"/><path fill="#1d4650" d="M32 28L36 36 32 43 28 36Z"/></svg>
+<div><small>Summonbound</small><h1>Expeditions</h1></div></div>
+<nav aria-label="Expedition type"><button data-tab="0">Worlds</button><button data-tab="1">Raids</button><button data-tab="2">Events</button></nav></header>
+<div class="line">◆</div>
+<div class="layout">
+<aside><div class="row"><span id="region" class="label"></span><span class="count" id="count"></span></div><div id="list"></div>
+<div class="pager"><button id="prev" aria-label="Previous stage">‹</button><span class="dots"></span><button id="next" aria-label="Next stage">›</button></div></aside>
+<section class="brief" aria-live="polite"><div class="art"></div><p id="desc"></p>
+<div class="row"><div class="label">Difficulty</div><div class="diff"><button data-hard="0">Normal</button><button data-hard="1">Hard</button></div></div>
+<div class="label" style="margin-top:14px">Clear rewards</div><div class="rewards"></div>
+</section></div>
+<footer><div class="party"></div><button class="action" id="go">Review party ›</button></footer>
+</section>
+<p class="note">Interactive concept · Sample stages and rewards · No live invites</p>
+</main>
+<dialog aria-labelledby="dialogTitle"><div class="row"><h2 id="dialogTitle"></h2><button id="close" aria-label="Close">✕</button></div><div id="inside"></div></dialog>
+<script>
+const $=s=>document.querySelector(s)
+const groups=[
+['Northreach',[
+['Frostgate','Cross the frozen bridge and free the watchtower before the gates fall.',120,40,0],
+['Ember Vale','Find the missing patrol in the valley and defeat the flame knight.',150,50,1],
+['Moonfall Keep','Break the spell on the keep and face the last warden.',200,65,2]]],
+['Guild raids',[
+['The Ash King','Take on the Ash King and his royal guard in the burning citadel.',300,95,1],
+['Icebound Crown','Break the frost queen’s shield to end the siege.',350,100,0]]],
+['Festival',[
+['Lantern Night','Recover the lost lanterns before the midnight festival.',100,30,2],
+['Winter Hunt','Follow the tracks through fresh snow to find the silver stag.',140,45,0]]]]
+let tab=0,stage=0,hard=0,party=['You']
+const current=()=>groups[tab][1][stage]
+function landscape(n){
+ const [sky,light,rock,far,ice,shade,tree,roof,flag]=[
+ ['#4376bc','#fce3bc','#38598b','#83b1d6','#f3ffff','#98cce0','#173e58','#26416c','#b83046'],
+ ['#a74c50','#ffdb8c','#68364c','#c26a4b','#f5b650','#ba5941','#482741','#472d45','#f6973b'],
+ ['#231e65','#d69ee4','#56478f','#8873c7','#e1d2ff','#998bdd','#201f52','#30235b','#7ffad9']][n]
+ let seed=18+n*4
+ const rnd=()=>((seed=(seed*16807)%2147483647)/2147483647)
+ const path=(d,c)=>'<path fill="'+c+'" d="'+d+'"/>'
+ const dot=(x,y,r,c)=>'<circle cx="'+x+'" cy="'+y+'" r="'+r+'" fill="'+c+'"/>'
+ let v='<svg viewBox="0 0 800 320" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'
+ for(let i=0;i<90;i++)v+='<rect y="'+i*4+'" width="800" height="5" fill="'+sky+'"/><rect y="'+i*4+'" width="800" height="5" fill="'+light+'" opacity="'+Math.min(1,i/52)+'"/>'
+ v+=dot(308,91,63,'#fff6d52e')+dot(308,91,46,'#fff9d7')
+ for(let i=0;i<20;i++){let x=rnd()*800,y=30+rnd()*105;v+=path('M'+x+' '+y+'l82 -4 37 5 -65 2Z','#fff9f437')}
+ for(let i=0;i<10;i++){let x=i*93-30,y=52+rnd()*97;v+='<g transform="translate('+x+' '+y+')">'+path('M-175 180L-53 44 -34 41 0 0 131 173Z',far)+path('M0 0L28 75 7 61 59 172 136 172Z',rock)+path('M-54 45L0 0 50 63 4 32 -9 52 -13 32Z',ice)+'</g>'}
+ v+=path('M0 198L120 142 256 202 337 178 466 200 579 152 800 120V320H0Z',rock)+path('M0 220L314 204 476 210 800 162V320H0Z',shade)+path('M115 247L551 212 330 255 499 320H0Z',ice)
+ function tower(x,y,k){
+ return '<g transform="translate('+x+' '+y+') scale('+k+')">'+path('M-25 126V0H25V126Z','#cbced5')+path('M0 0H25V126H0Z',rock)+path('M-30 -9H30V4L20 12H-20L-30 4Z',shade)+path('M-35 -9L-13 -33 0 -73 14 -31 36 -9Z',roof)+path('M-35 -9L-13 -33 0 -73 -3 -28 -12 -10Z',far)+path('M0 -73V-95H3V-73Z',tree)+path('M3 -94L49 -88 29 -81 37 -77 3 -79Z',flag)+path('M-17 19H-10V39H-17ZM7 19H14V39H7ZM-17 62H-10V82H-17ZM7 62H14V82H7Z','#ffcb67')+'</g>'
+ }
+ v+=tower(552,89,.86)+tower(455,138,.55)+tower(624,123,.65)+path('M454 151H635V218H454Z',rock)+path('M453 149H631V159H453Z',ice)+tower(500,137,.67)+tower(589,137,.67)+path('M524 218V180Q546 143 568 180V218Z',tree)+path('M532 218V181Q546 156 560 181V218Z','#ffc774')
+ v+=path('M286 320L431 222 472 202 560 206 617 188 719 202 800 154V320Z',rock)+path('M286 320L431 222 479 197 550 204 611 184 694 196 800 154V180L695 220 606 205 542 223 464 216Z',ice)+path('M544 201L556 202 482 241 527 252 376 320H295L496 253 457 241Z',shade)
+ function pine(x,y,h){
+ return '<g transform="translate('+x+' '+y+') scale('+h+')">'+path('M0 -110L-21 -60 -12 -62 -34 -28 -22 -30 -41 0 40 0 22 -28 33 -25 12 -63 23 -57Z',tree)+path('M0 -112L-22 -61 -4 -72 10 -66 4 -81ZM-14 -56L-34 -29 -12 -36 -2 -47 15 -36 -5 -61ZM-26 -23L-41 -1 -9 -13 6 -30 -12 -19Z',ice)+'</g>'
+ }
+ for(let i=0;i<55;i++){let x=rnd()*800;if(x<355||x>635)v+=pine(x,239+rnd()*55,.2+rnd()*.6)}
+ v+=path('M0 200L142 227 365 320H0ZM490 320L800 196V320Z',shade)
+ for(let i=0;i<16;i++)v+=pine(i%2?rnd()*182:681+rnd()*138,315+rnd()*37,.7+rnd()*1.75)
+ for(let i=0;i<90;i++)v+=dot(rnd()*800,rnd()*310,rnd()*2.2,n===1?'#ffe289b8':'#ffffffae')
+ return v+'</svg>'
+}
+const scenes=[0,1,2].map(landscape)
+const icons=[
+'<circle cx="20" cy="20" r="18" fill="#e08c23" stroke="#ffea9b" stroke-width="2"/><circle cx="20" cy="20" r="14" fill="#ffce52" stroke="#99541c" stroke-width="2"/><path d="M20 6L24 16 33 20 24 24 20 34 16 24 7 20 16 16Z" fill="#b66b21"/><path d="M9 8L20 4 13 14 4 20Z" fill="#fffada"/>',
+'<path fill="#7351de" stroke="#e6e3ff" stroke-width="2" d="M3 15L12 4H29L38 15 20 36Z"/><path d="M3 15L12 4H29L38 15Z" fill="#a4fafa"/><path d="M13 15L20 4 27 15 20 36Z" fill="#d2baff"/><path d="M3 15H13L20 36Z" fill="#549bea"/><path d="M13 15L20 4 27 15Z" fill="white"/>',
+'<path d="M3 11L18 6 20 9 36 5V31L20 36 3 32Z" fill="#389f91" stroke="#b6f9d9" stroke-width="2"/><path d="M5 8L16 4 21 7 34 3V26L21 31 5 28Z" fill="#e9e0ae"/><path d="M21 7L34 3V26L21 31Z" fill="#fff9d8"/><path d="M18 6L13 9V33L16 29 18 33Z" fill="#d45a4d"/>']
+const dialog=$('dialog'),inner=$('#inside')
+function render(){
+ const levels=groups[tab][1], [name,desc,coins,gems,theme]=current()
+ $('#region').textContent=groups[tab][0]
+ $('#count').textContent=(stage+1)+' / '+levels.length
+ $('#list').innerHTML=levels.map(([title,,, ,n],i)=>'<button class="stage" data-stage="'+i+'" aria-pressed="'+(i===stage)+'"><span class="thumb">'+scenes[n]+'</span><span><small>Stage 0'+(i+1)+'</small><b>'+title+'</b></span></button>').join('')
+ $('.dots').innerHTML=levels.map((_,i)=>'<i class="'+(i===stage?'on':'')+'"></i>').join('')
+ $('.art').innerHTML=scenes[theme]+'<div class="caption"><small>Stage 0'+(stage+1)+'  ◆  '+groups[tab][0]+'</small><h2>'+name+'</h2></div>'
+ $('#desc').textContent=desc
+ const amounts=[coins,gems,80+stage*20].map(v=>hard?v*1.5:v)
+ $('.rewards').innerHTML=icons.map((icon,i)=>'<div class="prize"><svg aria-hidden="true" viewBox="0 0 40 40">'+icon+'</svg><b>'+amounts[i]+'<span>'+['Coins','Gems','XP'][i]+'</span></b></div>').join('')
+ document.querySelectorAll('[data-tab]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.tab===tab))
+ document.querySelectorAll('[data-hard]').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.hard===hard))
+ $('.party').innerHTML='<div><small>Party</small>'+party.length+' / 4</div>'+Array.from({length:4},(_,i)=>'<button class="slot '+(party[i]?'filled':'')+'" data-slot="'+i+'" aria-label="'+(party[i]||'Add party member')+'">'+(party[i]?(i===0?'You':party[i].slice(0,2)):'+')+'</button>').join('')
+}
+function modal(title,content){
+ $('#dialogTitle').textContent=title
+ inner.innerHTML=content
+ if(!dialog.open)dialog.showModal()
+}
+function invite(){
+ modal('Invite to party','<p>Choose a sample player.</p>'+['Mira','Rowan','Ash'].map(n=>'<div class="row member"><b>'+n+'</b><button data-invite="'+n+'">'+(party.includes(n)?'Remove':'Invite')+'</button></div>').join('')+'<button class="action" data-review>Review party ›</button>')
+}
+function review(){
+ modal('Your party','<p>'+current()[0]+' · '+(hard?'Hard':'Normal')+' · '+party.length+'/4</p>'+party.map((name,i)=>'<div class="row member">'+name+(i?'':' · Leader')+'<span class="mint">Ready ✓</span></div>').join('')+'<button data-add>Manage party</button><button class="action" data-start>'+(party.length===1?'Start solo':'Start together')+' ›</button>')
+}
+function flip(d){const count=groups[tab][1].length;stage=(stage+d+count)%count;render()}
+document.addEventListener('click',event=>{
+ const b=event.target.closest('button');if(!b)return
+ const d=b.dataset
+ if('tab'in d){tab=+d.tab;stage=0;hard=0;render()}
+ if('stage'in d){stage=+d.stage;render();$('#list').children[stage].focus({preventScroll:true})}
+ if('hard'in d){hard=+d.hard;render()}
+ if(b.id==='prev'||b.id==='next')flip(b.id==='prev'?-1:1)
+ if(b.id==='close'||'return'in d)dialog.close()
+ if('slot'in d){if(party[+d.slot])review();else invite()}
+ if('add'in d)invite()
+ if('invite'in d){if(party.includes(d.invite))party=party.filter(n=>n!==d.invite);else if(party.length<4)party.push(d.invite);render();invite()}
+ if(b.id==='go'||'review'in d)review()
+ if('start'in d)modal('Expedition ready','<p>'+current()[0]+' · '+(hard?'Hard':'Normal')+'</p><p>'+party.join(' · ')+'</p><p>Preview complete. In the game, your party would travel to this stage.</p><button class="action" data-return>Back to expeditions</button>')
+})
+document.addEventListener('keydown',e=>{if(!dialog.open&&['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();flip(e.key==='ArrowLeft'?-1:1)}})
+let startX
+$('.art').addEventListener('touchstart',e=>startX=e.touches[0].clientX,{passive:true})
+$('.art').addEventListener('touchend',e=>{let dx=e.changedTouches[0].clientX-startX;if(Math.abs(dx)>45)flip(dx<0?1:-1)})
+$('#world').innerHTML=scenes[0]
+render()
+</script></body></html>
