@@ -40,7 +40,8 @@ function PassiveStats.format(statId, value)
 	if stat and stat.Flat then
 		return string.format("+%g %s", value or 0, label)
 	end
-	return string.format("+%g%% %s", value or 0, label)
+	-- the cooldown trait makes cooldowns shorter
+	return string.format("%s%g%% %s", statId == "CooldownReduction" and "-" or "+", value or 0, label)
 end
 
 -- Turns a stored { Id, Grade } into full display/stat info.

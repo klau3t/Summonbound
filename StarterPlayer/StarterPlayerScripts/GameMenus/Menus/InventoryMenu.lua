@@ -164,17 +164,6 @@ function InventoryMenu.build(ctx)
 		return nil
 	end
 
-	-- how many of something the player has (kind "Unit" or "Item"), for evolution costs
-	ctx.getClientInventoryCount = function(kind, name, excludeId)
-		local total = 0
-		for _, item in ipairs(ctx.getItems(kind .. "s")) do
-			if item:getName() == name and item:getId() ~= excludeId then
-				total += kind == "Item" and (item.Amount or 1) or 1
-			end
-		end
-		return total
-	end
-
 	------------------------------------------------------------------
 	-- DETAILS
 	------------------------------------------------------------------
@@ -468,7 +457,6 @@ function InventoryMenu.build(ctx)
 			selectedItem = selectedItem and ctx.findItem(selectedItem:getId())
 			renderGrid()
 		end
-		if selectedItem and ctx.refreshInspectIfOpen then ctx.refreshInspectIfOpen(selectedItem) end
 		for _, fn in ipairs(inventoryListeners) do fn() end
 	end)
 

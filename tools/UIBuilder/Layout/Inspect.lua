@@ -1,200 +1,153 @@
--- INSPECT overlay (opened from the inventory): portrait + level slider +
--- EVOLVE on the left, stats preview + traits on the right, evolve dialog.
--- Templates: TraitBox, ReqRow.
+-- INSPECT overlay (opened from the inventory): the unit on the left, level preview, stats
+-- and traits in the middle, abilities on the right. Detail replaces the ability list when
+-- one is tapped. Templates: TraitCard, AbilityRow.
 local Common = require(script.Parent.Common)
 
 local Inspect = {}
+
+local LEFT = Enum.TextXAlignment.Left
+local RIGHT = Enum.TextXAlignment.Right
 
 function Inspect.build(S, screen, templates, env)
 	local C, Seq = S.C, S.Seq
 	Common.templates(S, templates)
 
 	local overlay = S.frame(screen, "InspectOverlay", {
-		BackgroundTransparency = 0.5, BackgroundColor3 = C.Black,
-		Active = true, Visible = false, ZIndex = 50,
+		BackgroundTransparency = 0.5, BackgroundColor3 = C.Black, Active = true, Visible = false, ZIndex = 50,
 	})
-	-- same shell as the menus (header strip, neon border, cut corners)
-	local panel, content = S.menu(overlay, "Inspect", "INSPECT", {
-		name = "Panel", visible = true,
-		size = UDim2.fromScale(0.82, 0.87), maxSize = Vector2.new(1180, 780),
-	})
+	local _, content = S.menu(overlay, "Inspect", "INSPECT", { name = "Panel", visible = true })
 
 	------------------------------------------------------------------
-	-- LEFT: PORTRAIT
+	-- LEFT: the unit
 	------------------------------------------------------------------
-	local left = S.panel(content, "Portrait", {
-		Size = UDim2.fromScale(0.42, 1), ClipsDescendants = true, ZIndex = 12,
-	}, { cut = 14, thickness = 2 })
-	local rays = S.frame(left, "Rays", {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.32),
-		Size = UDim2.fromScale(0.95, 0.7), BackgroundTransparency = 0, BackgroundColor3 = C.Yellow, ZIndex = 12,
+	local left = Common.portrait(S, content, "Portrait", { 197, 219, 500, 768 }, { 8, 6, 166, 268 }, {
+		icon = { { 212, 280, 470, 480 }, { 8, 50, 150, 80 } },
+		name = { { 217, 766, 460, 54 }, { 4, 130, 158, 24 } },
+		rarity = { { 217, 822, 460, 34 }, { 4, 154, 158, 18 } },
 	})
-	S.corner(rays, 400)
-	S.new("UIGradient", { Name = "Glow", Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(0.6, 0.85), NumberSequenceKeypoint.new(1, 1),
-	}), Rotation = 90 }, rays)
-	S.new("ImageLabel", {
-		Name = "Image", BackgroundTransparency = 1, Image = "", ScaleType = Enum.ScaleType.Fit,
-		Position = UDim2.fromScale(0.06, 0.04), Size = UDim2.fromScale(0.88, 0.56), ZIndex = 13,
-	}, left)
-	S.text(left, "Placeholder", "?", {
-		Position = UDim2.fromScale(0.06, 0.06), Size = UDim2.fromScale(0.88, 0.5), ZIndex = 13,
-	}, "glow", 150)
-	S.text(left, "UnitName", "Flame Ronin", {
-		Position = UDim2.fromScale(0.06, 0.62), Size = UDim2.fromScale(0.88, 0.1),
-		TextWrapped = true, ZIndex = 13,
-	}, "title", 44)
-	S.text(left, "Rarity", "◆ LEGENDARY ◆", {
-		Position = UDim2.fromScale(0.06, 0.73), Size = UDim2.fromScale(0.88, 0.06),
-		TextColor3 = C.Yellow, ZIndex = 13,
-	}, "head", 26)
+	Common.chip(S, left, "Element", "Fire", { 215, 237, 110, 40 }, { 6, 6, 74, 24 })
+	S.put(S.button(left, "Favorite", "☆", { ZIndex = 16 }, {
+		fill = Seq.Dark, looks = { On = Seq.Quest }, maxSize = 34, studs = false, padX = 0, padY = 0,
+	}), { 633, 233, 48, 48 }, { 116, 6, 44, 44 })
+	S.put(S.text(left, "LevelText", "Level 42 / 120", { TextXAlignment = LEFT, ZIndex = 14 }, "value", 24),
+		{ 224, 862, 230, 28 }, { 8, 174, 150, 18 })
+	S.put(S.text(left, "NextLevel", "XP to level 43", { TextXAlignment = RIGHT, ZIndex = 14 }, "small", 22),
+		{ 460, 862, 210, 28 }, false)
+	Common.xpBar(S, left, "XPBar", { 224, 893, 446, 30 }, { 8, 194, 150, 18 }, Seq.Go)
+	S.put(S.text(left, "EvolveNote", "Evolves at level 60", { ZIndex = 14 }, "small", 22),
+		{ 224, 938, 446, 32 }, { 4, 226, 158, 20 })
+	S.put(S.button(left, "Evolve", "EVOLVE", { Visible = false, ZIndex = 14 }, { fill = S.Ribbon.Evolve, maxSize = 30 }),
+		{ 224, 931, 446, 46 }, { 8, 218, 150, 44 })
 
-	local track = S.frame(left, "SliderTrack", {
-		Position = UDim2.fromScale(0.06, 0.82), Size = UDim2.fromScale(0.88, 0.04),
-		BackgroundTransparency = 0, BackgroundColor3 = C.Deep, Active = true, ZIndex = 13,
-	})
-	S.corner(track, 6)
-	S.new("UIStroke", { Color = C.Cyan, Thickness = 1.5, Transparency = 0.4,
-		ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, track)
-	local fill = S.frame(track, "SliderFill", {
-		Size = UDim2.fromScale(0.4, 1), BackgroundTransparency = 0, BackgroundColor3 = S.White, ZIndex = 14,
-	})
-	S.corner(fill, 6)
-	S.new("UIGradient", { Name = "Colors", Color = Seq.Hot }, fill)
-	local knob = S.frame(track, "SliderKnob", {
-		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.4, 0.5),
-		Size = UDim2.new(0, 16, 1.7, 0), BackgroundTransparency = 0, BackgroundColor3 = S.White, ZIndex = 15,
+	------------------------------------------------------------------
+	-- MIDDLE: stats and traits
+	------------------------------------------------------------------
+	local stats = S.put(S.panel(content, "Stats", { ZIndex = 12 }), { 715, 219, 470, 452 }, { 180, 6, 290, 148 })
+	S.put(S.text(stats, "Heading", "STATS", { TextXAlignment = LEFT, TextColor3 = C.Yellow, ZIndex = 13 }, "head", 28),
+		{ 736, 230, 110, 34 }, { 8, 3, 76, 22 })
+	S.put(S.text(stats, "Preview", "Level 42", { TextXAlignment = RIGHT, RichText = true, ZIndex = 13 }, "value", 22),
+		{ 860, 232, 304, 30 }, { 82, 3, 200, 22 })
+	-- the track is thin, its touch area is not
+	local touch = S.put(S.frame(stats, "Slider", { Active = true, ZIndex = 13 }), { 736, 262, 428, 40 }, { 12, 20, 266, 44 })
+	local track = S.put(S.panel(touch, "Track", { ZIndex = 13 }, { fill = S.seq(C.Deep) }), { 736, 274, 428, 16 }, { 0, 17, 266, 10 })
+	local fill = S.frame(track, "Fill", { BackgroundTransparency = 0, BackgroundColor3 = S.White, ZIndex = 14 })
+	S.corner(fill, 8)
+	S.new("UIGradient", { Name = "Colors", Color = S.seq(C.Cyan, C.Violet) }, fill)
+	local knob = S.frame(track, "Knob", {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.new(0, 18, 2, 0),
+		BackgroundTransparency = 0, BackgroundColor3 = S.White, ZIndex = 15,
 	})
 	S.corner(knob, 4)
-	S.new("UIStroke", { Color = C.Pink, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, knob)
-
-	S.button(left, "Evolve", "EVOLVE", {
-		Position = UDim2.fromScale(0.06, 0.89), Size = UDim2.fromScale(0.88, 0.08),
-		Visible = false, ZIndex = 14,
-	}, S.btnOpts("go", { cut = 10, maxSize = 26,
-		looks = { Locked = Seq.Dark, Short = Seq.Stop } }))
-
-	------------------------------------------------------------------
-	-- RIGHT: STATS + TRAITS
-	------------------------------------------------------------------
-	local right = S.panel(content, "Stats", {
-		Position = UDim2.fromScale(0.44, 0), Size = UDim2.fromScale(0.56, 1), ZIndex = 12,
-	}, { cut = 14, thickness = 2 })
-	S.text(right, "Heading", "STATS PREVIEW", {
-		Position = UDim2.fromScale(0.04, 0.02), Size = UDim2.fromScale(0.92, 0.06),
-		TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.Yellow, ZIndex = 13,
-	}, "head", 28)
-	S.text(right, "Level", "LEVEL:  42  /  100", {
-		Position = UDim2.fromScale(0.04, 0.085), Size = UDim2.fromScale(0.92, 0.06),
-		TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.Cyan, ZIndex = 13,
-	}, "head", 30)
-	for i = 1, 3 do
-		S.text(right, "Left" .. i, "Base Power:  100", {
-			Position = UDim2.fromScale(0.04, 0.155 + (i - 1) * 0.055), Size = UDim2.fromScale(0.45, 0.05),
-			TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 13,
-		}, "body", 17)
-		S.text(right, "Right" .. i, "Total Power:  3,560", {
-			Position = UDim2.fromScale(0.51, 0.155 + (i - 1) * 0.055), Size = UDim2.fromScale(0.45, 0.05),
-			TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 13,
-		}, "body", 17)
+	S.ink(knob, 3)
+	-- Power has a row of its own on phones, the others sit two by two
+	for i = 1, 7 do
+		local col, row = i % 2, i // 2
+		Common.statRow(S, stats, "Stat" .. i, "Power", { 736, 306 + (i - 1) * 51, 428, 42 },
+			i == 1 and { 6, 62, 278, 20 } or { 6 + col * 141, 62 + row * 21, 137, 20 }, ({ [3] = 0.685, [7] = 0.48 })[i] or i > 1 and 0.66 or nil)
 	end
-	S.text(right, "TraitsHeading", "TRAITS", {
-		Position = UDim2.fromScale(0.04, 0.35), Size = UDim2.fromScale(0.92, 0.06),
-		TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.Yellow, ZIndex = 13,
-	}, "head", 28)
-	local tg = S.scroller(right, "Traits", {
-		Position = UDim2.fromScale(0.04, 0.42), Size = UDim2.fromScale(0.92, 0.55), ZIndex = 13,
-	}, "grid", { CellSize = UDim2.fromOffset(124, 70), CellPadding = UDim2.fromOffset(14, 14) })
-	tg.BackgroundTransparency = 1
 
-	local detail = S.panel(right, "TraitDetail", {
-		Position = UDim2.fromScale(0.04, 0.42), Size = UDim2.fromScale(0.92, 0.55),
-		Visible = false, ZIndex = 14,
-	}, { cut = 10, thickness = 2, fill = Seq.Row })
-	S.button(detail, "Back", "◀  BACK", {
-		Position = UDim2.fromScale(0.03, 0.04), Size = UDim2.fromScale(0.25, 0.13), ZIndex = 15,
-	}, S.btnOpts("dark", { cut = 8, maxSize = 20 }))
-	S.text(detail, "TraitName", "Trait", {
-		Position = UDim2.fromScale(0.03, 0.2), Size = UDim2.fromScale(0.94, 0.1),
-		TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.Yellow, ZIndex = 15,
-	}, "head", 30)
-	S.text(detail, "Sub", "HOOK", {
-		Position = UDim2.fromScale(0.03, 0.31), Size = UDim2.fromScale(0.94, 0.055),
-		TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.Cyan, ZIndex = 15,
-	}, "label", 18)
-	S.text(detail, "Description", "", {
-		Position = UDim2.fromScale(0.03, 0.38), Size = UDim2.fromScale(0.94, 0.14),
-		TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top,
-		TextWrapped = true, ZIndex = 15,
-	}, "small", 16)
-	S.text(detail, "ValuesHeading", "VALUES", {
-		Position = UDim2.fromScale(0.03, 0.53), Size = UDim2.fromScale(0.94, 0.055),
-		TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.Yellow, ZIndex = 15,
-	}, "label", 18)
-	S.text(detail, "Values", "", {
-		Position = UDim2.fromScale(0.03, 0.6), Size = UDim2.fromScale(0.94, 0.36),
-		TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top,
-		TextWrapped = true, TextColor3 = C.Yellow, ZIndex = 15,
-	}, "body", 16)
+	local traits = S.put(S.panel(content, "Traits", { ZIndex = 12 }), { 715, 689, 470, 298 }, { 180, 160, 290, 114 })
+	S.put(S.text(traits, "Heading", "TRAITS", { TextXAlignment = LEFT, TextColor3 = C.Yellow, ZIndex = 13 }, "head", 28),
+		{ 736, 700, 110, 34 }, { 8, 4, 68, 20 })
+	S.put(S.text(traits, "Slots", "1 slot", { TextXAlignment = LEFT, ZIndex = 13 }, "small", 22),
+		{ 856, 703, 310, 30 }, { 82, 4, 200, 20 })
+	local list = S.put(S.scroller(traits, "List", { BackgroundTransparency = 1, ZIndex = 13 }, "grid"),
+		{ 722, 736, 456, 246 }, { 2, 24, 286, 88 })
+	list.Border:Destroy()
 
 	------------------------------------------------------------------
-	-- EVOLVE DIALOG (covers the panel)
+	-- RIGHT: abilities
 	------------------------------------------------------------------
-	local ev = Common.dialog(S, panel, "EvolveDialog", "EVOLVE UNIT", UDim2.fromScale(0.7, 0.8), 60)
-	S.button(ev, "Close", "✕", {
-		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -14, 0, 14),
-		Size = UDim2.fromScale(0.07, 0.08), ZIndex = 61,
-	}, { fill = S.seq(C.Red, Color3.fromRGB(214, 20, 60)), cut = 8, maxSize = 26, font = "Black", textStroke = false })
-	S.text(ev, "Into", "INTO", {
-		Position = UDim2.fromScale(0.06, 0.17), Size = UDim2.fromScale(0.88, 0.04),
-		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 61,
-	}, "label", 18)
-	S.text(ev, "Target", "→ Flame Shogun", {
-		Position = UDim2.fromScale(0.06, 0.21), Size = UDim2.fromScale(0.88, 0.07),
-		TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.Yellow, ZIndex = 61,
-	}, "head", 32)
-	S.text(ev, "ReqHeading", "REQUIREMENTS", {
-		Position = UDim2.fromScale(0.06, 0.29), Size = UDim2.fromScale(0.88, 0.04),
-		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 61,
-	}, "label", 18)
-	S.scroller(ev, "List", {
-		Position = UDim2.fromScale(0.06, 0.34), Size = UDim2.fromScale(0.88, 0.48), ZIndex = 61,
-	})
-	S.button(ev, "Cancel", "CANCEL", {
-		Position = UDim2.fromScale(0.06, 0.86), Size = UDim2.fromScale(0.42, 0.1), ZIndex = 61,
-	}, S.btnOpts("dark", { cut = 10, maxSize = 24 }))
-	S.button(ev, "Confirm", "EVOLVE", {
-		Position = UDim2.fromScale(0.52, 0.86), Size = UDim2.fromScale(0.42, 0.1), ZIndex = 61,
-	}, S.btnOpts("go", { cut = 10, maxSize = 24 }))
+	local right = S.put(S.panel(content, "Abilities", { ZIndex = 12 }), { 1203, 219, 524, 768 }, { 476, 6, 276, 268 })
+	local all = S.put(S.frame(right, "All", { ZIndex = 12 }), { 1203, 219, 524, 768 }, { 0, 0, 276, 268 })
+	S.put(S.text(all, "Heading", "ABILITIES", { TextXAlignment = LEFT, TextColor3 = C.Yellow, ZIndex = 13 }, "head", 28),
+		{ 1224, 234, 150, 34 }, { 8, 3, 104, 22 })
+	S.put(S.text(all, "Hint", "tap one for more", { TextXAlignment = LEFT, ZIndex = 13 }, "small", 22),
+		{ 1384, 238, 330, 30 }, { 116, 3, 154, 22 })
+	local grid = S.put(S.scroller(all, "List", { BackgroundTransparency = 1, ZIndex = 13 }, "grid"),
+		{ 1210, 272, 510, 708 }, { 2, 26, 272, 238 })
+	grid.Border:Destroy()
+
+	local d = S.put(S.frame(right, "Detail", { Visible = false, ZIndex = 12 }), { 1203, 219, 524, 768 }, { 0, 0, 276, 268 })
+	S.put(S.button(d, "Back", "BACK", { ZIndex = 13 }, { fill = Seq.Cool, maxSize = 24 }),
+		{ 1224, 235, 100, 46 }, { 6, 6, 70, 44 })
+	S.put(S.text(d, "Heading", "ABILITY 1 OF 5", { TextXAlignment = LEFT, TextColor3 = C.Yellow, ZIndex = 13 }, "head", 28),
+		{ 1342, 241, 360, 36 }, { 86, 17, 182, 22 })
+	-- shortcut: no move preview yet, only the unit; add it when the moves exist
+	local preview = S.put(S.panel(d, "Preview", { ZIndex = 13 }, { fill = Seq.Row }), { 1224, 291, 483, 195 }, false)
+	S.put(S.new("ImageLabel", {
+		Name = "Icon", BackgroundTransparency = 1, Image = "", ScaleType = Enum.ScaleType.Fit, ZIndex = 14,
+	}, preview), { 1370, 300, 190, 176 })
+	S.put(S.text(preview, "Initial", "F", { ZIndex = 14 }, "glow", 110), { 1370, 320, 190, 136 })
+	S.put(S.text(S.put(S.panel(d, "Number", { ZIndex = 13 }, { fill = Seq.Quest, }), { 1224, 499, 56, 56 }, { 8, 56, 36, 36 }),
+		"Label", "1", { ZIndex = 14 }, "head", 34), { 1230, 505, 44, 44 }, { 3, 3, 30, 30 })
+	S.put(S.text(d, "AbilityName", "Ember Slash", { TextXAlignment = LEFT, ZIndex = 13 }, "name", 34),
+		{ 1294, 497, 413, 40 }, { 52, 54, 216, 22 })
+	S.put(S.text(d, "Kind", "Fire", { TextXAlignment = LEFT, TextColor3 = C.Orange, ZIndex = 13 }, "small", 20),
+		{ 1294, 536, 413, 24 }, { 52, 76, 216, 17 })
+	S.put(S.text(d, "Description", "", {
+		TextXAlignment = LEFT, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, ZIndex = 13,
+	}, "body", 22), { 1224, 568, 483, 150 }, { 8, 98, 260, 64 })
+	Common.statRow(S, d, "Power", "Power", { 1224, 734, 483, 44 }, { 8, 166, 260, 22 })
+	Common.statRow(S, d, "Cooldown", "Cooldown", { 1224, 788, 483, 44 }, { 8, 192, 260, 22 })
+	for i = 1, 5 do
+		local b = S.button(d, "Slot" .. i, tostring(i), { ZIndex = 13 }, { fill = i == 5 and Seq.Stop or Seq.Quest, maxSize = 32 })
+		S.put(b, { 1224 + (i - 1) * 98, 918, 90, 52 }, { 6 + (i - 1) * 53, 220, 50, 44 })
+		S.ring(b, S.White)
+	end
 
 	------------------------------------------------------------------
 	-- TEMPLATES
 	------------------------------------------------------------------
-	-- TraitBox: Label (RichText), RarityStroke; Look_Empty for unused slots
-	local tb = S.button(templates, "TraitBox", "Trait", { Size = UDim2.fromOffset(124, 70), ZIndex = 14 }, {
-		fill = Seq.Row, looks = { Empty = Seq.Dark }, cut = 0, corner = 6, font = "Black",
-		maxSize = 17, textStroke = false,
-	})
-	tb:FindFirstChild("Label").RichText = true
-	tb:FindFirstChild("Label").TextWrapped = true
-	S.new("UIStroke", { Name = "RarityStroke", Color = C.Violet, Thickness = 2,
-		ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, tb)
+	-- TraitCard: Grade, TraitName, Bonus, Rarity (Label), RarityStroke
+	local tc = S.panel(templates, "TraitCard", { ZIndex = 14 }, { fill = Seq.Row, border = false })
+	S.box(tc, { 0, 0, 424, 62 }, { 254, 40 })
+	S.new("UIStroke", {
+		Name = "RarityStroke", Color = C.Violet, Thickness = 3, ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
+	}, tc)
+	S.put(S.text(S.put(S.panel(tc, "Grade", { ZIndex = 15 }, { fill = Seq.Row }), { 9, 9, 44, 44 }, { 5, 6, 28, 28 }),
+		"Label", "S", { ZIndex = 16 }, "head", 30), { 12, 12, 38, 38 }, { 2, 2, 24, 24 })
+	S.put(S.text(tc, "TraitName", "Brutality", { TextXAlignment = LEFT, ZIndex = 15 }, "name", 24),
+		{ 66, 5, 210, 28 }, { 40, 2, 128, 19 })
+	S.put(S.text(tc, "Bonus", "+22% Power", { TextXAlignment = LEFT, ZIndex = 15 }, "small", 20),
+		{ 66, 33, 210, 24 }, { 40, 20, 128, 19 })
+	S.put(S.text(tc, "Rarity", "Mythical", { TextXAlignment = RIGHT, ZIndex = 15 }, "value", 20),
+		{ 280, 17, 130, 28 }, { 170, 10, 78, 20 })
 
-	-- ReqRow: Label, Count; the game tints it with the OkColor / MissingColor attributes
-	local rr = S.frame(templates, "ReqRow", {
-		Size = UDim2.new(1, 0, 0, 36), BackgroundTransparency = 0.2, BackgroundColor3 = C.Row1, ZIndex = 62,
+	-- AbilityRow: Number (tile, Ultimate = red), AbilityName, Summary, Cooldown
+	local ar = S.button(templates, "AbilityRow", "", { ZIndex = 14 }, {
+		fill = Seq.Row, looks = { Ultimate = S.seq(Color3.fromRGB(92, 38, 44), Color3.fromRGB(70, 28, 34)) }, studs = false,
 	})
-	S.corner(rr, 5)
-	rr:SetAttribute("OkColor", Color3.fromRGB(18, 70, 48))
-	rr:SetAttribute("MissingColor", Color3.fromRGB(86, 18, 42))
-	S.text(rr, "Label", "Coins", {
-		Position = UDim2.fromScale(0.04, 0.1), Size = UDim2.fromScale(0.56, 0.8),
-		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 63,
-	}, "body", 17)
-	S.text(rr, "Count", "0 / 0", {
-		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.fromScale(0.96, 0.5),
-		Size = UDim2.fromScale(0.4, 0.8), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 63,
-	}, "value", 17)
+	S.box(ar, { 0, 0, 478, 104 }, { 240, 50 })
+	S.put(S.text(S.put(S.panel(ar, "Number", { ZIndex = 16 }, { fill = Seq.Quest }), { 17, 24, 56, 56 }, { 6, 8, 34, 34 }),
+		"Label", "1", { ZIndex = 17 }, "head", 34), { 23, 30, 44, 44 }, { 3, 3, 28, 28 })
+	S.put(S.text(ar, "AbilityName", "Ember Slash", { TextXAlignment = LEFT, ZIndex = 16 }, "name", 24),
+		{ 86, 18, 300, 30 }, { 46, 13, 146, 24 })
+	S.put(S.text(ar, "Summary", "A quick slash", {
+		TextXAlignment = LEFT, TextYAlignment = Enum.TextYAlignment.Top, TextWrapped = true, ZIndex = 16,
+	}, "small", 19), { 86, 50, 378, 46 }, false)
+	S.put(S.text(ar, "Cooldown", "6s", { TextXAlignment = RIGHT, ZIndex = 16 }, "value", 20),
+		{ 394, 12, 70, 26 }, { 194, 14, 40, 22 })
 end
 
 return Inspect

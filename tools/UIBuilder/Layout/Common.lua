@@ -84,15 +84,42 @@ function Common.itemCard(S, templates)
 	S.reactive(card, 8)
 end
 
+-- A big picture of a unit. Same pieces as an ItemCard, so ItemBase:fillCard fills it in.
+-- at: icon, name and rarity, each { pc, phone } like S.put
+function Common.portrait(S, parent, name, pc, phone, at)
+	local C = S.C
+	local p = S.put(S.panel(parent, name, { ZIndex = 12 }, { border = false }), pc, phone)
+	local glow = S.frame(p, "Glow", { BackgroundTransparency = 0, BackgroundColor3 = C.Amber, ZIndex = 12 })
+	S.corner(glow, 8)
+	S.new("UIGradient", { Name = "Shape", Rotation = 90, Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(0.5, 0.6), NumberSequenceKeypoint.new(0.8, 1),
+		NumberSequenceKeypoint.new(1, 1),
+	}) }, glow)
+	local stroke = S.new("UIStroke", {
+		Name = "RarityStroke", Color = S.White, Thickness = 3,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border, LineJoinMode = Enum.LineJoinMode.Round,
+	}, p)
+	S.new("UIGradient", { Name = "RarityGradient", Color = S.seq(C.Yellow, C.Amber), Rotation = 90 }, stroke)
+	S.put(S.new("ImageLabel", {
+		Name = "Icon", BackgroundTransparency = 1, Image = "", ScaleType = Enum.ScaleType.Fit, Visible = false, ZIndex = 13,
+	}, p), table.unpack(at.icon))
+	S.put(S.text(p, "Initial", "F", { ZIndex = 13 }, "glow", 260), table.unpack(at.icon))
+	S.put(S.text(p, "ItemName", "Flame Ronin", { ZIndex = 14 }, "title", 46), table.unpack(at.name))
+	S.put(S.text(p, "RarityText", "LEGENDARY", { ZIndex = 14 }, "head", 28), table.unpack(at.rarity))
+	return p
+end
+
 -- A row "name ....... value" in a dark box (labels Key and Value).
-function Common.statRow(S, parent, name, key, pc, phone)
+-- split: how much of the width the name gets on phones (0.4)
+function Common.statRow(S, parent, name, key, pc, phone, split)
+	split = split or 0.4
 	local row = S.put(S.panel(parent, name, { ZIndex = parent.ZIndex + 1 }, { fill = S.Seq.Row, thickness = 2 }), pc, phone)
 	local x, y, w, h = table.unpack(pc)
 	local pad = 0.18 * h
 	S.put(S.text(row, "Key", key, { TextXAlignment = Enum.TextXAlignment.Left, ZIndex = row.ZIndex + 1 }, "small", 24),
-		{ x + 15, y + pad, w * 0.4, h - 2 * pad }, { 7, 2, phone[3] * 0.4, phone[4] - 4 })
+		{ x + 15, y + pad, w * 0.4, h - 2 * pad }, { 7, 2, phone[3] * (split + 0.02) - 7, phone[4] - 4 })
 	S.put(S.text(row, "Value", "", { TextXAlignment = Enum.TextXAlignment.Right, RichText = true, ZIndex = row.ZIndex + 1 }, "value", 24),
-		{ x + w * 0.42, y + pad, w * 0.58 - 15, h - 2 * pad }, { phone[3] * 0.42, 2, phone[3] * 0.58 - 7, phone[4] - 4 })
+		{ x + w * 0.42, y + pad, w * 0.58 - 15, h - 2 * pad }, { phone[3] * (split + 0.02), 2, phone[3] * (0.98 - split) - 7, phone[4] - 4 })
 	return row
 end
 

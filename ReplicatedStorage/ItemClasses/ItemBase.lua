@@ -107,21 +107,27 @@ local function validImage(id)
 end
 
 function ItemBase:renderCard(ctx, parent, layoutOrder, isSelected)
+	local card = ctx.ui.clone("ItemCard", nil, {
+		Name = tostring(self:getId() or self:getName()),
+		LayoutOrder = layoutOrder or 0,
+	})
+	local ring = card:FindFirstChild("SelectedRing")
+	if ring then ring.Visible = isSelected == true end
+	self:fillCard(ctx, card)
+	card.Parent = parent
+	return card
+end
+
+-- Also fills the big portraits of Inspect and Evolve, which have the same pieces.
+function ItemBase:fillCard(ctx, card)
 	local UI = ctx.ui
 	local C = UI.Colors
 	local rarity = self.Rarity
 	local rarityCol = (rarity and ctx.rarityColor(rarity)) or C.SubText
 
-	local card = UI.clone("ItemCard", nil, {
-		Name = tostring(self:getId() or self:getName()),
-		LayoutOrder = layoutOrder or 0,
-	})
-
 	UI.setRarityStroke(UI.get("RarityStroke", card), rarity, ctx)
 	local glow = card:FindFirstChild("Glow")
 	if glow then glow.BackgroundColor3 = rarityCol end
-	local ring = card:FindFirstChild("SelectedRing")
-	if ring then ring.Visible = isSelected == true end
 
 	local image = validImage(self.Icon)
 	local icon = card:FindFirstChild("Icon")
@@ -146,6 +152,7 @@ function ItemBase:renderCard(ctx, parent, layoutOrder, isSelected)
 
 	local rl = UI.get("RarityText", card)
 	rl.Text = string.upper(tostring(rarity or "?"))
+	UI.clearAnimated(rl)
 	local rv = ctx.rarityValue and ctx.rarityValue(rarity)
 	if type(rv) == "function" then
 		rl.TextColor3 = Color3.new(1, 1, 1)
@@ -156,9 +163,6 @@ function ItemBase:renderCard(ctx, parent, layoutOrder, isSelected)
 
 	local eq = card:FindFirstChild("Equipped")
 	if eq then eq.Visible = self:isEquipped() end
-
-	card.Parent = parent
-	return card
 end
 
 ------------------------------------------------------------------
