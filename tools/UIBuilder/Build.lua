@@ -9,7 +9,7 @@
 local Build = {}
 
 local ORDER = {
-	"HUD", "Toasts", "Inventory", "Upgrade", "Summon", "Daily", "Quest", "Play", "Party",
+	"HUD", "Toasts", "Inventory", "Upgrade", "Evolve", "Summon", "Daily", "Quest", "Play", "Party",
 	"Teleport", "Passives", "Inspect", "SummonReveal", "NpcDialogue", "Confirm",
 }
 

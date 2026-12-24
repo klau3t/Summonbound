@@ -341,12 +341,14 @@ evolveRemote.OnServerEvent:Connect(function(player, unitId)
 	local itemsToRemove = {}
 	local seenIds = {}
 
+	-- favorites and team units are never used up (EvolveMenu counts the same way)
 	for _, entry in ipairs(cost.Units) do
 		local name = entry.Name
 		local count = math.max(1, math.floor(entry.Count or 1))
 		local found = 0
 		for i, u in ipairs(data.Inventory.Units) do
-			if u.Name == name and u.Id ~= unit.Id and not seenIds[u.Id] then
+			if u.Name == name and u.Id ~= unit.Id and not seenIds[u.Id]
+				and u.Favorite ~= true and not u.EquippedSlot then
 				table.insert(unitsToRemove, {
 					container = data.Inventory.Units,
 					index = i,
@@ -369,13 +371,16 @@ evolveRemote.OnServerEvent:Connect(function(player, unitId)
 		local found = 0
 		for i, it in ipairs(data.Inventory.Items) do
 			if it.Name == name and not seenIds[it.Id] then
+				-- a stack can hold more than what is needed
+				local take = math.min(it.Amount or 1, count - found)
 				table.insert(itemsToRemove, {
 					container = data.Inventory.Items,
 					index = i,
 					item = it,
+					take = take,
 				})
 				seenIds[it.Id] = true
-				found += 1
+				found += take
 				if found >= count then break end
 			end
 		end
@@ -398,7 +403,9 @@ evolveRemote.OnServerEvent:Connect(function(player, unitId)
 
 	table.sort(itemsToRemove, function(a, b) return a.index > b.index end)
 	for _, entry in ipairs(itemsToRemove) do
-		if entry.container[entry.index] == entry.item then
+		if entry.take < (entry.item.Amount or 1) then
+			entry.item.Amount -= entry.take
+		elseif entry.container[entry.index] == entry.item then
 			table.remove(entry.container, entry.index)
 		end
 	end
@@ -423,7 +430,7 @@ evolveRemote.OnServerEvent:Connect(function(player, unitId)
 		unit.CosmeticSlots = deepCopy(targetTemplate.CosmeticSlots)
 	end
 
-	unit.Evolution = targetTemplate.Evolution
+	unit.Evolution = deepCopy(targetTemplate.Evolution)
 	unit.EvolutionStage = (unit.EvolutionStage or 0) + 1
 
 	PlayerDataStore.markDirty(player)

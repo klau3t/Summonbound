@@ -10,7 +10,7 @@
 		MenuManager     - open / close / fade / blur for every <Key>Menu frame
 		Menus/MainHUD   - HUD (nav buttons, currencies, unit slots)
 		Menus/PlayMenu, PartyMenu, TeleportMenu, QuestMenu, DailyMenu,
-		Menus/InventoryMenu, UpgradeMenu (feeding), SummonMenu (Workspace.SummonPad), PassiveMenu
+		Menus/InventoryMenu, UpgradeMenu (feeding), EvolveMenu, SummonMenu (Workspace.SummonPad), PassiveMenu
 		(Workspace.PassivePad), NpcQuestMenu, InspectOverlay, SummonReveal
 ]]
 
@@ -404,6 +404,7 @@ buildMenu("QuestMenu")
 buildMenu("DailyMenu")
 buildMenu("InventoryMenu")
 buildMenu("UpgradeMenu")
+buildMenu("EvolveMenu")
 buildMenu("SummonMenu")
 buildMenu("PassiveMenu")
 buildMenu("NpcQuestMenu")
