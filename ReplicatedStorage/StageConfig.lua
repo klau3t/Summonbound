@@ -6,9 +6,11 @@
 
 	Tabs[n]    { Name, Worlds }        the tabs of the Play menu
 	Worlds[n]  { Id, Name, Levels }
-	Levels[n]  { Id, Name, Waves, Boss, Rewards, UnlockedBy }
+	Levels[n]  { Id, Name, Waves, Boss, Rewards, StarTimes, UnlockedBy }
 	    Id          never change it once players can beat levels
 	    Rewards     { Coins, Gems, Tickets, UnitXP }
+	    StarTimes   seconds for 1, 2 and 3 stars, slowest first (StarRating). Empty = no stars.
+	                The owner still has to set them.
 	    UnlockedBy  Id of the level to beat first, nil = always open
 
 	A player has beaten a level when the server set the player attribute
@@ -27,6 +29,7 @@ for n = 1, WORLD_1_LEVELS do
 		Waves = 10,                    -- STARTER NUMBER
 		Boss = n == WORLD_1_LEVELS,
 		Rewards = { Coins = 500, Gems = 25, Tickets = 1, UnitXP = 250 }, -- STARTER NUMBER
+		StarTimes = {},
 		UnlockedBy = n > 1 and "w1_" .. (n - 1) or nil,
 	}
 end
