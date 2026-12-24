@@ -49,7 +49,7 @@ PassiveConfig.SlotsByRarity = {
 	Mythical  = 2,
 	Mythic    = 2,
 	Uber      = 3,
-	Unknown   = 4,
+	Unknown   = 5,
 }
 
 ------------------------------------------------------------------
