@@ -916,7 +916,7 @@ defclass("BasePart", "PVInstance", {
 }, { Touched = true, TouchEnded = true }, {}, { abstract = true })
 defclass("Part", "BasePart", { Shape = E("PartType", "Block") })
 defclass("MeshPart", "BasePart", { MeshId = "", TextureID = "" })
-defclass("Humanoid", "Instance", {
+defclass("Humanoid", "Instance", { DisplayDistanceType = Enum.HumanoidDisplayDistanceType.Viewer,
 	Health = 100, MaxHealth = 100, WalkSpeed = 16, RigType = E("HumanoidRigType", "R15"), DisplayName = "",
 	HipHeight = 2,
 }, { Died = true, Running = true, StateChanged = true }, {
