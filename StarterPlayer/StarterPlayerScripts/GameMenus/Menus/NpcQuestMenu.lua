@@ -188,6 +188,7 @@ function NpcQuestMenu.build(ctx)
 	local function openBox()
 		if opened then return end
 		opened = true
+		UI.get("HUD/Units").Visible = false -- the box covers them
 		box.Position = HIDDEN_POS
 		box.Visible = true
 		TweenService:Create(box, TweenInfo.new(0.3, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
@@ -198,6 +199,7 @@ function NpcQuestMenu.build(ctx)
 		if not opened then return end
 		print("[NpcQuest] closing dialogue box")
 		opened = false
+		UI.get("HUD/Units").Visible = true
 		typeToken += 1
 		local tw = TweenService:Create(box, TweenInfo.new(0.22, Enum.EasingStyle.Quad, Enum.EasingDirection.In),
 			{ Position = HIDDEN_POS })

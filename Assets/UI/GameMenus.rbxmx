@@ -67172,7 +67172,7 @@
             </Font>
             <UDim2 name="Size">
               <XS>1</XS>
-              <XO>-40</XO>
+              <XO>-52</XO>
               <YS>0</YS>
               <YO>72</YO>
             </UDim2>
@@ -67244,9 +67244,9 @@
             </UDim2>
             <UDim2 name="Size">
               <XS>0</XS>
-              <XO>32</XO>
+              <XO>44</XO>
               <YS>0</YS>
-              <YO>32</YO>
+              <YO>44</YO>
             </UDim2>
             <string name="Text"></string>
             <int name="ZIndex">403</int>
@@ -67476,7 +67476,7 @@
             <XS>0</XS>
             <XO>22</XO>
             <YS>1</YS>
-            <YO>-62</YO>
+            <YO>-66</YO>
           </UDim2>
           <Color3 name="ScrollBarImageColor3">
             <R>0.235294</R>
@@ -67489,7 +67489,7 @@
             <XS>0.7</XS>
             <XO>0</XO>
             <YS>0</YS>
-            <YO>46</YO>
+            <YO>50</YO>
           </UDim2>
           <int name="ZIndex">401</int>
         </Properties>

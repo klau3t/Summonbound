@@ -55,7 +55,7 @@ function NpcDialogue.build(S, screen, templates, env)
 		Name = "Dialogue",
 		AutoButtonColor = false,
 		BackgroundTransparency = 1,
-		Size = UDim2.new(1, -40, 0, 72),
+		Size = UDim2.new(1, -52, 0, 72),
 		Text = "Hello, traveler!",
 		TextColor3 = S.White,
 		FontFace = S.Font.Bold,
@@ -82,7 +82,7 @@ function NpcDialogue.build(S, screen, templates, env)
 	}, area)
 	S.button(area, "Close", "✕", {
 		AnchorPoint = Vector2.new(1, 0),
-		Size = UDim2.fromOffset(32, 32),
+		Size = UDim2.fromOffset(44, 44),
 		Position = UDim2.new(1, 0, 0, 0),
 		ZIndex = 403,
 	}, { fill = S.seq(C.Red, Color3.fromRGB(214, 20, 60)), cut = 6, maxSize = 20, font = "Black", textStroke = false })
@@ -91,8 +91,8 @@ function NpcDialogue.build(S, screen, templates, env)
 		Name = "Choices",
 		BackgroundTransparency = 1,
 		BorderSizePixel = 0,
-		Position = UDim2.new(0, 22, 1, -62),
-		Size = UDim2.new(0.7, 0, 0, 46),
+		Position = UDim2.new(0, 22, 1, -66),
+		Size = UDim2.new(0.7, 0, 0, 50),
 		CanvasSize = UDim2.new(),
 		AutomaticCanvasSize = Enum.AutomaticSize.X,
 		ScrollingDirection = Enum.ScrollingDirection.X,
