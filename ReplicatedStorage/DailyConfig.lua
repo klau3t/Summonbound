@@ -27,12 +27,12 @@ local DailyConfig = {
 	Cooldown = 24 * 60 * 60,   -- seconds between claims
 	Rewards = {
 		[1] = { Name = "100 Coins" },
-		[2] = { Name = "" },
-		[3] = { Name = "" },
-		[4] = { Name = "" },
-		[5] = { Name = "" },
-		[6] = { Name = "" },
-		[7] = { Name = "" },
+		[2] = { Name = "25 Gems" },        -- STARTER NUMBER (days 2 to 7)
+		[3] = { Name = "2x XP Crystal" },
+		[4] = { Name = "500 Coins" },
+		[5] = { Name = "2 Tickets" },
+		[6] = { Name = "75 Gems" },
+		[7] = { Name = "300 Gems" },
 	},
 }
 
