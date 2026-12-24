@@ -32,4 +32,16 @@ CombatConfig.CritChance  = 5        -- percent. STARTER NUMBER
 CombatConfig.CritDamage  = 50       -- extra percent on a crit. STARTER NUMBER
 CombatConfig.MaxCooldownReduction = 50 -- percent, however many traits. STARTER NUMBER
 
+------------------------------------------------------------------
+-- ABILITY SLOTS (AbilitySlots)
+------------------------------------------------------------------
+-- key (Enum.KeyCode name) -> slot. 5 is the ultimate.
+CombatConfig.Keys = {
+	One = 1, Two = 2, Three = 3, Four = 4, Five = 5,
+	Q = "Dash", F = "Block", Z = "Assist1", X = "Assist2",
+}
+-- moves every unit has, with their cooldown in seconds. STARTER NUMBERS
+CombatConfig.CommonMoves = { Dash = 2, Block = 1, Assist1 = 20, Assist2 = 20 }
+
+
 return CombatConfig
