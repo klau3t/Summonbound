@@ -19,11 +19,81 @@ function Common.templates(S, templates)
 		textStroke = C.Black, textStrokeThickness = 1.5, textStrokeT = 0.3,
 	})
 
+	Common.itemCard(S, templates)
+
 	-- "nothing here" text for empty lists
 	S.text(templates, "EmptyText", "Nothing here yet", {
 		Size = UDim2.new(1, 0, 0, 34),
 		TextColor3 = C.Lavender,
 	}, "small", 16)
+end
+
+-- ITEM CARD: a unit, item or cosmetic in a grid. ItemBase:renderCard fills it in.
+--   XpPill   "+125 XP" (Upgrade menu)       Shade   dark cover with a word on it
+function Common.itemCard(S, templates)
+	local C = S.C
+	local card = S.new("TextButton", {
+		Name = "ItemCard", Text = "", AutoButtonColor = false, BackgroundTransparency = 1, BorderSizePixel = 0,
+	}, templates)
+	local W, H, PW, PH = 190, 246, 120, 114
+	S.box(card, { 0, 0, W, H }, { PW, PH })
+	local fill = S.frame(card, "Fill", { BackgroundTransparency = 0, BackgroundColor3 = C.Deep })
+	S.corner(fill, 8)
+	local glow = S.put(S.frame(card, "Glow", { BackgroundTransparency = 0, BackgroundColor3 = C.Amber }),
+		{ 0, 0, W, 188 }, { 0, 0, PW, 81 })
+	S.corner(glow, 8)
+	S.new("UIGradient", { Name = "Shape", Rotation = 90, Transparency = NumberSequence.new({
+		NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(0.55, 0.55), NumberSequenceKeypoint.new(1, 0.95),
+	}) }, glow)
+	local stroke = S.new("UIStroke", {
+		Name = "RarityStroke", Color = S.White, Thickness = 4,
+		ApplyStrokeMode = Enum.ApplyStrokeMode.Border, LineJoinMode = Enum.LineJoinMode.Round,
+	}, card)
+	S.corner(card, 8)
+	S.new("UIGradient", { Name = "RarityGradient", Color = S.seq(C.Yellow, C.Amber), Rotation = 90 }, stroke)
+	local ring = S.frame(card, "SelectedRing", {
+		Position = UDim2.fromOffset(-5, -5), Size = UDim2.new(1, 10, 1, 10), Visible = false,
+	})
+	S.corner(ring, 11)
+	S.ink(ring, 3).Color = S.White
+
+	S.put(S.new("ImageLabel", {
+		Name = "Icon", BackgroundTransparency = 1, Image = "", ScaleType = Enum.ScaleType.Fit, Visible = false, ZIndex = 2,
+	}, card), { 8, 8, W - 16, 178 }, { 4, 4, PW - 8, 76 })
+	S.put(S.text(card, "Initial", "F", { ZIndex = 2 }, "glow", 90), { 20, 40, W - 40, 110 }, { 40, 22, PW - 80, 36 })
+	local level = S.put(S.panel(card, "Level", { ZIndex = 3 }, { fill = S.seq(C.Deep), thickness = 2 }),
+		{ 10, 10, 54, 24 }, { 4, 4, 52, 18 })
+	S.put(S.text(level, "Label", "Lv 42", { ZIndex = 4 }, "value", 16), { 13, 12, 48, 20 }, { 1, 1, 50, 16 })
+	S.put(S.text(card, "ItemName", "Flame Ronin", { ZIndex = 3 }, "name", 22), { 6, 190, W - 12, 26 }, { 0, 81, PW, 17 })
+	S.put(S.text(card, "RarityText", "LEGENDARY", { ZIndex = 3 }, "label", 17), { 6, 216, W - 12, 20 }, { 1, 97, PW - 2, 16 })
+
+	local tick = S.put(S.panel(card, "Equipped", { Visible = false, ZIndex = 3 }, { fill = S.Seq.Go, thickness = 2 }),
+		{ W - 46, 10, 36, 34 }, { PW - 26, 4, 22, 20 })
+	S.text(tick, "Check", "✓", { ZIndex = 4 }, "value", 26)
+	local pill = S.put(S.panel(card, "XpPill", { Visible = false, ZIndex = 3 }, { fill = S.seq(C.Deep), thickness = 2 }),
+		{ 30, 154, W - 60, 28 }, { 10, 61, PW - 20, 19 })
+	S.put(S.text(pill, "Label", "+125 XP", { TextColor3 = C.Green, ZIndex = 4 }, "value", 19),
+		{ 34, 156, W - 68, 24 }, { 1, 1, PW - 22, 17 })
+	local shade = S.frame(card, "Shade", {
+		BackgroundTransparency = 0.35, BackgroundColor3 = C.Black, Visible = false, ZIndex = 5,
+	})
+	S.box(shade, { 0, 0, W, H }, { PW, PH })
+	S.corner(shade, 8)
+	S.put(S.text(shade, "Label", "FAVORITE", { TextColor3 = C.Pale, ZIndex = 6 }, "head", 26),
+		{ 8, 95, W - 16, 40 }, { 4, 40, PW - 8, 20 })
+	S.reactive(card, 8)
+end
+
+-- A row "name ....... value" in a dark box (labels Key and Value).
+function Common.statRow(S, parent, name, key, pc, phone)
+	local row = S.put(S.panel(parent, name, { ZIndex = parent.ZIndex + 1 }, { fill = S.Seq.Row, thickness = 2 }), pc, phone)
+	local x, y, w, h = table.unpack(pc)
+	local pad = 0.18 * h
+	S.put(S.text(row, "Key", key, { TextXAlignment = Enum.TextXAlignment.Left, ZIndex = row.ZIndex + 1 }, "small", 24),
+		{ x + 15, y + pad, w * 0.4, h - 2 * pad }, { 7, 2, phone[3] * 0.4, phone[4] - 4 })
+	S.put(S.text(row, "Value", "", { TextXAlignment = Enum.TextXAlignment.Right, RichText = true, ZIndex = row.ZIndex + 1 }, "value", 24),
+		{ x + w * 0.42, y + pad, w * 0.58 - 15, h - 2 * pad }, { phone[3] * 0.42, 2, phone[3] * 0.58 - 7, phone[4] - 4 })
+	return row
 end
 
 -- A tab button (also used directly for fixed tab rows). color: when selected
@@ -104,23 +174,17 @@ function Common.rewardBox(S, parent, name, pc, phone)
 end
 
 -- XP bar: Fill (scaled by the game) + Label
-function Common.xpBar(S, parent, name, props)
-	local C = S.C
-	local bar = S.frame(parent, name, props)
-	bar.BackgroundTransparency = 0
-	bar.BackgroundColor3 = C.Deep
-	S.corner(bar, 4)
-	S.new("UIStroke", { Color = C.Cyan, Thickness = 1.5, Transparency = 0.4,
-		ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, bar)
+function Common.xpBar(S, parent, name, pc, phone, color)
+	local bar = S.put(S.panel(parent, name, { ZIndex = parent.ZIndex + 1 }, { fill = S.seq(S.C.Deep) }), pc, phone)
 	local fill = S.frame(bar, "Fill", {
 		BackgroundTransparency = 0, BackgroundColor3 = S.White,
 		Size = UDim2.fromScale(0.64, 1), ZIndex = bar.ZIndex + 1,
 	})
-	S.corner(fill, 4)
-	S.new("UIGradient", { Name = "Colors", Color = S.Seq.Cool }, fill)
-	S.text(bar, "Label", "LV 42 · 64%", {
-		ZIndex = bar.ZIndex + 2,
-	}, "head", 14)
+	S.corner(fill, 8)
+	S.new("UIGradient", { Name = "Colors", Color = color or S.Seq.Gold, Rotation = 90 }, fill)
+	S.text(bar, "Label", "XP: 64 / 100", {
+		Position = UDim2.fromScale(0.02, 0.08), Size = UDim2.fromScale(0.96, 0.84), ZIndex = bar.ZIndex + 2,
+	}, "value", 24)
 	return bar
 end
 

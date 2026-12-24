@@ -87,7 +87,8 @@ function UI.fitScreen()
 			local prop = name:match("^Phone_(%w+)$")
 			if prop then
 				if d:GetAttribute("Pc_" .. prop) == nil then d:SetAttribute("Pc_" .. prop, d[prop]) end
-				d[prop] = phone and value or d:GetAttribute("Pc_" .. prop)
+				if not phone then value = d:GetAttribute("Pc_" .. prop) end
+				d[prop] = value
 			end
 		end
 	end
@@ -146,6 +147,25 @@ function UI.clone(name, parent, props)
 	UI.reactTree(c)
 	if parent then c.Parent = parent end
 	return c
+end
+
+-- Sizes a grid's cells so a fixed number of them fills its width.
+-- pc / phone: { columns, cell height / width }
+function UI.fitGrid(grid, pc, phone)
+	local layout = grid:FindFirstChildOfClass("UIGridLayout")
+	local menu = grid:FindFirstAncestorWhichIsA("Frame")
+	while menu and not menu:FindFirstChild("OpenScale") do menu = menu.Parent end
+	local function fit()
+		local scale = menu and math.max(menu.OpenScale.Scale, 0.01) or 1 -- the opening animation shrinks the menu
+		local columns, ratio = table.unpack(UI.isPhone and phone or pc)
+		local gap = UI.isPhone and 6 or 20
+		local cell = math.floor((grid.AbsoluteSize.X / scale - 26 - 6 - gap * (columns - 1)) / columns) -- 26 + 6: padding, scrollbar
+		if cell <= 0 then return end
+		layout.CellPadding = UDim2.fromOffset(gap, gap)
+		layout.CellSize = UDim2.fromOffset(cell, math.floor(cell * ratio))
+	end
+	grid:GetPropertyChangedSignal("AbsoluteSize"):Connect(fit)
+	fit()
 end
 
 -- Removes a list's items (layouts, paddings and anything with the "Keep"

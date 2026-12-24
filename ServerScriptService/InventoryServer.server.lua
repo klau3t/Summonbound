@@ -35,6 +35,7 @@ local QuestService = (function()
 end)()
 
 local XPCurve         = require(ReplicatedStorage:WaitForChild("XPCurve"))
+local ItemRegistry    = require(ReplicatedStorage:WaitForChild("ItemRegistry"))
 local UnitDatabase    = require(ReplicatedStorage:WaitForChild("UnitDatabase"))
 
 ------------------------------------------------------------------
@@ -47,38 +48,6 @@ local function findById(container, id)
 		end
 	end
 	return nil, nil
-end
-
-local function applyXp(unit, amount)
-	unit.Level = unit.Level or 0
-	unit.XP = unit.XP or 0
-	unit.MaxLevel = unit.MaxLevel or 100
-
-	unit.XP += amount
-	while true do
-		local need = XPCurve.xpForLevel(unit.Level)
-		if unit.XP < need or unit.Level >= unit.MaxLevel then
-			break
-		end
-		unit.XP -= need
-		unit.Level += 1
-	end
-end
-
-local function computeFeedXp(fodder)
-	local FEED_BASE = 50
-	local FEED_PER_LEVEL = 25
-	local RARITY_BONUS = {
-		Common = 0, Uncommon = 25, Rare = 75, Epic = 200,
-		Legendary = 500, Mythic = 1500, Mythical = 1500, Uber = 5000,
-		Unknown = 5000,
-	}
-	if fodder.Class == "Item" then
-		return fodder.FeedXP or 0
-	end
-	local lvl = fodder.Level or 0
-	local bonus = RARITY_BONUS[fodder.Rarity] or 0
-	return FEED_BASE + lvl * FEED_PER_LEVEL + bonus
 end
 
 local function computeSellPrice(unit)
@@ -192,6 +161,8 @@ feedRemote.OnServerEvent:Connect(function(player, targetId, fodderIds)
 
 	local target = findById(data.Inventory.Units, targetId)
 	if not target then return end
+	local maxLevel = target.MaxLevel or 100
+	if (target.Level or 0) >= maxLevel then return end
 
 	local toRemove = {}
 	local seen = {}
@@ -204,7 +175,7 @@ feedRemote.OnServerEvent:Connect(function(player, targetId, fodderIds)
 			seen[fodderId] = true
 			local fodder, container, idx = findAnywhere(data, fodderId)
 			if fodder and container and idx then
-				if not (fodder.Class == "Unit" and fodder.Favorite == true) then
+				if (fodder.Class == "Unit" and fodder.Favorite ~= true) or fodder.Class == "Item" then
 					table.insert(toRemove, {
 						container = container,
 						index = idx,
@@ -219,10 +190,10 @@ feedRemote.OnServerEvent:Connect(function(player, targetId, fodderIds)
 
 	local totalXp = 0
 	for _, entry in ipairs(toRemove) do
-		totalXp += computeFeedXp(entry.item)
+		totalXp += ItemRegistry.wrap(entry.item):getXpValue()
 	end
 
-	applyXp(target, totalXp)
+	target.Level, target.XP = XPCurve.add(target.Level or 0, target.XP or 0, maxLevel, totalXp)
 
 	table.sort(toRemove, function(a, b)
 		if a.container == b.container then
@@ -234,6 +205,11 @@ feedRemote.OnServerEvent:Connect(function(player, targetId, fodderIds)
 	for _, entry in ipairs(toRemove) do
 		if entry.container[entry.index] == entry.item then
 			table.remove(entry.container, entry.index)
+		end
+	end
+	for slotIndex, id in pairs(data.EquippedSlots) do
+		if seen[id] and not findById(data.Inventory.Units, id) then
+			data.EquippedSlots[slotIndex] = nil
 		end
 	end
 

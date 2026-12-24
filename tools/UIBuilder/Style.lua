@@ -234,7 +234,7 @@ function S.dress(f, opts)
 	f.BackgroundTransparency = opts.transparency or 0
 	f.BorderSizePixel = 0
 	S.corner(f, 8)
-	new("UIGradient", { Name = "Fill", Color = opts.fill or S.Seq.Panel, Rotation = opts.rotation or 90 }, f)
+	new("UIGradient", { Name = "Paint", Color = opts.fill or S.Seq.Panel, Rotation = opts.rotation or 90 }, f)
 	if opts.border ~= false then
 		local st = ink(f, opts.thickness or 3)
 		if opts.border and opts.border ~= S.Seq.Neon then

@@ -10,7 +10,7 @@
 		MenuManager     - open / close / fade / blur for every <Key>Menu frame
 		Menus/MainHUD   - HUD (nav buttons, currencies, unit slots)
 		Menus/PlayMenu, PartyMenu, TeleportMenu, QuestMenu, DailyMenu,
-		Menus/InventoryMenu, SummonMenu (Workspace.SummonPad), PassiveMenu
+		Menus/InventoryMenu, UpgradeMenu (feeding), SummonMenu (Workspace.SummonPad), PassiveMenu
 		(Workspace.PassivePad), NpcQuestMenu, InspectOverlay, SummonReveal
 ]]
 
@@ -199,14 +199,14 @@ local hud = UI.get("HUD")
 MenuManager.hud = hud
 
 ------------------------------------------------------------------
--- NOTIFICATIONS  (Toasts list, bottom-right; each one is a copy of
--- Templates/Toast). Up to 3 at once, newest at the bottom, each fades out
+-- NOTIFICATIONS  (Toasts list, top centre above the menus; each one is a copy of
+-- Templates/Toast). Up to 2 at once, newest at the bottom, each fades out
 -- after ALERT_LIFETIME seconds.
 ------------------------------------------------------------------
 local TweenService = game:GetService("TweenService")
 
 local ALERT_LIFETIME = 4        -- seconds each alert stays visible
-local MAX_ALERTS = 3            -- cap on simultaneous alerts
+local MAX_ALERTS = 2            -- cap on simultaneous alerts
 
 local alertStack = UI.find("Toasts")
 local nextLayoutOrder = 0
@@ -314,6 +314,25 @@ ctx.formatTime        = formatTime
 ctx.maxPartySize      = Config.MaxPartySize or 4
 ctx.numUnitSlots      = 3
 
+-- "Are you sure?" pop-up. yesText is the button that calls onYes; danger makes it red.
+do
+	local dialog = UI.get("ConfirmDialog")
+	local yes = UI.get("Box/Yes", dialog)
+	local onYes
+	ctx.confirm = function(message, yesText, callback, danger)
+		UI.get("Box/Message", dialog).Text = message
+		UI.setText(yes, yesText)
+		UI.setLook(yes, danger and "Danger" or nil)
+		onYes = callback
+		dialog.Visible = true
+	end
+	yes.Activated:Connect(function()
+		dialog.Visible = false
+		onYes()
+	end)
+	UI.get("Box/Cancel", dialog).Activated:Connect(function() dialog.Visible = false end)
+end
+
 -- currency picture from MenuConfig.Currencies (AssetIds), nil when unset
 ctx.currencyIcon = function(name)
 	for _, cur in ipairs(asTable(Config.Currencies)) do
@@ -384,6 +403,7 @@ buildMenu("TeleportMenu")
 buildMenu("QuestMenu")
 buildMenu("DailyMenu")
 buildMenu("InventoryMenu")
+buildMenu("UpgradeMenu")
 buildMenu("SummonMenu")
 buildMenu("PassiveMenu")
 buildMenu("NpcQuestMenu")

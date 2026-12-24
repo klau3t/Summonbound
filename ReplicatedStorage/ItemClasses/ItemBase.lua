@@ -95,7 +95,7 @@ end
 --   Copies StarterGui > GameMenus > Templates > ItemCard and fills it in.
 --   The card's look (colours, fonts, layout) is edited in the ScreenGui.
 --     Icon / Initial   picture, or the first letter when there is none
---     Level/Label      "LV n" (hidden for things without a level)
+--     Level/Label      "Lv n" (hidden for things without a level)
 --     ItemName, RarityText, RarityStroke (constant MenuConfig.RarityOutline),
 --     Glow (rarity tint), Equipped (check badge), SelectedRing
 ------------------------------------------------------------------
@@ -139,7 +139,7 @@ function ItemBase:renderCard(ctx, parent, layoutOrder, isSelected)
 	local lv = type(self.getLevel) == "function" and self:getLevel() or nil
 	if level then
 		level.Visible = lv ~= nil
-		if lv then UI.setText(level, "LV " .. tostring(lv)) end
+		if lv then UI.setText(level, "Lv " .. tostring(lv)) end
 	end
 
 	UI.get("ItemName", card).Text = self:getName()

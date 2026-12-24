@@ -12,7 +12,7 @@
 	  DrawerClip/Drawer             details: art, name, rarity, XP, stats, actions
 	                                (FEED | EQUIP | INSPECT | SELL, or USE for items);
 	                                slides out of the menu's right edge
-	  Content/FeedPicker, SlotPicker, SellDialog, ExpandDialog   pop-ups over ModalDim
+	  Content/SlotPicker, SellDialog, ExpandDialog   pop-ups over ModalDim
 
 	STORAGE
 	  Server-enforced caps on units, items and cosmetics (see
@@ -20,6 +20,9 @@
 	  open tab. Expanding costs Gems (UpgradeUnitCapacity(kind) remote). The server
 	  pushes <Prefix>Count / <Prefix>Capacity / <Prefix>CapacityUpgrades
 	  (Unit..., Item..., Cosmetic...) as player attributes.
+
+	ctx.getItems("Units" / "Items" / "Cosmetics"), ctx.findItem(id), ctx.onInventory(fn)
+	  The player's things, for other menus; fn runs after every server push.
 
 	ctx.inventoryFocusUnit(unitId)
 	  Opens the inventory on the Units tab, selects that unit, scrolls to it,
@@ -143,7 +146,6 @@ function InventoryMenu.build(ctx)
 	local emptyLabel = UI.get("Empty", content)
 
 	local renderGrid
-	local renderFeedList
 
 	local mainSort = bindSortControl(UI, UI.get("Sort", tabRow), UI.get("SortOptions", tabRow), function()
 		if renderGrid then renderGrid() end
@@ -158,6 +160,23 @@ function InventoryMenu.build(ctx)
 
 	local data = {}
 	for i = 1, #tabsCfg do data[i] = {} end
+
+	local inventoryListeners = {}
+	ctx.onInventory = function(fn) table.insert(inventoryListeners, fn) end
+	ctx.getItems = function(kind)
+		for i, tab in ipairs(tabsCfg) do
+			if tab.Name == kind then return data[i] end
+		end
+		return {}
+	end
+	ctx.findItem = function(id)
+		for _, list in ipairs(data) do
+			for _, item in ipairs(list) do
+				if item:getId() == id then return item end
+			end
+		end
+		return nil
+	end
 
 	local tabsHolder = UI.get("Tabs", tabRow)
 	UI.clearList(tabsHolder)
@@ -284,26 +303,13 @@ function InventoryMenu.build(ctx)
 	-- MODAL POP-UPS  (feed picker, slot picker, sell dialog, expand)
 	------------------------------------------------------------------
 	local modalDim     = UI.get("ModalDim", content)
-	local feedPicker   = UI.get("FeedPicker", content)
 	local slotPicker   = UI.get("SlotPicker", content)
 	local sellDialog   = UI.get("SellDialog", content)
 	local expandDialog = UI.get("ExpandDialog", content)
 
 	local function refreshModalDim()
-		modalDim.Visible = feedPicker.Visible or slotPicker.Visible
-			or sellDialog.Visible or expandDialog.Visible
+		modalDim.Visible = slotPicker.Visible or sellDialog.Visible or expandDialog.Visible
 	end
-
-	-- FEED PICKER
-	local feedSort = bindSortControl(UI, UI.get("FeedSort", feedPicker), UI.get("FeedSortOptions", feedPicker), function()
-		if renderFeedList and feedPicker.Visible then renderFeedList() end
-	end)
-	local selectAllBtn = UI.get("SelectAll", feedPicker)
-	local cancelFeed   = UI.get("Cancel", feedPicker)
-	local feedTarget   = UI.get("Target", feedPicker)
-	local feedSummary  = UI.get("Summary", feedPicker)
-	local feedList     = UI.get("List", feedPicker)
-	local confirmFeed  = UI.get("Confirm", feedPicker)
 
 	-- SLOT PICKER
 	local slotTarget = UI.get("Target", slotPicker)
@@ -422,7 +428,6 @@ function InventoryMenu.build(ctx)
 	-- COMPARATORS
 	------------------------------------------------------------------
 	local mainComparator = makeComparator(mainSort.state)
-	local feedComparator = makeComparator(feedSort.state)
 
 	local function gridComparator(a, b)
 		local aFav = (a.Favorite == true)
@@ -534,188 +539,6 @@ function InventoryMenu.build(ctx)
 	end
 
 	------------------------------------------------------------------
-	-- FEED PICKER LOGIC
-	------------------------------------------------------------------
-	local feedTargetItem = nil
-	local feedSelections = {}
-	local feedOrderedCandidates = {}
-
-	local function closeFeedPicker()
-		feedTargetItem = nil
-		feedSelections = {}
-		feedOrderedCandidates = {}
-		feedPicker.Visible = false
-		feedSort.dropdown.Visible = false
-		refreshModalDim()
-	end
-	cancelFeed.Activated:Connect(closeFeedPicker)
-
-	local function updateFeedSummary()
-		local count = 0
-		local totalXp = 0
-		for _, item in pairs(feedSelections) do
-			count += 1
-			if type(item.getXpValue) == "function" then
-				totalXp += item:getXpValue() or 0
-			end
-		end
-		feedSummary.Text = count .. " selected   •   " .. totalXp .. " XP"
-
-		local selectableCount = 0
-		for _, c in ipairs(feedOrderedCandidates) do
-			if c.Favorite ~= true then
-				selectableCount += 1
-			end
-		end
-
-		if selectableCount > 0 and count >= selectableCount then
-			UI.setText(selectAllBtn, "DESELECT ALL")
-		else
-			UI.setText(selectAllBtn, "SELECT ALL")
-		end
-	end
-
-	selectAllBtn.Activated:Connect(function()
-		local selectable = {}
-		for _, c in ipairs(feedOrderedCandidates) do
-			if c.Favorite ~= true then
-				table.insert(selectable, c)
-			end
-		end
-
-		local n = 0
-		for _ in pairs(feedSelections) do n += 1 end
-		local allSelected = (#selectable > 0) and n >= #selectable
-
-		feedSelections = {}
-		if not allSelected then
-			for _, c in ipairs(selectable) do
-				feedSelections[c:getId()] = c
-			end
-		end
-
-		renderFeedList()
-	end)
-
-	renderFeedList = function()
-		local previouslySelected = {}
-		for id in pairs(feedSelections) do
-			previouslySelected[id] = true
-		end
-
-		UI.clearList(feedList)
-		feedSelections = {}
-		feedOrderedCandidates = {}
-
-		if not feedTargetItem then return end
-
-		local candidates = {}
-		for _, list in pairs(data) do
-			for _, candidate in ipairs(list) do
-				if candidate ~= feedTargetItem then
-					local xp = 0
-					if type(candidate.getXpValue) == "function" then
-						xp = candidate:getXpValue() or 0
-					end
-					if xp > 0 then
-						table.insert(candidates, candidate)
-					end
-				end
-			end
-		end
-
-		table.sort(candidates, feedComparator)
-		feedOrderedCandidates = candidates
-
-		if #candidates == 0 then
-			local e = UI.clone("EmptyText", feedList)
-			e.Text = "Nothing to feed"
-			updateFeedSummary()
-			return
-		end
-
-		for i, candidate in ipairs(candidates) do
-			local xp = candidate:getXpValue() or 0
-			local id = candidate:getId()
-			local cls = candidate:getClass()
-			local rarity = candidate:getRarity()
-			local isFav = (candidate.Favorite == true)
-			local wasSelected = previouslySelected[id] == true and not isFav
-
-			local row = UI.clone("FeedRow", feedList, { LayoutOrder = i })
-			UI.setRarityStroke(UI.get("RarityStroke", row), rarity, ctx)
-			UI.setSelected(row, wasSelected)
-			local check = UI.get("Checkbox/Check", row)
-			check.Text = wasSelected and "✓" or ""
-			if wasSelected then
-				feedSelections[id] = candidate
-			end
-
-			local nameLabel = UI.get("ItemName", row)
-			nameLabel.Text = "[" .. cls .. "]  " .. candidate:getName()
-			if isFav then nameLabel.TextColor3 = C.SubText end
-
-			local rarityText = UI.get("RarityText", row)
-			rarityText.Text = string.upper(tostring(rarity or "?"))
-			rarityText.TextColor3 = isFav and C.SubText or (ctx.rarityColor(rarity) or C.SubText)
-
-			local fav = row:FindFirstChild("Favorite")
-			if fav then fav.Visible = isFav end
-			local xpLbl = UI.get("XP", row)
-			xpLbl.Text = "+" .. xp .. " XP"
-			if isFav then
-				xpLbl.TextColor3 = C.SubText
-				xpLbl.Position = UDim2.new(xpLbl.Position.X.Scale, xpLbl.Position.X.Offset, 0.7, 0)
-			end
-
-			if not isFav then
-				row.Activated:Connect(function()
-					if feedSelections[id] then
-						feedSelections[id] = nil
-						check.Text = ""
-						UI.setSelected(row, false)
-					else
-						feedSelections[id] = candidate
-						check.Text = "✓"
-						UI.setSelected(row, true)
-					end
-					updateFeedSummary()
-				end)
-			end
-		end
-
-		updateFeedSummary()
-	end
-
-	local function openFeedPicker(unit)
-		feedTargetItem = unit
-		slotPicker.Visible = false
-		sellDialog.Visible = false
-		feedPicker.Visible = true
-		refreshModalDim()
-		feedTarget.Text = "Target:  " .. unit:getName() ..
-			"   (Lv " .. unit:getLevel() .. ")"
-		renderFeedList()
-	end
-
-	confirmFeed.Activated:Connect(function()
-		if not feedTargetItem then return end
-
-		local ids = {}
-		for id in pairs(feedSelections) do
-			table.insert(ids, id)
-		end
-		if #ids == 0 then
-			ctx.notify("Select at least one item to feed")
-			return
-		end
-
-		-- Server accepts up to 500 now.
-		ctx.fireRemote("FeedUnit", feedTargetItem:getId(), ids)
-		ctx.notify("Feeding " .. #ids .. " item(s)...")
-	end)
-
-	------------------------------------------------------------------
 	-- SLOT PICKER LOGIC
 	------------------------------------------------------------------
 	local slotTargetItem = nil
@@ -765,7 +588,6 @@ function InventoryMenu.build(ctx)
 
 	local function openSlotPicker(unit)
 		slotTargetItem = unit
-		feedPicker.Visible = false
 		sellDialog.Visible = false
 		slotPicker.Visible = true
 		refreshModalDim()
@@ -782,7 +604,7 @@ function InventoryMenu.build(ctx)
 			ctx.notify("Only units can be fed")
 			return
 		end
-		openFeedPicker(selectedItem)
+		ctx.openUpgrade(selectedItem)
 	end)
 
 	equipBtn.Activated:Connect(function()
@@ -819,7 +641,6 @@ function InventoryMenu.build(ctx)
 		sellNameLabel.Text = selectedItem:getName()
 		sellPriceLabel.Text = "Sell for " ..
 			ctx.commas(selectedItem:getSellPrice()) .. " Coins"
-		feedPicker.Visible = false
 		slotPicker.Visible = false
 		sellDialog.Visible = true
 		refreshModalDim()
@@ -970,7 +791,6 @@ function InventoryMenu.build(ctx)
 		expandKind = kind
 		expandInfo.Text = string.format("+%d %s slots   (%d  →  %d)", add, noun, cap, cap + add)
 		expandCost.Text = ctx.commas(cost) .. " " .. string.upper(currency)
-		feedPicker.Visible = false
 		slotPicker.Visible = false
 		sellDialog.Visible = false
 		expandDialog.Visible = true
@@ -1121,21 +941,10 @@ function InventoryMenu.build(ctx)
 			ctx.refreshInspectIfOpen(selectedItem)
 		end
 
-		if feedPicker.Visible and feedTargetItem then
-			for _, list in pairs(data) do
-				for _, obj in ipairs(list) do
-					if obj:getId() == feedTargetItem:getId() then
-						feedTargetItem = obj
-						break
-					end
-				end
-			end
-			renderFeedList()
-		end
-
 		if idx == activeIndex then
 			renderGrid()
 		end
+		for _, fn in ipairs(inventoryListeners) do fn() end
 	end)
 
 	ctx.inventoryRefresh = function()

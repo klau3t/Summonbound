@@ -9,8 +9,8 @@
 local Build = {}
 
 local ORDER = {
-	"HUD", "Toasts", "Inventory", "Summon", "Daily", "Quest", "Play", "Party",
-	"Teleport", "Passives", "Inspect", "SummonReveal", "NpcDialogue",
+	"HUD", "Toasts", "Inventory", "Upgrade", "Summon", "Daily", "Quest", "Play", "Party",
+	"Teleport", "Passives", "Inspect", "SummonReveal", "NpcDialogue", "Confirm",
 }
 
 function Build.build(env)

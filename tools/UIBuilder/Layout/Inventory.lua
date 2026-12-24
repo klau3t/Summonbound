@@ -1,5 +1,5 @@
 -- INVENTORY: tabs, unit counter, EXPAND, sort, card grid, details drawer,
--- feed / equip / sell / expand dialogs. Templates: ItemCard, FeedRow.
+-- equip / sell / expand dialogs.
 local Common = require(script.Parent.Common)
 
 local Inventory = {}
@@ -158,11 +158,8 @@ function Inventory.build(S, screen, templates, env)
 	S.cutGradient(chip, 6, Seq.Quest).Name = "Colors"
 	S.text(chip, "Label", "LEGENDARY", { TextColor3 = C.Plum, ZIndex = 7 }, "label", 16)
 
-	Common.xpBar(S, drawer, "XPBar", {
-		Position = UDim2.fromScale(0.06, 0.495),
-		Size = UDim2.fromScale(0.88, 0.03),
-		ZIndex = 6,
-	})
+	S.box(drawer, { 0, 0, 100, 100 }, { 100, 100 })
+	Common.xpBar(S, drawer, "XPBar", { 6, 49.5, 88, 3.4 }, { 6, 49.5, 88, 3.4 })
 
 	-- stat rows: KEY ............ VALUE
 	local stats = S.frame(drawer, "Stats", {
@@ -235,35 +232,6 @@ function Inventory.build(S, screen, templates, env)
 		ZIndex = 30,
 	})
 
-	-- FEED PICKER
-	local feed = Common.dialog(S, content, "FeedPicker", "FEED", UDim2.fromScale(0.62, 0.96), 31)
-	Common.sortControl(S, feed, "FeedSort", {
-		Position = UDim2.fromScale(0.3, 0.035), Size = UDim2.fromScale(0.3, 0.07), ZIndex = 33,
-	}, {
-		Position = UDim2.fromScale(0.3, 0.11), Size = UDim2.new(0.3, 0, 0, 4 * 34 + 12), ZIndex = 60,
-	})
-	S.button(feed, "SelectAll", "SELECT ALL", {
-		Position = UDim2.fromScale(0.62, 0.035), Size = UDim2.fromScale(0.22, 0.07), ZIndex = 33,
-	}, S.btnOpts("dark", { cut = 8, maxSize = 16 }))
-	S.button(feed, "Cancel", "✕", {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(0.96, 0.035), Size = UDim2.fromScale(0.09, 0.07), ZIndex = 33,
-	}, S.btnOpts("stop", { cut = 6, maxSize = 22, font = "Black" }))
-	S.text(feed, "Target", "Target:", {
-		Position = UDim2.fromScale(0.06, 0.13), Size = UDim2.fromScale(0.88, 0.045),
-		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 32,
-	}, "body", 15)
-	S.text(feed, "Summary", "0 selected  •  0 XP", {
-		Position = UDim2.fromScale(0.06, 0.18), Size = UDim2.fromScale(0.88, 0.045),
-		TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.Cyan, ZIndex = 32,
-	}, "head", 18)
-	S.scroller(feed, "List", {
-		Position = UDim2.fromScale(0.05, 0.24), Size = UDim2.fromScale(0.9, 0.63), ZIndex = 32,
-	})
-	S.button(feed, "Confirm", "FEED SELECTED", {
-		Position = UDim2.fromScale(0.05, 0.89), Size = UDim2.fromScale(0.9, 0.08), ZIndex = 33,
-	}, S.btnOpts("go", { cut = 12, maxSize = 26 }))
-
 	-- SLOT PICKER (equip)
 	local slotPicker = Common.dialog(S, content, "SlotPicker", "EQUIP  —  PICK A SLOT", UDim2.fromScale(0.5, 0.7), 31)
 	S.text(slotPicker, "Target", "Target:", {
@@ -316,103 +284,6 @@ function Inventory.build(S, screen, templates, env)
 		Position = UDim2.fromScale(0.52, 0.74), Size = UDim2.fromScale(0.42, 0.18), ZIndex = 32,
 	}, S.btnOpts("go", { maxSize = 24 }))
 
-	------------------------------------------------------------------
-	-- TEMPLATES
-	------------------------------------------------------------------
-	-- ITEM CARD (inventory + trait altar grids)
-	local card = S.new("TextButton", {
-		Name = "ItemCard",
-		Text = "",
-		AutoButtonColor = false,
-		BackgroundTransparency = 1,
-		BorderSizePixel = 0,
-		Size = UDim2.fromOffset(150, 190),
-		ZIndex = 1,
-	}, templates)
-	local fill = S.frame(card, "Fill", { BackgroundTransparency = 0, BackgroundColor3 = S.White, ZIndex = 1 })
-	S.corner(fill, 6)
-	S.new("UIGradient", { Name = "Colors", Color = S.seq(C.Row1, C.Deep), Rotation = 80 }, fill)
-	local cglow = S.frame(card, "Glow", {
-		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0.04),
-		Size = UDim2.fromScale(0.9, 0.62), BackgroundTransparency = 0, BackgroundColor3 = C.Amber, ZIndex = 1,
-	})
-	S.corner(cglow, 40)
-	S.new("UIGradient", { Name = "Shape", Rotation = 90, Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.85), NumberSequenceKeypoint.new(0.45, 0.6), NumberSequenceKeypoint.new(1, 1),
-	}) }, cglow)
-	local rs = S.new("UIStroke", {
-		Name = "RarityStroke", Color = S.White, Thickness = 3,
-		ApplyStrokeMode = Enum.ApplyStrokeMode.Border, LineJoinMode = Enum.LineJoinMode.Miter,
-	}, card)
-	S.new("UIGradient", { Name = "RarityGradient", Color = S.seq(C.Yellow, C.Amber), Rotation = 90 }, rs)
-	local sel = S.frame(card, "SelectedRing", {
-		Position = UDim2.new(0, -5, 0, -5), Size = UDim2.new(1, 10, 1, 10), Visible = false, ZIndex = 1,
-	})
-	S.corner(sel, 9)
-	S.new("UIStroke", { Color = C.Cyan, Thickness = 3, Transparency = 0.2,
-		ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, sel)
-	S.new("ImageLabel", {
-		Name = "Icon", BackgroundTransparency = 1, Image = "", ScaleType = Enum.ScaleType.Fit,
-		Position = UDim2.fromScale(0.12, 0.1), Size = UDim2.fromScale(0.76, 0.55), Visible = false, ZIndex = 2,
-	}, card)
-	S.text(card, "Initial", "F", {
-		Position = UDim2.fromScale(0.15, 0.12), Size = UDim2.fromScale(0.7, 0.5), ZIndex = 2,
-		TextTransparency = 0.15,
-	}, "glow", 72)
-	local lvl = S.frame(card, "Level", {
-		Position = UDim2.new(0, 6, 0, 6), Size = UDim2.fromScale(0.38, 0.13),
-		BackgroundTransparency = 0.35, BackgroundColor3 = C.Black, ZIndex = 3,
-	})
-	S.cutGradient(lvl, 6).Name = "Shape"
-	S.text(lvl, "Label", "LV 42", { ZIndex = 4 }, "head", 18)
-	S.text(card, "ItemName", "Flame Ronin", {
-		Position = UDim2.fromScale(0.05, 0.69), Size = UDim2.fromScale(0.9, 0.13),
-		ZIndex = 3,
-	}, "name", 17)
-	S.text(card, "RarityText", "LEGENDARY", {
-		Position = UDim2.fromScale(0.05, 0.83), Size = UDim2.fromScale(0.9, 0.11),
-		TextColor3 = C.Yellow, ZIndex = 3,
-	}, "label", 18)
-	local eq = S.frame(card, "Equipped", {
-		AnchorPoint = Vector2.new(1, 0), Position = UDim2.new(1, -6, 0, 6),
-		Size = UDim2.fromScale(0.22, 0.22), SizeConstraint = Enum.SizeConstraint.RelativeXX,
-		BackgroundTransparency = 0, BackgroundColor3 = C.Green, Rotation = 45, Visible = false, ZIndex = 3,
-	})
-	S.corner(eq, 3)
-	S.text(eq, "Check", "✓", { Rotation = -45, TextColor3 = C.DarkInk, ZIndex = 4 }, "value", 18)
-	S.reactive(card, 0)
-
-	-- FEED ROW (feed picker list)
-	local row = S.button(templates, "FeedRow", "", { Size = UDim2.new(1, 0, 0, 56) }, {
-		fill = Seq.Row, selected = S.seq(Color3.fromRGB(70, 60, 20), Color3.fromRGB(40, 32, 12)),
-		cut = 0, corner = 6, textStroke = false,
-	})
-	local rstroke = S.new("UIStroke", { Name = "RarityStroke", Color = C.Violet, Thickness = 2,
-		ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, row)
-	S.new("UIGradient", { Name = "RarityGradient", Color = S.seq(C.Violet, C.Violet), Rotation = 90 }, rstroke)
-	local box = S.frame(row, "Checkbox", {
-		Position = UDim2.new(0, 10, 0.5, -12), Size = UDim2.fromOffset(24, 24),
-		BackgroundTransparency = 0, BackgroundColor3 = C.Deep, ZIndex = 3,
-	})
-	S.corner(box, 4)
-	S.new("UIStroke", { Color = C.Cyan, Thickness = 2, ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, box)
-	S.text(box, "Check", "", { TextColor3 = C.Green, ZIndex = 4 }, "value", 20)
-	S.text(row, "ItemName", "[Unit] Name", {
-		Position = UDim2.new(0, 44, 0, 5), Size = UDim2.new(1, -150, 0.48, 0),
-		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3,
-	}, "name", 17)
-	S.text(row, "RarityText", "RARE", {
-		Position = UDim2.new(0, 44, 0.52, 0), Size = UDim2.new(1, -150, 0.4, 0),
-		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 3,
-	}, "label", 14)
-	S.text(row, "Favorite", "★ FAVORITE", {
-		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.3, 0), Size = UDim2.new(0, 100, 0.34, 0),
-		TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = C.Yellow, Visible = false, ZIndex = 3,
-	}, "label", 14)
-	S.text(row, "XP", "+0 XP", {
-		AnchorPoint = Vector2.new(1, 0.5), Position = UDim2.new(1, -12, 0.5, 0), Size = UDim2.new(0, 96, 0.36, 0),
-		TextXAlignment = Enum.TextXAlignment.Right, TextColor3 = C.Yellow, ZIndex = 3,
-	}, "head", 18)
 end
 
 return Inventory

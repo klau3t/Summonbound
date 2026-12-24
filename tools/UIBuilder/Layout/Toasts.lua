@@ -1,19 +1,18 @@
--- Notification list (bottom-right) and the Toast template the game copies.
+-- Notification list (top centre, in the free strip above an open menu) and the Toast template the game copies.
 local Toasts = {}
 
 function Toasts.build(S, screen, templates, env)
 	local C, Seq = S.C, S.Seq
 	local stack = S.frame(screen, "Toasts", {
-		AnchorPoint = Vector2.new(1, 1),
-		Position = UDim2.new(1, -16, 1, -16),
+		AnchorPoint = Vector2.new(0.5, 1),
+		Position = UDim2.new(0.5, 0, 0, 104),
 		Size = UDim2.fromOffset(320, 160),
 		ZIndex = 200,
 	})
-	-- phones: in the free strip above the open menu, so it never covers a button
-	stack:SetAttribute("Phone_Position", UDim2.new(1, -16, 0, 54))
+	stack:SetAttribute("Phone_Position", UDim2.new(0.5, 0, 0, 54))
 	S.list(stack, UDim.new(0, 8), {
 		VerticalAlignment = Enum.VerticalAlignment.Bottom,
-		HorizontalAlignment = Enum.HorizontalAlignment.Right,
+		HorizontalAlignment = Enum.HorizontalAlignment.Center,
 	})
 
 	local toast = S.panel(templates, "Toast", {

@@ -21,8 +21,9 @@ function Item:onConstruct(data)
 	self.FeedXP = data.FeedXP or 0
 end
 
+-- XP for feeding this item; a stack is fed as a whole
 function Item:getXpValue()
-	return self.FeedXP or 0
+	return (self.FeedXP or 0) * (self.Amount or 1)
 end
 
 function Item:renderStats(ctx, setStat)
