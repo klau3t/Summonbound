@@ -48,7 +48,7 @@ Three things set it apart from other Roblox anime collection and fighting games:
 
 ## Evidence on Hand
 
-- Currency art in `Assets/` (coin, gem, ticket), plus `Assets/UI/Manga`, `Assets/UI/MenuIcons` and `Assets/UI/Studs`.
+- Currency art in `Assets/` (coin, gem, ticket), plus `Assets/UI/Manga` and `Assets/UI/Studs`.
 - No player numbers, testimonials or reviews yet. Don't invent any.
 
 ## Product Principles

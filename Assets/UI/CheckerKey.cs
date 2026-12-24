@@ -1,5 +1,5 @@
 // Removes a fake "transparent" checkerboard painted into AI-generated art (used by
-// Assets/UI/Currency/cutout.ps1 and Assets/UI/MenuIcons/stills.ps1).
+// Assets/UI/Currency/cutout.ps1).
 //
 // Each checker square's real shade is measured, every pixel is un-blended from the shade behind
 // it (so soft glows keep their translucency), and solid icon interiors are filled back in.
