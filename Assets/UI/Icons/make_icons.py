@@ -343,10 +343,11 @@ ICONS = {
     "coin": coin, "gem": gem, "ticket": ticket,
 }
 
-os.makedirs(OUT, exist_ok=True)
-for name, build in ICONS.items():
-    if ONLY and name not in ONLY:
-        continue
-    reset()
-    build()
-    render(name)
+if __name__ == "__main__":  # make_units.py borrows the helpers above
+    os.makedirs(OUT, exist_ok=True)
+    for name, build in ICONS.items():
+        if ONLY and name not in ONLY:
+            continue
+        reset()
+        build()
+        render(name)

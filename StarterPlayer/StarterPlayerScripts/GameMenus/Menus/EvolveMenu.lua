@@ -12,6 +12,8 @@
 	server checks the same needs again (InventoryServer, EvolveUnit).
 ]]
 
+local TweenService = game:GetService("TweenService")
+
 local EvolveMenu = {}
 
 local MESSAGES = {
@@ -143,10 +145,10 @@ function EvolveMenu.build(ctx)
 
 		local target = ctx.unitDatabase.getTemplateByName(unit:getEvolutionCost().ToTemplate)
 		local image = target and target.Icon or ""
-		mystery.Icon.Visible = image ~= ""
-		mystery.Icon.Image = image
+		mystery.Initial.Visible = not UI.setUnitPicture(mystery.Icon, target and target.Name or "", image ~= "" and image or nil)
 		mystery.Icon.ImageColor3 = C.Black
-		mystery.Initial.Visible = image == ""
+		local model = mystery.Icon:FindFirstChild("Model")
+		if model then model.ImageColor3 = C.Black end
 		mystery.Initial.Text = "?"
 		mystery.Glow.BackgroundColor3 = C.Pink
 		mystery.RarityStroke.Color = C.Pink
@@ -185,6 +187,8 @@ function EvolveMenu.build(ctx)
 		evolved = true
 		mystery.Icon.ImageColor3 = C.White
 		unit:fillCard(ctx, mystery)
+		mystery.Flash.BackgroundTransparency = 0
+		TweenService:Create(mystery.Flash, TweenInfo.new(0.6), { BackgroundTransparency = 1 }):Play()
 		UI.clearList(needs)
 		one.Need.Heading.Text = "IT EVOLVED!"
 		one.Need.Note.Text = ""

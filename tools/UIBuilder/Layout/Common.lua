@@ -43,8 +43,9 @@ function Common.itemCard(S, parent, name)
 		{ 0, 0, W, 188 }, { 0, 0, PW, 81 })
 	S.corner(glow, 8)
 	S.new("UIGradient", { Name = "Shape", Rotation = 90, Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(0.55, 0.55), NumberSequenceKeypoint.new(1, 0.95),
+		NumberSequenceKeypoint.new(0, 0.88), NumberSequenceKeypoint.new(1, 0.25),
 	}) }, glow)
+	S.corner(S.texture(glow, "SpeedLines", { ImageTransparency = 0.75 }), 8)
 	local stroke = S.new("UIStroke", {
 		Name = "RarityStroke", Color = S.White, Thickness = 4,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border, LineJoinMode = Enum.LineJoinMode.Round,
@@ -93,17 +94,23 @@ function Common.portrait(S, parent, name, pc, phone, at)
 	local glow = S.frame(p, "Glow", { BackgroundTransparency = 0, BackgroundColor3 = C.Amber, ZIndex = 12 })
 	S.corner(glow, 8)
 	S.new("UIGradient", { Name = "Shape", Rotation = 90, Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.9), NumberSequenceKeypoint.new(0.5, 0.6), NumberSequenceKeypoint.new(0.8, 1),
+		NumberSequenceKeypoint.new(0, 0.92), NumberSequenceKeypoint.new(0.72, 0.35), NumberSequenceKeypoint.new(0.8, 1),
 		NumberSequenceKeypoint.new(1, 1),
 	}) }, glow)
+	local rays = S.texture(p, "Sunburst", { ImageTransparency = 0.8, ZIndex = 12 })
+	S.corner(rays, 8)
+	glow.Shape:Clone().Parent = rays -- fades out where the light does
 	local stroke = S.new("UIStroke", {
 		Name = "RarityStroke", Color = S.White, Thickness = 3,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border, LineJoinMode = Enum.LineJoinMode.Round,
 	}, p)
 	S.new("UIGradient", { Name = "RarityGradient", Color = S.seq(C.Yellow, C.Amber), Rotation = 90 }, stroke)
-	S.put(S.new("ImageLabel", {
+	local icon = S.new("ImageLabel", {
 		Name = "Icon", BackgroundTransparency = 1, Image = "", ScaleType = Enum.ScaleType.Fit, Visible = false, ZIndex = 13,
-	}, p), table.unpack(at.icon))
+	}, p)
+	icon:SetAttribute("FullBody", true)
+	icon:SetAttribute("Centered", true) -- it grows and breathes from its middle
+	S.put(icon, table.unpack(at.icon))
 	S.put(S.text(p, "Initial", "F", { ZIndex = 13 }, "glow", 260), table.unpack(at.icon))
 	S.put(S.text(p, "ItemName", "Flame Ronin", { ZIndex = 14 }, "title", 46), table.unpack(at.name))
 	S.put(S.text(p, "RarityText", "LEGENDARY", { ZIndex = 14 }, "head", 28), table.unpack(at.rarity))

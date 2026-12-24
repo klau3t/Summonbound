@@ -94,7 +94,7 @@ end
 -- CARD RENDERING
 --   Copies StarterGui > GameMenus > Templates > ItemCard and fills it in.
 --   The card's look (colours, fonts, layout) is edited in the ScreenGui.
---     Icon / Initial   picture, or the first letter when there is none
+--     Icon / Initial   picture or 3D model, or the first letter when there is none
 --     Level/Label      "Lv n" (hidden for things without a level)
 --     ItemName, RarityText, RarityStroke (constant MenuConfig.RarityOutline),
 --     Glow (rarity tint), Equipped (check badge), SelectedRing
@@ -127,17 +127,14 @@ function ItemBase:fillCard(ctx, card)
 
 	UI.setRarityStroke(UI.get("RarityStroke", card), rarity, ctx)
 	local glow = card:FindFirstChild("Glow")
-	if glow then glow.BackgroundColor3 = rarityCol end
+	if glow then glow.BackgroundColor3 = ctx.config.RarityGlow[rarity] or rarityCol end
 
 	local image = validImage(self.Icon)
 	local icon = card:FindFirstChild("Icon")
 	local initial = card:FindFirstChild("Initial")
-	if icon then
-		icon.Image = image or ""
-		icon.Visible = image ~= nil
-	end
+	local shown = icon ~= nil and UI.setUnitPicture(icon, self:getName(), image)
 	if initial then
-		initial.Visible = image == nil
+		initial.Visible = not shown
 		initial.Text = string.upper(string.sub(self:getName(), 1, 1))
 	end
 

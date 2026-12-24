@@ -9,12 +9,12 @@ function Inventory.build(S, screen, templates, env)
 	local C, Seq = S.C, S.Seq
 	Common.templates(S, templates)
 	local frame, content = S.menu(screen, "Inventory", "INVENTORY", {
-		box = { 90, 110, 1290, 900 }, phone = { 528, 326 }, phoneX = 306,
+		box = { 90, 110, 1290, 900 }, phone = { 528, 326 }, phoneX = 306, neon = true, exact = true, phoneBanner = 172,
 	})
 
 	-- on phones the tabs sit in the title bar
 	local x = 117
-	for _, tab in ipairs({ { "Units", 146, 174, 84 }, { "Items", 146, 262, 84 }, { "Cosmetics", 206, 350, 130 } }) do
+	for _, tab in ipairs({ { "Units", 146, 174, 76 }, { "Items", 146, 254, 76 }, { "Cosmetics", 206, 334, 146 } }) do
 		S.put(Common.tab(S, content, tab[1], string.upper(tab[1]), { ZIndex = 20 }),
 			{ x, 217, tab[2], 56 }, { tab[3], -45, tab[4], 44 })
 		x += tab[2] + 14
@@ -36,6 +36,7 @@ function Inventory.build(S, screen, templates, env)
 	------------------------------------------------------------------
 	local side = S.put(S.panel(frame, "Side", { ZIndex = 12, Active = true }, { thickness = 4 }),
 		{ 1396, 198, 440, 760 }, { 534, 0, 226, 326 })
+	S.glow(side)
 	S.put(S.frame(side, "Card", { ZIndex = 13 }), { 1423, 225, 210, 210 }, { 8, 8, 88, 88 })
 	S.put(S.button(side, "Favorite", "☆", { ZIndex = 16 }, {
 		fill = Seq.Dark, looks = { On = Seq.Quest }, maxSize = 34, studs = false, padX = 0, padY = 0,

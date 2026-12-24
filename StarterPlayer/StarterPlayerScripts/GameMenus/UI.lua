@@ -20,8 +20,10 @@
 	  UIScale (hover / press animation).
 ]]
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
 local RunService = game:GetService("RunService")
+local AssetIds = require(ReplicatedStorage:WaitForChild("AssetIds"))
 
 local UI = {}
 
@@ -275,6 +277,87 @@ function UI.setLook(btn, name)
 end
 
 ------------------------------------------------------------------
+-- UNIT PICTURES  (models from ReplicatedStorage/UnitPreviews)
+------------------------------------------------------------------
+-- Returns viewport, aim(angle) or nil when the unit has no preview model.
+-- closeUp: head and shoulders instead of the whole body
+function UI.unitViewport(name, closeUp)
+	local folder = ReplicatedStorage:FindFirstChild("UnitPreviews")
+	local src = folder and folder:FindFirstChild(name)
+	if not (src and src:IsA("Model")) then return nil end
+
+	local model = src:Clone()
+	for _, d in ipairs(model:GetDescendants()) do
+		if d:IsA("BasePart") then
+			d.Anchored = true
+		elseif d:IsA("Humanoid") or d:IsA("BaseScript") then
+			d:Destroy()
+		end
+	end
+
+	local vp = Instance.new("ViewportFrame")
+	vp.BackgroundTransparency = 1
+	vp.Ambient = Color3.fromRGB(215, 215, 222)
+	vp.LightColor = Color3.new(1, 1, 1)
+	vp.LightDirection = Vector3.new(-0.5, -1, -0.8)
+
+	local cam = Instance.new("Camera")
+	cam.FieldOfView = 35
+	vp.CurrentCamera = cam
+	cam.Parent = vp
+	model.Parent = vp
+
+	local cf, size = model:GetBoundingBox()
+	local center = cf.Position
+	local front = cf.LookVector
+	local height = size.Y * 1.2
+	if closeUp then
+		center += Vector3.new(0, size.Y * 0.24, 0)
+		height = size.Y * 0.62
+	end
+	local dist = (height / 2) / math.tan(math.rad(cam.FieldOfView / 2)) + size.Z / 2
+
+	local function aim(angle)
+		local dir = CFrame.Angles(0, angle, 0):VectorToWorldSpace(front)
+		cam.CFrame = CFrame.lookAt(center + dir * dist + Vector3.new(0, size.Y * 0.06, 0), center)
+	end
+	aim(0)
+
+	return vp, aim
+end
+
+local turning = {} -- [viewport] = { aim, since }: big 3D models that turn
+local breathing = {} -- [icon] = { since }: big pictures that jump in and breathe
+
+-- the part of a unit picture that small cards show (1024x1024, see Assets/UI/Units/make_units.py)
+local HEAD_AT, HEAD_SIZE = Vector2.new(190, 40), Vector2.new(620, 460)
+
+-- Shows a unit on a card's Icon: its picture, else its 3D model. False when it has neither.
+-- shortcut: one live model per card, set the pictures in AssetIds.Units if big inventories lag
+function UI.setUnitPicture(icon, name, image)
+	local old = icon:FindFirstChild("Model")
+	if old then old:Destroy() end
+	icon.Image = image or ""
+	local whole = icon:GetAttribute("FullBody")
+	local head = image ~= nil and not whole and AssetIds.Units[name] ~= nil -- items show all of their picture
+	icon.ImageRectOffset = head and HEAD_AT or Vector2.zero
+	icon.ImageRectSize = head and HEAD_SIZE or Vector2.zero
+	icon.ScaleType = head and Enum.ScaleType.Crop or Enum.ScaleType.Fit
+	breathing[icon] = image and whole and {} or nil
+	local vp, aim
+	if not image then vp, aim = UI.unitViewport(name, not whole) end
+	if vp then
+		if whole then turning[vp] = { aim = aim } end
+		vp.Name = "Model"
+		vp.Size = UDim2.fromScale(1, 1)
+		vp.ZIndex = icon.ZIndex
+		vp.Parent = icon
+	end
+	icon.Visible = image ~= nil or vp ~= nil
+	return icon.Visible
+end
+
+------------------------------------------------------------------
 -- RARITY BORDERS
 ------------------------------------------------------------------
 local function buildSequence(colors)
@@ -364,6 +447,14 @@ function UI.react(btn, opts)
 		TweenService:Create(scale, RELEASE_INFO, { Scale = hovering and hover or base }):Play()
 	end)
 	return scale
+end
+
+-- Puts the pictures from AssetIds.Theme on every piece made with S.texture.
+function UI.setTextures(root)
+	for _, d in ipairs(root:GetDescendants()) do
+		local key = d:GetAttribute("Texture")
+		if key then d.Image = AssetIds.Theme[key] or "" end
+	end
 end
 
 -- Every button below root that carries a ReactScale gets the animations.
@@ -469,6 +560,48 @@ local function isShown(gui)
 		node = node.Parent
 	end
 	return node ~= nil
+end
+
+-- Big unit models spin in when they appear, then sway from side to side.
+RunService.RenderStepped:Connect(function()
+	local t = os.clock()
+	for vp, m in pairs(turning) do
+		if not vp:IsDescendantOf(game) then
+			turning[vp] = nil
+		elseif isShown(vp) then
+			m.since = m.since or t
+			local left = 1 - math.min((t - m.since) / 0.7, 1)
+			m.aim(math.sin((t - m.since) * 1.2) * 0.4 - left ^ 3 * math.pi * 2)
+		else
+			m.since = nil
+		end
+	end
+	for icon, m in pairs(breathing) do
+		if not icon:IsDescendantOf(game) then
+			breathing[icon] = nil
+		elseif isShown(icon) then
+			m.since = m.since or t
+			m.scale = m.scale or icon:FindFirstChild("Breath") or Instance.new("UIScale")
+			m.scale.Name, m.scale.Parent = "Breath", icon
+			local age = t - m.since
+			m.scale.Scale = 1 + 0.015 * math.sin(age * 2) - 0.3 * (1 - math.min(age / 0.35, 1)) ^ 3
+		else
+			m.since = nil
+		end
+	end
+end)
+
+-- Cards grow into place one after another, never longer than about half a second in all.
+function UI.popIn(cards)
+	local gap = math.min(0.035, 0.35 / math.max(#cards, 1))
+	for i, card in ipairs(cards) do
+		local scale = card:FindFirstChild("ReactScale")
+		if scale then
+			scale.Scale = 0.55
+			TweenService:Create(scale, TweenInfo.new(0.24, Enum.EasingStyle.Back, Enum.EasingDirection.Out, 0, false, (i - 1) * gap),
+				{ Scale = 1 }):Play()
+		end
+	end
 end
 
 local function colorSeq(colors)

@@ -23,4 +23,14 @@ for _, tab in ipairs({ "Coins", "Gems" }) do
 	if tab == "Coins" then DUMP("m_SummonCoins", MOCK.playerGui) continue end
 	CHECK(content.Slot1.RarityText.Text == "MYTHICAL" and content.Slot2.RarityText.Text == "UBER", "tall cards")
 end
+-- unit pictures: tall cards show all of it, small ones only the head, items are never cut
+local UI = MODULE("UI")
+local function rect(icon, name)
+	UI.setUnitPicture(icon, name, "rbxassetid://1")
+	return icon.ImageRectSize.X
+end
+CHECK(rect(content.Slot1.Art.Portrait, "Flame Shogun") == 0, "tall card shows the whole picture")
+CHECK(rect(content.Slot3.Art.Portrait, "Flame Shogun") > 0, "small card shows the head")
+CHECK(rect(content.Slot3.Art.Portrait, "XP Crystal") == 0, "an item's picture is not cut")
+FRAMES(5)
 REPORT()

@@ -29,6 +29,7 @@ function Build.build(env)
 	for _, name in ipairs(ORDER) do
 		local mod = layouts:FindFirstChild(name)
 		if mod then
+			S.accent = nil
 			require(mod).build(S, screen, templates, env)
 		end
 	end

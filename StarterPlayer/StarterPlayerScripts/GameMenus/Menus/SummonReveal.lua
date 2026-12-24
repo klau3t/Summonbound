@@ -132,51 +132,6 @@ local function addRarityOutline(ctx, card, rarity)
 	return ctx.ui.setRarityStroke(card:FindFirstChild("RarityStroke"), rarity, ctx)
 end
 
--- ---------------------------------------------------------------
--- UNIT MODEL PREVIEW  (ViewportFrame)
--- ---------------------------------------------------------------
--- Returns viewport, aim(angle) or nil when the unit has no preview model.
-local function buildViewport(name)
-	local folder = ReplicatedStorage:FindFirstChild("UnitPreviews")
-	local src = folder and folder:FindFirstChild(name)
-	if not (src and src:IsA("Model")) then return nil end
-
-	local model = src:Clone()
-	for _, d in ipairs(model:GetDescendants()) do
-		if d:IsA("BasePart") then
-			d.Anchored = true
-		elseif d:IsA("Humanoid") or d:IsA("BaseScript") then
-			d:Destroy()
-		end
-	end
-
-	local vp = Instance.new("ViewportFrame")
-	vp.BackgroundTransparency = 1
-	vp.Ambient = Color3.fromRGB(190, 190, 200)
-	vp.LightColor = Color3.new(1, 1, 1)
-	vp.LightDirection = Vector3.new(-0.5, -1, -0.8)
-	vp.ImageTransparency = 1
-
-	local cam = Instance.new("Camera")
-	cam.FieldOfView = 35
-	vp.CurrentCamera = cam
-	cam.Parent = vp
-	model.Parent = vp
-
-	local cf, size = model:GetBoundingBox()
-	local center = cf.Position
-	local front = cf.LookVector
-	local dist = (size.Y / 2 * 1.2) / math.tan(math.rad(cam.FieldOfView / 2)) + size.Z / 2
-
-	local function aim(angle)
-		local dir = CFrame.Angles(0, angle, 0):VectorToWorldSpace(front)
-		cam.CFrame = CFrame.lookAt(center + dir * dist + Vector3.new(0, size.Y * 0.06, 0), center)
-	end
-	aim(0)
-
-	return vp, aim
-end
-
 -- Shows the unit model (or its name) for MODEL_TIME seconds, blocking.
 local function showModel(ctx, template, color, rank)
 	local UI = ctx.ui
@@ -202,11 +157,12 @@ local function showModel(ctx, template, color, rank)
 	}, holder)
 	UI.new("UICorner", { CornerRadius = UDim.new(1, 0) }, halo)
 
-	local vp, aim = buildViewport(tostring(template.Name))
+	local vp, aim = UI.unitViewport(tostring(template.Name))
 	local nameLabel
 	if vp then
 		vp.Size = UDim2.fromScale(1, 1)
 		vp.ZIndex = 531
+		vp.ImageTransparency = 1
 		vp.Parent = holder
 	else
 		nameLabel = UI.new("TextLabel", {

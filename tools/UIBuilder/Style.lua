@@ -114,6 +114,22 @@ S.Ribbon = {
 	Default   = S.Seq.Cool,
 }
 
+-- NEON LOOK: S.menu(..., { neon = true }) switches every piece built after it to near-black
+-- panels, glowing borders in the menu's own colour and buttons without studs.
+-- Build.lua switches it off again before the next layout.
+S.accent = nil -- { light colour, deep colour } of the menu being built
+local NEON = {
+	[S.Seq.Panel] = seq(rgb(19, 18, 27), rgb(9, 9, 13)),
+	[S.Seq.Row]   = seq(rgb(33, 32, 44), rgb(22, 21, 30)),
+	[S.Seq.Dark]  = seq(rgb(66, 66, 80), rgb(36, 36, 46)),
+}
+local function paint(colors)
+	return S.accent and NEON[colors] or colors
+end
+local function edge() -- outline of the pieces inside a neon window
+	return S.accent and S.accent[2]:Lerp(rgb(20, 20, 28), 0.45) or INK
+end
+
 local FAMILY = "rbxasset://fonts/families/"
 -- keys kept from the old kit: Bangers = display face, Black = names / numbers
 S.Font = {
@@ -121,6 +137,7 @@ S.Font = {
 	Black   = Font.new(FAMILY .. "FredokaOne.json", Enum.FontWeight.Regular),
 	Bold    = Font.new(FAMILY .. "FredokaOne.json", Enum.FontWeight.Regular),
 	Medium  = Font.new(FAMILY .. "FredokaOne.json", Enum.FontWeight.Regular),
+	Slant   = Font.new(FAMILY .. "Montserrat.json", Enum.FontWeight.ExtraBold, Enum.FontStyle.Italic), -- neon buttons
 }
 
 ------------------------------------------------------------------
@@ -158,7 +175,7 @@ function S.put(o, pc, phone)
 	local p = assert(boxes[o.Parent], "S.put: the parent has no box")
 	local a, b = p.pc, p.phone
 	-- buttons hang from their middle, so they grow evenly when hovered
-	local m = o:IsA("GuiButton") and 0.5 or 0
+	local m = (o:IsA("GuiButton") or o:GetAttribute("Centered")) and 0.5 or 0
 	o.AnchorPoint = Vector2.new(m, m)
 	o.Position = UDim2.fromScale((pc[1] + m * pc[3] - a[1]) / a[3], (pc[2] + m * pc[4] - a[2]) / a[4])
 	o.Size = UDim2.fromScale(pc[3] / a[3], pc[4] / a[4])
@@ -179,6 +196,16 @@ function S.frame(parent, name, props)
 		BorderSizePixel = 0,
 		Size = UDim2.fromScale(1, 1),
 	}, props), parent)
+end
+
+-- A see-through picture laid over a surface. key = its name in AssetIds.Theme; UI.setTextures
+-- fills it in, and until the id is set nothing shows.
+function S.texture(parent, key, props)
+	local t = new("ImageLabel", apply({
+		Name = key, BackgroundTransparency = 1, Image = "", ScaleType = Enum.ScaleType.Crop, Size = UDim2.fromScale(1, 1),
+	}, props), parent)
+	t:SetAttribute("Texture", key)
+	return t
 end
 
 function S.corner(parent, px)
@@ -236,9 +263,10 @@ function S.dress(f, opts)
 	f.BackgroundTransparency = opts.transparency or 0
 	f.BorderSizePixel = 0
 	S.corner(f, 8)
-	new("UIGradient", { Name = "Paint", Color = opts.fill or S.Seq.Panel, Rotation = opts.rotation or 90 }, f)
+	new("UIGradient", { Name = "Paint", Color = paint(opts.fill or S.Seq.Panel), Rotation = opts.rotation or 90 }, f)
 	if opts.border ~= false then
-		local st = ink(f, opts.thickness or 3)
+		local st = ink(f, S.accent and 2 or opts.thickness or 3)
+		st.Color = edge()
 		if opts.border and opts.border ~= S.Seq.Neon then
 			st.Color = WHITE
 			new("UIGradient", { Name = "Colors", Color = opts.border, Rotation = 45 }, st)
@@ -254,6 +282,36 @@ function S.panel(parent, name, props, opts)
 		Size = UDim2.fromScale(1, 1),
 	}, props), parent)
 	return S.dress(f, opts)
+end
+
+-- Neon border: a bright line in the menu's colour with soft light around it.
+function S.glow(f)
+	local border = f:FindFirstChild("Border")
+	border.Color = S.accent[1]
+	border.Thickness = 3
+	for i, size in ipairs({ 8, 15, 24 }) do
+		local halo = S.frame(f, "Halo" .. i, { ZIndex = f.ZIndex, Active = false })
+		S.corner(halo, 8)
+		local light = ink(halo, size)
+		light.Color = S.accent[2]
+		light.Transparency = 0.72 + i * 0.07
+	end
+end
+
+-- A shape cut off at a slant. parts: { from, to, ... } = where it is solid, 0..1 left to right
+function S.slash(parent, name, colors, parts, z)
+	local f = new("Frame", {
+		Name = name, BackgroundColor3 = WHITE, BorderSizePixel = 0, Size = UDim2.fromScale(1, 1), ZIndex = z, Active = false,
+	}, parent)
+	local kps = { NumberSequenceKeypoint.new(0, 0) }
+	for i = 2, #parts do
+		local before = i % 2 == 0 and 0 or 1
+		kps[#kps + 1] = NumberSequenceKeypoint.new(parts[i], before)
+		kps[#kps + 1] = NumberSequenceKeypoint.new(parts[i] + 0.002, 1 - before)
+	end
+	kps[#kps + 1] = NumberSequenceKeypoint.new(1, 1)
+	new("UIGradient", { Name = "Cut", Color = colors, Rotation = 14, Transparency = NumberSequence.new(kps) }, f)
+	return f
 end
 
 -- Diagonal light stripes over a surface (speed lines; one gradient, no image).
@@ -388,7 +446,7 @@ function S.button(parent, name, text, props, opts)
 		Size = UDim2.fromScale(1, 1),
 	}, props), parent)
 	local z = b.ZIndex
-	local radius = 8
+	local radius = S.accent and 10 or 8
 	local faceSize = UDim2.fromScale(1, 1)
 
 	-- the base under the face; it carries the outline for the whole button
@@ -401,7 +459,7 @@ function S.button(parent, name, text, props, opts)
 		Active = false,
 	}, b)
 	S.corner(base, radius)
-	if opts.border ~= false then ink(base, opts.thickness or 3) end
+	if opts.border ~= false then ink(base, S.accent and 4 or opts.thickness or 3) end
 
 	local function face(fname, colors, visible)
 		local f = new("Frame", {
@@ -414,8 +472,14 @@ function S.button(parent, name, text, props, opts)
 			Active = false,
 		}, b)
 		S.corner(f, radius)
+		colors = paint(colors)
 		new("UIGradient", { Name = "Fill", Color = colors, Rotation = 90 }, f)
-		if opts.studs ~= false then f:SetAttribute("Studs", 38) end
+		if S.accent then
+			S.topLight(f, z, 0.78)
+			ink(f, 2).Color = colors.Keypoints[1].Value:Lerp(WHITE, 0.35)
+		elseif opts.studs ~= false then
+			f:SetAttribute("Studs", 38)
+		end
 		return f
 	end
 
@@ -430,7 +494,7 @@ function S.button(parent, name, text, props, opts)
 	local hover = S.hover(b, radius, z + 1)
 	hover.Size = faceSize
 
-	local fontKey = opts.font or "Bangers"
+	local fontKey = opts.font or (S.accent and utf8.len(text or "") > 1 and "Slant") or "Bangers"
 	local label = new("TextLabel", {
 		Name = "Label",
 		BackgroundTransparency = 1,
@@ -532,6 +596,7 @@ function S.textBox(parent, name, placeholder, props)
 	}, props), parent)
 	S.corner(box, 8)
 	local st = ink(box, 2.5)
+	st.Color = edge()
 	S.limit(box, 18, 8)
 	S.pad(box, 12, 4)
 	return box, st
@@ -553,7 +618,7 @@ function S.scroller(parent, name, props, layout, layoutProps)
 	}, props), parent)
 	S.corner(s, 8)
 	new("UIStroke", {
-		Name = "Border", Color = INK, Thickness = 3,
+		Name = "Border", Color = edge(), Thickness = S.accent and 2 or 3,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 	}, s)
 	if layout == "grid" then
@@ -602,9 +667,13 @@ end
 -- opts.name, opts.visible; opts.box = { x, y, w, h } of the window in the picture
 -- and opts.phone = { w, h } of the window on a phone, when not the usual size.
 -- opts.phoneX = middle of the window on a phone, in px.
+-- opts.exact = never wider than in the picture (for windows with a panel beside them)
+-- opts.neon = the neon look (see S.accent); opts.phoneBanner = title width on a phone, in px.
 function S.menu(screen, key, title, opts)
 	opts = opts or {}
 	local box = opts.box or WINDOW
+	local ribbon = opts.color or S.Ribbon[key] or S.Ribbon.Default
+	if opts.neon then S.accent = { ribbon.Keypoints[1].Value, ribbon.Keypoints[#ribbon.Keypoints].Value } end
 	local pw, ph = table.unpack(opts.phone or { PHONE_W, PHONE_H })
 	-- As big as in the picture on a 1920x1080 screen, never bigger. On phones it fills
 	-- the space under Roblox's top-bar buttons (58 px).
@@ -619,9 +688,31 @@ function S.menu(screen, key, title, opts)
 	frame:SetAttribute("Phone_Position", UDim2.new((opts.phoneX or 422) / 844, 0, 1, -4 - ph / 2))
 	frame:SetAttribute("Phone_Size", UDim2.new(pw / 844, 0, ph / 390, 0))
 	S.box(frame, box, { pw, ph })
+	if opts.exact then frame.Size = UDim2.fromScale(box[3] / 1920, frame.Size.Y.Scale) end
 	new("UISizeConstraint", { MaxSize = Vector2.new(box[3], box[4]), MinSize = Vector2.new(300, 200) }, frame)
 	new("UIScale", { Name = "OpenScale", Scale = 1 }, frame)
 	S.dress(frame, { thickness = 4 })
+	if S.accent then
+		frame:SetAttribute("Neon", true) -- MenuManager opens these faster
+		S.glow(frame)
+		for i = 0, 1 do -- dots fading in from the top right and bottom left corners
+			local dots = S.texture(frame, "Halftone", {
+				Position = UDim2.fromScale(1 - i, i), AnchorPoint = Vector2.new(1 - i, i), Size = UDim2.fromScale(0.6, 0.6),
+				Rotation = i * 180, ImageColor3 = S.accent[2], ImageTransparency = 0.72, ZIndex = 10,
+			})
+			new("UIAspectRatioConstraint", {}, dots)
+			S.corner(dots, 8)
+		end
+		-- small lights that drift up behind everything (MenuManager moves them)
+		local sparks = S.frame(frame, "Sparks", { ZIndex = 11, ClipsDescendants = true, Active = false })
+		for i = 1, 14 do
+			local size = 3 + i % 4 * 2
+			S.frame(sparks, "Spark", {
+				AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale((i * 0.382) % 1, 1), Size = UDim2.fromOffset(size, size),
+				Rotation = 45, BackgroundColor3 = S.accent[1],
+			})
+		end
+	end
 
 	local bar = BAR / box[4]
 	local header = new("Frame", {
@@ -632,11 +723,24 @@ function S.menu(screen, key, title, opts)
 		ZIndex = 11,
 	}, frame)
 	header:SetAttribute("Phone_Size", UDim2.fromScale(1, PHONE_BAR / ph))
-	header:SetAttribute("Studs", 44)
 	S.box(header, { box[1], box[2], box[3], BAR }, { pw, PHONE_BAR })
 	S.corner(header, 8)
-	new("UIGradient", { Name = "Fill", Color = opts.color or S.Ribbon[key] or S.Ribbon.Default, Rotation = 90 }, header)
-	ink(header, 4)
+	local banner = header
+	if S.accent then
+		header.BackgroundTransparency = 1
+		banner = S.put(S.frame(header, "Banner", { ZIndex = 11 }),
+			{ box[1] - 24, box[2] - 30, 640, 104 }, { -6, -6, opts.phoneBanner or 220, 50 })
+		local deep = S.accent[2]:Lerp(INK, 0.62)
+		local back = S.slash(banner, "Back", seq(deep, deep), { 0, 0.93 }, 11)
+		back.Position = UDim2.fromScale(0.012, 0.13)
+		local shape = { 0, 0.8, 0.825, 0.86, 0.885, 0.9 }
+		S.slash(banner, "Front", seq(S.accent[2], S.accent[1]), shape, 12)
+		S.slash(banner, "Flash", seq(WHITE), shape, 13).BackgroundTransparency = 1
+	else
+		header:SetAttribute("Studs", 44)
+		new("UIGradient", { Name = "Fill", Color = ribbon, Rotation = 90 }, header)
+		ink(header, 4)
+	end
 
 	local shine = new("Frame", {
 		Name = "Shine",
@@ -645,8 +749,12 @@ function S.menu(screen, key, title, opts)
 		Size = UDim2.fromScale(1, 1),
 		ZIndex = 12,
 		Active = false,
-	}, header)
-	S.corner(shine, 8)
+	}, banner)
+	if S.accent then
+		shine.Size = UDim2.fromScale(0.68, 1) -- the part of the title that isn't cut off
+	else
+		S.corner(shine, 8)
+	end
 	new("UIGradient", {
 		Name = "ShineGradient",
 		Rotation = 20,
@@ -659,11 +767,20 @@ function S.menu(screen, key, title, opts)
 	}, shine)
 
 	local titleHolder = S.heading(header, "Title", title, { ZIndex = 13 }, { maxSize = 54, depth = 0 })
-	S.put(titleHolder, { box[1] + 32, box[2] + 14, box[3] * 0.6, 60 }, { 14, 8, pw * 0.3, 30 })
+	S.put(titleHolder, { box[1] + 32, box[2] + (S.accent and -8 or 14), box[3] * 0.6, 60 },
+		{ 14, S.accent and 4 or 8, pw * 0.3, 30 })
 	new("UIScale", { Name = "Pop", Scale = 1 }, titleHolder)
 
 	local close = S.button(header, "Close", "X", { ZIndex = 14 },
-		{ fill = S.Seq.Stop, maxSize = 40, padX = 2, padY = 4, studs = false })
+		{ fill = S.accent and ribbon or S.Seq.Stop, maxSize = 40, padX = 2, padY = 4, studs = false })
+	if S.accent then -- an eight-pointed spark behind the X
+		for i, turn in ipairs({ 22.5, 67.5 }) do
+			S.frame(close, "Spark" .. i, {
+				AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.5, 0.5), Size = UDim2.fromScale(1.16, 1.16),
+				Rotation = turn, BackgroundTransparency = 0.45, BackgroundColor3 = S.accent[1], ZIndex = close.ZIndex - 1,
+			})
+		end
+	end
 	S.put(close, { box[1] + box[3] - 80, box[2] + 15, 58, 58 }, { pw - 47, 1, 44, 44 })
 
 	local content = S.frame(frame, "Content", {

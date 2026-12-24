@@ -121,6 +121,8 @@ def font_of(node):
         m = re.search(r"families/(.*?)\.json", f[1])
         fam = m.group(1) if m else "Montserrat"
         weight = WEIGHT.get(f[2], 400)
+        if fam == "FredokaOne":
+            weight = 700  # the real font only comes in bold
     return fam, weight
 
 
@@ -483,7 +485,7 @@ def emit(node, x, y, w, h, out, parent_scale=1.0):
                       '-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);'
                       '-webkit-mask-composite:xor;mask-composite:exclude;z-index:9999;pointer-events:none">'
                       '<div style="position:absolute;inset:0">%s</div></div>') % (
-                -th, th, 0, ring.replace("left:%.1fpx;top:%.1fpx" % (-th, -th), "left:0px;top:0px", 1))
+                -th, th, radius + th if radius else 0, ring.replace("left:%.1fpx;top:%.1fpx" % (-th, -th), "left:0px;top:0px", 1))
         else:
             shadows.append("0 0 0 %.2fpx %s" % (th, col(colv, a)))
     if shadows:
@@ -562,6 +564,7 @@ def emit(node, x, y, w, h, out, parent_scale=1.0):
             wrap = P(node, "TextWrapped", False) or P(node, "TextScaled", False)
             body = html.escape(strip_rich(text)).replace("\n", "<br>")
             ts = ["font-family:'%s'" % css_fam, "font-weight:%d" % weight, "font-size:%dpx" % size,
+                  "font-style:" + ("italic" if (P(node, "FontFace") or [0] * 4)[3] == "Italic" else "normal"),
                   "line-height:1", "color:" + col(tcol, 1 - tt), "text-align:" + xa.lower(),
                   "white-space:" + ("normal" if wrap else "nowrap")]
             if text_stroke:

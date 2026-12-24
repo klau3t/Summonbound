@@ -400,8 +400,17 @@ function InventoryMenu.build(ctx)
 		renderGrid()
 		refreshCapacity()
 	end
+	local function popCards()
+		local cards = {}
+		for _, entry in pairs(cardsById) do cards[entry.index] = entry.card end
+		UI.popIn(cards)
+	end
+	manager.setOpenCallback("Inventory", popCards)
 	for i, tab in ipairs(tabsCfg) do
-		UI.get(tab.Name, content).Activated:Connect(function() setTab(i) end)
+		UI.get(tab.Name, content).Activated:Connect(function()
+			setTab(i)
+			popCards()
+		end)
 	end
 
 	------------------------------------------------------------------
@@ -429,9 +438,12 @@ function InventoryMenu.build(ctx)
 		search.Text = ""
 		setTab(tabIndex("Units"))
 		local unit = unitId and ctx.findItem(unitId)
+		if unit then
+			selectedItem = unit
+			renderGrid()
+		end
+		popCards() -- the cards made when the menu opened are gone by now
 		if not unit then return end
-		selectedItem = unit
-		renderGrid()
 		-- wait for the menu to finish opening and the grid to lay out
 		task.delay(0.4, function()
 			if menuFrame.Visible then scrollToSelected() end

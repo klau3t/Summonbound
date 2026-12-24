@@ -80,21 +80,18 @@ function SummonMenu.build(ctx)
 		local labelColor = UI.setRarityStroke(slot.stroke, unit.Rarity, ctx)
 		local rc = ctx.rarityColor(unit.Rarity) or labelColor
 		slot.rarityLabel.TextColor3 = rc
-		slot.glow.BackgroundColor3 = rc
-		slot.line.BackgroundColor3 = rc
+		local glow = ctx.config.RarityGlow[unit.Rarity] or rc
+		slot.glow.BackgroundColor3 = glow
+		slot.line.BackgroundColor3 = glow
+		-- Uber keeps changing colour
+		local moving = ctx.rarityValue(unit.Rarity)
+		UI.clearAnimated(slot.rarityLabel)
+		if type(moving) == "function" then UI.registerAnimated(slot.rarityLabel, moving, true) end
 
 		-- portrait
 		local hasIcon = type(unit.Icon) == "string" and unit.Icon ~= ""
-		if hasIcon then
-			slot.portrait.Image = unit.Icon
-			slot.portrait.Visible = true
-			slot.placeholder.Visible = false
-		else
-			slot.portrait.Image = ""
-			slot.portrait.Visible = false
-			slot.placeholder.Visible = true
-			slot.placeholder.Text = string.sub(tostring(unit.Name or "?"), 1, 1)
-		end
+		slot.placeholder.Visible = not UI.setUnitPicture(slot.portrait, tostring(unit.Name), hasIcon and unit.Icon or nil)
+		slot.placeholder.Text = string.sub(tostring(unit.Name or "?"), 1, 1)
 
 		-- percentage
 		slot.percentLabel.Text = percentText(unit)
@@ -177,6 +174,13 @@ function SummonMenu.build(ctx)
 		end)
 	end
 
+	local function popCards()
+		local cards = {}
+		for i, slot in ipairs(cardSlots) do cards[i] = slot.card end
+		UI.popIn(cards)
+	end
+	ctx.manager.setOpenCallback("Summon", popCards)
+
 	local function setTab(key)
 		activeTabKey = key
 		for k, b in pairs(tabButtons) do
@@ -188,7 +192,10 @@ function SummonMenu.build(ctx)
 	end
 
 	for key, b in pairs(tabButtons) do
-		b.Activated:Connect(function() setTab(key) end)
+		b.Activated:Connect(function()
+			setTab(key)
+			popCards()
+		end)
 	end
 
 	------------------------------------------------------------------

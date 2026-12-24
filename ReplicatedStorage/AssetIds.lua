@@ -39,6 +39,8 @@
 
 	ART WE MADE (upload it, then paste its id below):
 	  Currencies.*   Assets/UI/Icons/*.png   (Blender: make_icons.py, then fit_icons.py)
+	  Units.*        Assets/UI/Units/*.png   (Blender: make_units.py; keep them 1024x1024)
+	  Theme.*        Assets/UI/Manga/*.png   (make_manga_ui.py)
 	  
 	  HELLO FROM ROJO
 
@@ -201,6 +203,10 @@ AssetIds.Animations = {
 AssetIds.Theme = {
 	Studs     = 104506586853195,
 	BackArrow = 109303025437428,
+	-- Assets/UI/Manga: laid over the neon menus and the unit cards (UI.setTextures). 0 = not shown.
+	SpeedLines = 0,   -- speedlines.png
+	Sunburst   = 0,   -- sunburst.png
+	Halftone   = 0,   -- halftone_fade.png
 }
 
 ------------------------------------------------------------------

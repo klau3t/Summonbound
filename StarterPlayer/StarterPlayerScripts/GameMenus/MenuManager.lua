@@ -43,6 +43,10 @@ local TRANSITION_IN  = FADE_IN
 
 local START_SCALE = 0.8
 
+-- menus with the neon look open quicker
+local NEON_FADE = TweenInfo.new(0.15, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+local NEON_POP  = TweenInfo.new(0.18, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
+
 ------------------------------------------------------------------
 -- BACKGROUND BLUR
 ------------------------------------------------------------------
@@ -169,6 +173,7 @@ local function playHide(name, done)
 	local scale = m.scale
 	local entries, groups, strokes = snapshotTransparencies(frame)
 
+	-- every fade is in this list: finish() must run after all of them, or a late one hides its piece again
 	local tweenList = {
 		TweenService:Create(scale, SHRINK, { Scale = START_SCALE }),
 		TweenService:Create(frame, FADE_OUT, { BackgroundTransparency = 1 }),
@@ -185,12 +190,12 @@ local function playHide(name, done)
 				{ BackgroundTransparency = 1 })
 		end
 		if entry.imageOrig and entry.imageOrig < 1 then
-			TweenService:Create(entry.obj, FADE_OUT, { ImageTransparency = 1 }):Play()
+			tweenList[#tweenList + 1] = TweenService:Create(entry.obj, FADE_OUT, { ImageTransparency = 1 })
 		end
 	end
 	for _, st in ipairs(strokes) do
 		if st.orig < 1 then
-			TweenService:Create(st.obj, FADE_OUT, { Transparency = 1 }):Play()
+			tweenList[#tweenList + 1] = TweenService:Create(st.obj, FADE_OUT, { Transparency = 1 })
 		end
 	end
 
@@ -243,9 +248,11 @@ local function playShow(name)
 	local frame = m.frame
 	local scale = m.scale
 	local entries, groups, strokes = snapshotTransparencies(frame)
+	local neon = frame:GetAttribute("Neon")
+	local fadeIn = neon and NEON_FADE or FADE_IN
 
 	frame.BackgroundTransparency = 1
-	scale.Scale = START_SCALE
+	scale.Scale = neon and 0.94 or START_SCALE
 	for _, g in ipairs(groups) do
 		g.obj.GroupTransparency = 1
 	end
@@ -260,29 +267,29 @@ local function playShow(name)
 
 	frame.Visible = true
 
-	TweenService:Create(frame, FADE_IN,
+	TweenService:Create(frame, fadeIn,
 		{ BackgroundTransparency = m.origBgTransparency }):Play()
-	TweenService:Create(scale, POP_IN, { Scale = 1 }):Play()
+	TweenService:Create(scale, neon and NEON_POP or POP_IN, { Scale = 1 }):Play()
 	for _, g in ipairs(groups) do
-		TweenService:Create(g.obj, FADE_IN, { GroupTransparency = g.orig }):Play()
+		TweenService:Create(g.obj, fadeIn, { GroupTransparency = g.orig }):Play()
 	end
 	for _, entry in ipairs(entries) do
 		if entry.textOrig then
-			TweenService:Create(entry.obj, FADE_IN,
+			TweenService:Create(entry.obj, fadeIn,
 				{ TextTransparency = entry.textOrig }):Play()
 		end
 		if entry.bgOrig < 1 then
-			TweenService:Create(entry.obj, FADE_IN,
+			TweenService:Create(entry.obj, fadeIn,
 				{ BackgroundTransparency = entry.bgOrig }):Play()
 		end
 		if entry.imageOrig and entry.imageOrig < 1 then
-			TweenService:Create(entry.obj, FADE_IN,
+			TweenService:Create(entry.obj, fadeIn,
 				{ ImageTransparency = entry.imageOrig }):Play()
 		end
 	end
 	for _, st in ipairs(strokes) do
 		if st.orig < 1 then
-			TweenService:Create(st.obj, FADE_IN, { Transparency = st.orig }):Play()
+			TweenService:Create(st.obj, fadeIn, { Transparency = st.orig }):Play()
 		end
 	end
 
@@ -362,7 +369,8 @@ function MenuManager.bind(UI, key)
 	local header = frame:FindFirstChild("Header")
 	local title = header and header:FindFirstChild("Title")
 	local pop = title and title:FindFirstChild("Pop")
-	local shine = header and header:FindFirstChild("Shine")
+	local shine = header and header:FindFirstChild("Shine", true)
+	local flash = header and header:FindFirstChild("Flash", true) -- neon title: white for a moment
 	local shineGrad = shine and shine:FindFirstChildOfClass("UIGradient")
 	local close = header and header:FindFirstChild("Close")
 	if close and close:IsA("GuiButton") then
@@ -375,6 +383,10 @@ function MenuManager.bind(UI, key)
 
 	local fx = {}
 	function fx.onShow()
+		if flash then
+			flash.BackgroundTransparency = 0
+			TweenService:Create(flash, TweenInfo.new(0.3), { BackgroundTransparency = 1 }):Play()
+		end
 		if pop then
 			pop.Scale = 0.4
 			TweenService:Create(pop,
@@ -383,7 +395,17 @@ function MenuManager.bind(UI, key)
 		end
 		shineStart = os.clock() + 0.15
 	end
+	local halo = frame:FindFirstChild("Halo1")
+	local sparks = frame:FindFirstChild("Sparks")
 	function fx.update(t)
+		if halo then halo.Border.Transparency = 0.76 + 0.09 * math.sin(t * 2.2) end
+		if sparks then
+			for i, spark in ipairs(sparks:GetChildren()) do
+				local up = (t * (0.05 + i % 5 * 0.014) + i * 0.618) % 1
+				spark.Position = UDim2.fromScale((i * 0.382) % 1 + 0.012 * math.sin(t + i), 1 - up)
+				spark.BackgroundTransparency = 0.35 + 0.65 * up
+			end
+		end
 		if not shineGrad then return end
 		local since = t - shineStart
 		if since >= SHINE_PERIOD then

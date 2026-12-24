@@ -178,6 +178,11 @@ Config.RarityColors = {
 	end,
 }
 
+-- Light behind a unit on its card, for rarities whose own colour keeps changing.
+Config.RarityGlow = {
+	Uber = Color3.fromRGB(255, 70, 200),
+}
+
 Config.DifficultyColors = {
 	Easy      = Color3.fromRGB(0, 255, 0),
 	Medium    = Color3.fromRGB(255, 146, 12),

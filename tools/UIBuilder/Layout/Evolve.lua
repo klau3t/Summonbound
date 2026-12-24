@@ -8,7 +8,7 @@ function Evolve.build(S, screen, templates, env)
 	local C, Seq = S.C, S.Seq
 	local LEFT = Enum.TextXAlignment.Left
 	Common.templates(S, templates)
-	local _, content = S.menu(screen, "Evolve", "EVOLVE")
+	local _, content = S.menu(screen, "Evolve", "EVOLVE", { neon = true })
 	local PC, PHONE = { 170, 195, 1580, 815 }, { 0, 0, 760, 280 }
 
 	------------------------------------------------------------------
@@ -51,10 +51,11 @@ function Evolve.build(S, screen, templates, env)
 	local mystery = Common.portrait(S, one, "Mystery", { 1247, 219, 480, 768 }, { 576, 6, 176, 268 }, {
 		icon = { { 1262, 270, 450, 520 }, { 8, 30, 160, 116 } },
 		name = { { 1262, 804, 450, 54 }, { 8, 152, 160, 44 } },
-		rarity = { { 1262, 860, 450, 40 }, { 4, 200, 168, 20 } },
+		rarity = { { 1262, 860, 450, 40 }, { 4, 197, 168, 24 } },
 	})
 	mystery.Glow.BackgroundColor3 = C.Pink
 	mystery.ItemName.TextWrapped = true
+	S.corner(S.frame(mystery, "Flash", { BackgroundColor3 = S.White, ZIndex = 20 }), 8)
 
 	------------------------------------------------------------------
 	-- TEMPLATE  NeedRow: Tile (Icon, Label), Title, Have, Check, Outline (green or red)

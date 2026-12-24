@@ -193,6 +193,7 @@ if not (screen and screen:IsA("ScreenGui")) then
 	return
 end
 UI.init(screen)
+UI.setTextures(screen)
 UI.reactTree(screen)
 
 local hud = UI.get("HUD")

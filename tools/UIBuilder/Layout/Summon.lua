@@ -10,9 +10,10 @@ local function card(S, content, name, pc, phone, big)
 	local C = S.C
 	local x, y, w, h = table.unpack(pc)
 	local pw, ph = phone[3], phone[4]
-	local c = S.put(S.frame(content, name, {
-		BackgroundTransparency = 0, BackgroundColor3 = C.Deep, ZIndex = 12,
-	}), pc, phone)
+	local c = S.frame(content, name, { BackgroundTransparency = 0, BackgroundColor3 = C.Deep, ZIndex = 12 })
+	c:SetAttribute("Centered", true) -- pops in from its middle
+	S.put(c, pc, phone)
+	S.new("UIScale", { Name = "ReactScale" }, c)
 	S.corner(c, 8)
 
 	-- picture part: rarity light behind the unit
@@ -21,12 +22,13 @@ local function card(S, content, name, pc, phone, big)
 	local art = S.put(S.frame(c, "Art", { ZIndex = 12, ClipsDescendants = true }), { x, y, w, artH }, { 0, 0, pw, artPh })
 	local glow = S.frame(art, "Glow", { BackgroundTransparency = 0, BackgroundColor3 = C.Violet, ZIndex = 12 })
 	S.new("UIGradient", { Name = "Shape", Rotation = -90, Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(1, 0.9),
+		NumberSequenceKeypoint.new(0, 0.2), NumberSequenceKeypoint.new(1, 0.92),
 	}) }, glow)
+	S.texture(art, big and "Sunburst" or "SpeedLines", { ImageTransparency = big and 0.86 or 0.7, ZIndex = 12 })
 	S.new("ImageLabel", {
 		Name = "Portrait", BackgroundTransparency = 1, Image = "", ScaleType = Enum.ScaleType.Fit,
-		Position = UDim2.fromScale(0.04, 0.04), Size = UDim2.fromScale(0.92, 0.96), ZIndex = 13,
-	}, art)
+		AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 1), Size = UDim2.fromScale(0.96, 0.98), ZIndex = 13,
+	}, art):SetAttribute("FullBody", big == true)
 	S.text(art, "Placeholder", "?", {
 		Position = UDim2.fromScale(0.1, 0.1), Size = UDim2.fromScale(0.8, 0.8), ZIndex = 13,
 	}, "glow", big and 150 or 90)
@@ -38,7 +40,7 @@ local function card(S, content, name, pc, phone, big)
 	local rows = big and { { 14, 38 }, { 52, 28 }, { 82, 60 } } or { { 7, 25 }, { 32, 19 }, { 51, 36 } }
 	for i, row in ipairs({ { "UnitName", "Unit name", "name" }, { "RarityText", "RARITY", "label" }, { "Chance", "1%", "value" } }) do
 		S.put(S.text(c, row[1], row[2], { ZIndex = 13 }, row[3], rows[i][2]),
-			{ x + 8, t + rows[i][1], w - 16, rows[i][2] }, { 2, artPh + (i - 1) * 15, pw - 4, 16 })
+			{ x + 8, t + rows[i][1], w - 16, rows[i][2] }, i == 1 and { 2, artPh - 1, pw - 4, 18 } or { 2, artPh + (i - 1) * 15, pw - 4, 16 })
 	end
 
 	local rs = S.new("UIStroke", {
@@ -51,7 +53,7 @@ end
 function Summon.build(S, screen, templates, env)
 	local C, Seq = S.C, S.Seq
 	Common.templates(S, templates)
-	local _, content = S.menu(screen, "Summon", "SUMMON")
+	local _, content = S.menu(screen, "Summon", "SUMMON", { neon = true })
 
 	-- on phones the tabs sit in the title bar, to leave room for the cards
 	for i, key in ipairs({ "Gems", "Coins" }) do
@@ -71,13 +73,13 @@ function Summon.build(S, screen, templates, env)
 			{ 295 + col * 155, 32 + row * 98, 147, 92 })
 	end
 
-	for i, color in ipairs({ Seq.Cool, Seq.Purple, Seq.Gold }) do
+	for i = 1, 3 do -- green: it buys something
 		local x = 199 + (i - 1) * 517
-		local b = S.put(S.button(content, "Option" .. i, "SUMMON x1", { ZIndex = 13 }, { fill = color, maxSize = 44 }),
+		local b = S.put(S.button(content, "Option" .. i, "SUMMON x1", { ZIndex = 13 }, { fill = Seq.Go, maxSize = 44 }),
 			{ x, 875, 492, 108 }, { 8 + (i - 1) * 251, 230, 242, 46 })
 		local label = b.Label
 		label.TextXAlignment = Enum.TextXAlignment.Left
-		S.put(label, { x + 26, 890, 296, 78 }, { 8, 6, 140, 34 })
+		S.put(label, { x + 26, 890, 258, 78 }, { 8, 6, 140, 34 })
 		S.put(S.text(b, "Cost", "50", { TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 15 }, "value", 38),
 			{ x + 360, 895, 104, 68 }, { 176, 8, 58, 30 })
 	end
