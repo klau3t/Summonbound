@@ -30,11 +30,11 @@ end
 
 -- ITEM CARD: a unit, item or cosmetic in a grid. ItemBase:renderCard fills it in.
 --   XpPill   "+125 XP" (Upgrade menu)       Shade   dark cover with a word on it
-function Common.itemCard(S, templates)
+function Common.itemCard(S, parent, name)
 	local C = S.C
 	local card = S.new("TextButton", {
-		Name = "ItemCard", Text = "", AutoButtonColor = false, BackgroundTransparency = 1, BorderSizePixel = 0,
-	}, templates)
+		Name = name or "ItemCard", Text = "", AutoButtonColor = false, BackgroundTransparency = 1, BorderSizePixel = 0,
+	}, parent)
 	local W, H, PW, PH = 190, 246, 120, 114
 	S.box(card, { 0, 0, W, H }, { PW, PH })
 	local fill = S.frame(card, "Fill", { BackgroundTransparency = 0, BackgroundColor3 = C.Deep })
@@ -82,6 +82,7 @@ function Common.itemCard(S, templates)
 	S.put(S.text(shade, "Label", "FAVORITE", { TextColor3 = C.Pale, ZIndex = 6 }, "head", 26),
 		{ 8, 95, W - 16, 40 }, { 4, 40, PW - 8, 20 })
 	S.reactive(card, 8)
+	return card
 end
 
 -- A big picture of a unit. Same pieces as an ItemCard, so ItemBase:fillCard fills it in.

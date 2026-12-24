@@ -13,7 +13,7 @@
 	----------------------------------------------------------------------------------
 	PLAY LEVEL   see ReplicatedStorage/StageConfig
 	QUEST        see ReplicatedStorage/NPCQuestConfig
-	TELEPORT     { Name = "", Part = "PartNameInTeleportFolder" }   or   { Name = "", Position = Vector3.new(0, 10, 0) }
+	TELEPORT     { Name = "", Part = "PartNameInWorkspace" }   or   { Name = "", Menu = "Play" }
 	DAILY        see ReplicatedStorage/DailyConfig
 
 	Rarity names: Common, Uncommon, Rare, Epic, Legendary, Mythical, Uber, Unknown.
@@ -30,7 +30,6 @@ local Config = {}
 -- GENERAL
 ------------------------------------------------------------------
 Config.MaxPartySize = 4
-Config.TeleportFolder = "TeleportPoints"   -- Folder in Workspace holding your teleport Parts
 
 ------------------------------------------------------------------
 -- CURRENCIES  (HUD, bottom-left)
@@ -62,11 +61,16 @@ Config.MainUnits = {
 Config.Play = require(ReplicatedStorage:WaitForChild("StageConfig"))
 
 ------------------------------------------------------------------
--- TELEPORT MENU
+-- TELEPORT MENU (Warp)
+-- Part: the name of a Part or Model anywhere in Workspace. Menu: opens that menu instead.
+-- The Name also picks the row's colours (Look_<Name> in Templates/WarpRow).
 ------------------------------------------------------------------
 Config.Teleports = {
-	-- { Name = "", Part = "" },
-	-- { Name = "", Position = Vector3.new(0, 10, 0) },
+	{ Name = "Summon", Part = "SummonPad" },
+	{ Name = "Play",   Menu = "Play" },
+	-- { Name = "Raids", ... } once there are raids
+	{ Name = "Traits", Part = "PassivePad" },
+	{ Name = "Evolve", Menu = "Evolve" },
 }
 
 ------------------------------------------------------------------

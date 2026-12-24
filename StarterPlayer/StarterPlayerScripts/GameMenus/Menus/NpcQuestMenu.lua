@@ -20,7 +20,7 @@
 
 	LAYOUT (StarterGui > GameMenus)
 	  NpcDialogue/NameTag/Label, TextArea (Dialogue, Detail, Close), Choices, Portrait
-	  HUD/QuestTracker            copies of Templates/TrackerCard (+ TrackerLine)
+	  HUD/QuestTracker            Header, Quest1..3 (QuestName, Count, Bar)
 	  Choice buttons are copies of Templates/Choice (Look_Accept, Look_TurnIn).
 ]]
 
@@ -366,24 +366,28 @@ function NpcQuestMenu.build(ctx)
 	------------------------------------------------------------------
 	local tracker = UI.get("HUD/QuestTracker")
 
+	local rows = {}
+	for i = 1, 3 do rows[i] = UI.get("Quest" .. i, tracker) end
+
 	local function renderTracker(list_)
-		UI.clearList(tracker)
 		tracker.Visible = #list_ > 0
-
-		for i, t in ipairs(list_) do
-			local card = UI.clone("TrackerCard", tracker, { LayoutOrder = i })
-			local border = card:FindFirstChild("Border")
-			if border and t.ready then
-				border.Color = border:GetAttribute("ReadyColor") or C.Green
-			end
-			local title = UI.get("Title", card)
-			title.Text = (t.ready and "✓ " or "") .. t.name
-			if t.ready then title.TextColor3 = C.Green end
-
-			for j, o in ipairs(t.objectives) do
-				local line = UI.clone("TrackerLine", card, { LayoutOrder = j })
-				line.Text = string.format("%s  %d/%d", o.text, o.progress, o.goal)
-				if o.progress >= o.goal then line.TextColor3 = C.Green end
+		local shown = table.clone(list_)
+		table.sort(shown, function(a, b)
+			if a.ready ~= b.ready then return a.ready == true end
+			return table.find(list_, a) < table.find(list_, b)
+		end)
+		for i, row in ipairs(rows) do
+			local quest = shown[i]
+			row.Visible = quest ~= nil and not (UI.isPhone and i > 2)
+			if quest then
+				-- the first thing left to do, or the last one when all is done
+				local todo = quest.objectives[#quest.objectives]
+				for _, o in ipairs(quest.objectives) do
+					if o.progress < o.goal then todo = o break end
+				end
+				row.QuestName.Text = quest.ready and quest.name or todo.text
+				row.Count.Text = quest.ready and "Done" or math.min(todo.progress, todo.goal) .. " / " .. todo.goal
+				row.Bar.Fill.Size = UDim2.fromScale(math.min(todo.progress / math.max(todo.goal, 1), 1), 1)
 			end
 		end
 	end

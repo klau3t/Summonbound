@@ -1,5 +1,4 @@
--- NPC dialogue box (bottom of the screen) + quest tracker (top-right of the HUD).
--- Templates: Choice, TrackerCard, TrackerLine.
+-- NPC dialogue box (bottom of the screen). Template: Choice.
 local NpcDialogue = {}
 
 local BOX_H = 220
@@ -114,20 +113,6 @@ function NpcDialogue.build(S, screen, templates, env)
 	})
 
 	------------------------------------------------------------------
-	-- QUEST TRACKER (in the HUD, top-right, below the currency pills' row)
-	------------------------------------------------------------------
-	local hud = screen:FindFirstChild("HUD") or screen
-	local tracker = S.frame(hud, "QuestTracker", {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(0.988, 0, 0, 70),
-		Size = UDim2.fromOffset(260, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
-		Visible = false,
-		ZIndex = 5,
-	})
-	S.list(tracker, UDim.new(0, 6), { HorizontalAlignment = Enum.HorizontalAlignment.Right })
-
-	------------------------------------------------------------------
 	-- TEMPLATES
 	------------------------------------------------------------------
 	-- Choice: Look_Accept (green), Look_TurnIn (pink/orange)
@@ -135,45 +120,6 @@ function NpcDialogue.build(S, screen, templates, env)
 		fill = Seq.Dark, border = Seq.Neon, thickness = 1.5,
 		looks = { Accept = Seq.Go, TurnIn = Seq.Hot }, cut = 8, maxSize = 20, textStroke = false,
 	})
-
-	-- TrackerCard: Title + one TrackerLine per objective; Border turns green when ready
-	local card = S.frame(templates, "TrackerCard", {
-		Size = UDim2.fromOffset(260, 0),
-		AutomaticSize = Enum.AutomaticSize.Y,
-		BackgroundTransparency = 0.1,
-		BackgroundColor3 = C.Navy2,
-		ZIndex = 5,
-	})
-	S.corner(card, 6)
-	local st = S.new("UIStroke", { Name = "Border", Color = C.Violet, Thickness = 2, Transparency = 0.1,
-		ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, card)
-	st:SetAttribute("ReadyColor", C.Green)
-	S.pad(card, 10, 7)
-	S.list(card, UDim.new(0, 2))
-	S.new("TextLabel", {
-		Name = "Title",
-		BackgroundTransparency = 1,
-		Size = UDim2.new(1, 0, 0, 22),
-		Text = "Quest name",
-		TextColor3 = C.Yellow,
-		FontFace = S.Font.Bangers,
-		TextSize = 22,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextTruncate = Enum.TextTruncate.AtEnd,
-		ZIndex = 6,
-	}, card)
-	S.new("TextLabel", {
-		Name = "TrackerLine",
-		BackgroundTransparency = 1,
-		Size = UDim2.new(1, 0, 0, 17),
-		Text = "Slimes  3/10",
-		TextColor3 = C.Lavender,
-		FontFace = S.Font.Bold,
-		TextSize = 14,
-		TextXAlignment = Enum.TextXAlignment.Left,
-		TextTruncate = Enum.TextTruncate.AtEnd,
-		ZIndex = 6,
-	}, templates)
 end
 
 return NpcDialogue

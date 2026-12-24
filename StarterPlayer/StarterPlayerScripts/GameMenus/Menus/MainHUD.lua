@@ -4,22 +4,13 @@
 	Makes the HUD in the GameMenus ScreenGui work (the look is in the
 	ScreenGui: StarterGui > GameMenus > HUD).
 
-	  HUD/Nav/Play, Party, Teleport, Quests   open their menus (text only, no icons)
-	  HUD/Currencies/<Name>                    live values (a row per currency in
-	                                           MenuConfig.Currencies; missing rows are
-	                                           copied from Templates/CurrencyRow)
-	  HUD/InventoryButton                      opens the inventory
-	  HUD/Units/Slot1..3                       equipped units
+	  HUD/Nav/Play, Inventory, Warp, Quests   open their menus
+	  HUD/Currencies/<Name>                    live values, one per MenuConfig.Currencies
+	  HUD/Units/Slot1..3                       equipped units (ItemCard pieces, filled by
+	                                           ItemBase:fillCard), + when empty
 
-	UNIT SLOT OUTLINES  (each slot's "RarityStroke")
-	  Common, Uncommon : constant gradient outline (MenuConfig.RarityOutline),
-	                 or a rarity frame image if MenuConfig.RarityFrames has one.
-	  Rare         : blue outline + twinkling sparkles
-	  Epic         : purple outline + soft glow
-	  Legendary    : shiny metallic gold outline, sweeping shimmer + sheen, glints
-	  Mythical     : red flame licks around the slot + rising sparks
-	  Uber         : rainbow trails chasing each other around the outline
-	  Unknown      : TV glitch (RGB-split ghosts, slices, blocks, scanline)
+	Rare and up have an animated outline from RarityFX. Common and Uncommon have a constant
+	one, or a frame picture if MenuConfig.RarityFrames has one.
 
 	The effects live in the shared GameMenus/RarityFX module (also used by the
 	passive menu and the inspect overlay). Only slots holding an animated
@@ -32,10 +23,9 @@ local RarityFX = require(script.Parent.Parent:WaitForChild("RarityFX"))
 
 local MainHUD = {}
 
-local DEFAULT_EMOJI = { Gems = "💎", Coins = "🪙", Tickets = "🎟️" }
-
 function MainHUD.build(ctx)
 	local UI      = ctx.ui
+	local C       = UI.Colors
 	local player  = ctx.player
 	local manager = ctx.manager
 	local config  = ctx.config
@@ -43,70 +33,25 @@ function MainHUD.build(ctx)
 	------------------------------------------------------------------
 	-- NAV
 	------------------------------------------------------------------
-	local NAV = { Play = "Play", Party = "Party", Teleport = "Teleport", Quests = "Quest" }
-	for buttonName, menu in pairs(NAV) do
-		local b = UI.find("HUD/Nav/" .. buttonName)
-		if b and b:IsA("GuiButton") then
-			b.Activated:Connect(function() manager.toggle(menu) end)
-		end
-	end
-
-	-- nav buttons are text only: hide the GUI's icon badge and center the label
-	for buttonName in pairs(NAV) do
-		local icon = UI.find("HUD/Nav/" .. buttonName .. "/Icon")
-		local label = UI.find("HUD/Nav/" .. buttonName .. "/Label")
-		if icon then icon.Visible = false end
-		if label then
-			label.AnchorPoint = Vector2.new(0.5, 0.5)
-			label.Position = UDim2.fromScale(0.5, 0.5)
-		end
+	for buttonName, menu in pairs({ Play = "Play", Inventory = "Inventory", Warp = "Teleport", Quests = "Quest" }) do
+		UI.get("HUD/Nav/" .. buttonName).Activated:Connect(function()
+			if menu == "Inventory" then ctx.fireRemote("OpenInventory") end
+			manager.toggle(menu)
+		end)
 	end
 
 	------------------------------------------------------------------
 	-- CURRENCIES
 	------------------------------------------------------------------
-	local stats = UI.get("HUD/Currencies")
-	for i, c in ipairs(ctx.asTable(config.Currencies)) do
-		local cname = tostring(c.Name or "?")
-		local row = stats:FindFirstChild(cname)
-		if not row then
-			row = UI.clone("CurrencyRow", stats, { Name = cname, LayoutOrder = i }) -- sized like the template
-			local n = row:FindFirstChild("CurrencyName")
-			if n then n.Text = string.upper(cname) end
-		end
-
-		-- icon: c.Icon (AssetIds.Currencies through MenuConfig) or an emoji
-		local icon = row:FindFirstChild("Icon")
-		local image = icon and icon:FindFirstChild("Image")
-		local emoji = icon and icon:FindFirstChild("Emoji")
-		local iconId = type(c.Icon) == "string" and c.Icon:match("^rbxassetid://%d+$") and c.Icon or nil
-		if image then
-			image.Image = iconId or ""
-			image.Visible = iconId ~= nil
-		end
-		if emoji then
-			emoji.Visible = iconId == nil
-			emoji.Text = tostring(c.Emoji or DEFAULT_EMOJI[cname] or emoji.Text)
-		end
-
-		local value = row:FindFirstChild("Value")
+	for _, c in ipairs(ctx.asTable(config.Currencies)) do
+		local row = UI.get("HUD/Currencies/" .. c.Name)
+		row.Icon.Image = c.Icon or ""
 		local function refresh()
-			local v = player:GetAttribute(cname)
-			if type(v) ~= "number" then v = 0 end
-			if value then value.Text = ctx.commas(v) end
+			row.Value.Text = ctx.commas(tonumber(player:GetAttribute(c.Name)) or 0)
 		end
 		refresh()
-		player:GetAttributeChangedSignal(cname):Connect(refresh)
+		player:GetAttributeChangedSignal(c.Name):Connect(refresh)
 	end
-
-	------------------------------------------------------------------
-	-- INVENTORY BUTTON
-	------------------------------------------------------------------
-	local inv = UI.get("HUD/InventoryButton")
-	inv.Activated:Connect(function()
-		ctx.fireRemote("OpenInventory")
-		manager.toggle("Inventory")
-	end)
 
 	------------------------------------------------------------------
 	-- UNIT SLOTS
@@ -123,113 +68,58 @@ function MainHUD.build(ctx)
 		return id
 	end
 
-	-- the slot's look when empty (exactly as it is in the ScreenGui)
-	local function rememberEmptyLook(slot)
-		local g = slot.stroke:FindFirstChildOfClass("UIGradient")
-		slot.empty = {
-			strokeColor = slot.stroke.Color,
-			gradient = g and g.Color,
-			gradientRotation = g and g.Rotation,
-			glow = slot.glow and slot.glow.BackgroundColor3,
-			sub = slot.sub and slot.sub.TextColor3,
-		}
+	local function clearRarity(slot)
+		if slot.fx then slot.fx:destroy() end
+		slot.fx = nil
+		slot.card.RarityFrame.Visible = false
+		slot.stroke.Enabled = true
 	end
 
-	local function applyRarity(slot, rarity)
-		-- Don't rebuild (and restart animations) if nothing changed.
-		local key = rarity or ""
-		if slot.appliedKey == key then return end
-		slot.appliedKey = key
-
-		if slot.fxHandle then
-			slot.fxHandle:destroy()
-			slot.fxHandle = nil
-		end
-
-		if not rarity then
-			if slot.frameImage then slot.frameImage.Visible = false end
-			local g = slot.stroke:FindFirstChildOfClass("UIGradient")
-			slot.stroke.Enabled = true
-			slot.stroke.Color = slot.empty.strokeColor
-			if g then
-				g.Enabled = slot.empty.gradient ~= nil
-				if slot.empty.gradient then
-					g.Color = slot.empty.gradient
-					g.Rotation = slot.empty.gradientRotation
-				end
-			end
-			if slot.glow and slot.empty.glow then slot.glow.BackgroundColor3 = slot.empty.glow end
-			if slot.sub and slot.empty.sub then slot.sub.TextColor3 = slot.empty.sub end
+	local function applySlot(slot, item, isPending)
+		local card = slot.card
+		card.SelectedRing.Visible = isPending
+		card.Plus.Visible = item == nil
+		if not item then
+			slot.key = nil
+			clearRarity(slot)
+			local gradient = slot.stroke:FindFirstChildOfClass("UIGradient")
+			if gradient then gradient:Destroy() end
+			slot.stroke.Color = C.Stroke
+			card.Glow.BackgroundColor3 = C.Stroke
+			card.Icon.Visible, card.Initial.Visible, card.Level.Visible = false, false, false
+			card.ItemName.Text = isPending and "PICK A UNIT" or "EMPTY"
+			card.RarityText.Text = ""
+			UI.clearAnimated(card.RarityText)
 			return
 		end
 
-		local labelColor = UI.setRarityStroke(slot.stroke, rarity, ctx)
-		slot.stroke.Enabled = true
-
-		if RarityFX.isAnimated(rarity) then
-			-- Animated tier: effects replace images / constant outline
-			if slot.frameImage then slot.frameImage.Visible = false end
-			slot.fxHandle = RarityFX.attach(slot.card, slot.stroke, rarity, { zIndex = 5 })
+		-- only redo it (and restart its animation) when something changed
+		local key = table.concat({ tostring(item:getId()), tostring(item:getLevel()), tostring(item.Rarity), item:getName() }, "/")
+		if slot.key == key then return end
+		slot.key = key
+		clearRarity(slot)
+		item:fillCard(ctx, card)
+		card.Equipped.Visible = false
+		if RarityFX.isAnimated(item.Rarity) then
+			slot.fx = RarityFX.attach(card, slot.stroke, item.Rarity, { zIndex = 5 })
 		else
-			local image = getFrameImage(rarity)
-			if image and slot.frameImage then
-				slot.frameImage.Image = image
-				slot.frameImage.Visible = true
-				slot.stroke.Enabled = false
-			elseif slot.frameImage then
-				slot.frameImage.Visible = false
-			end
+			local image = getFrameImage(item.Rarity)
+			card.RarityFrame.Image = image or ""
+			card.RarityFrame.Visible = image ~= nil
+			slot.stroke.Enabled = image == nil
 		end
-
-		local col = ctx.rarityColor(rarity) or labelColor
-		if slot.glow then slot.glow.BackgroundColor3 = col end
-		if slot.sub then slot.sub.TextColor3 = col end
-	end
-
-	local function applySlotData(slot, item, isPending)
-		if item then
-			local name = "Unnamed"
-			if type(item.getName) == "function" then
-				name = item:getName()
-			end
-			slot.name.Text = name
-			applyRarity(slot, item.Rarity)
-			local level = type(item.getLevel) == "function" and item:getLevel() or nil
-			if slot.sub then
-				slot.sub.Text = (level and ("LV " .. tostring(level) .. "  ·  ") or "")
-					.. string.upper(tostring(item.Rarity or ""))
-			end
-		else
-			slot.name.Text = isPending and "SELECT A UNIT..." or "EMPTY"
-			if slot.sub then slot.sub.Text = "EQUIP A UNIT" end
-			applyRarity(slot, nil)
-		end
-		if slot.plus then slot.plus.Visible = item == nil end
-		if slot.pending then slot.pending.Visible = isPending == true end
 	end
 
 	local function refreshSlotsFromState()
 		local pendingSlot = ctx.unitSlots.getPending()
 		for i, slot in ipairs(unitSlots) do
-			applySlotData(slot, ctx.unitSlots.get(i), pendingSlot == i)
+			applySlot(slot, ctx.unitSlots.get(i), pendingSlot == i)
 		end
 	end
 
 	for i = 1, ctx.numUnitSlots do
 		local card = UI.get("HUD/Units/Slot" .. i)
-		local slot = {
-			card = card,
-			stroke = UI.get("RarityStroke", card),
-			glow = card:FindFirstChild("Glow"),
-			frameImage = card:FindFirstChild("RarityFrame"),
-			name = UI.get("UnitName", card),
-			sub = card:FindFirstChild("Sub"),
-			plus = card:FindFirstChild("Plus"),
-			pending = card:FindFirstChild("PendingRing"),
-			appliedKey = false,
-		}
-		rememberEmptyLook(slot)
-		unitSlots[i] = slot
+		unitSlots[i] = { card = card, stroke = UI.get("RarityStroke", card) }
 
 		-- Clicking a slot takes you to that unit in your inventory (selected,
 		-- scrolled into view, details open). An empty slot just opens the
