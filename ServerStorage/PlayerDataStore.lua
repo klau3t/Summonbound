@@ -25,6 +25,9 @@
 	  * Loads and saves retry a few times.
 	  * Session locks are skipped in Studio and ignored when they belong to
 	    this same server, so quick stop/start cycles can't lock you out.
+	  * The lock is only ever changed with UpdateAsync (one atomic step), is
+	    renewed while the player is in the game, and is only given up by the
+	    server that owns it. A server that loses the lock stops saving.
 	  * On shutdown (Studio Stop / Team Test closing) every player is saved
 	    and the server waits for in-flight saves before it closes.
 	  * EquippedSlots is saved with STRING keys ("1","2","3"). A table like
@@ -49,6 +52,7 @@ local SESSION_LOCK_FORMAT = "session_%d"
 local DATA_KEY_FORMAT = "player_%d"
 
 local LOCK_TIMEOUT = 60            -- seconds before another server's lock is considered stale
+local LOCK_RENEW = 20              -- seconds between renewals while the player is here
 local MAX_ATTEMPTS = 3             -- DataStore retries
 local SHUTDOWN_WAIT = 25           -- seconds BindToClose waits for saves
 
@@ -61,7 +65,8 @@ local lockStore = DataStoreService:GetDataStore("PlayerDataLocks_v1")
 local cache     = {}
 local locked    = {}
 local dirty     = {}
-local releasing = {}
+local lockTime  = {}   -- [player] = os.time() when we last confirmed we own the lock
+local releasing = {}   -- [userId] = true while that player's last save is being written
 local pendingReleases = 0
 
 ------------------------------------------------------------------
@@ -209,36 +214,79 @@ end
 ------------------------------------------------------------------
 -- SESSION LOCK
 ------------------------------------------------------------------
+local function lockKey(userId)
+	return string.format(SESSION_LOCK_FORMAT, userId)
+end
+
+-- Runs decide(currentLock) inside one UpdateAsync. decide returns the new lock, or nil
+-- to leave it alone. Returns true (written), false (left alone) or nil (DataStore error).
+local function updateLock(userId, decide)
+	local wrote = false
+	local ok = attempt(function()
+		lockStore:UpdateAsync(lockKey(userId), function(current)
+			local new = decide(type(current) == "table" and current or {})
+			wrote = new ~= nil
+			return new
+		end)
+	end)
+	if not ok then return nil end
+	return wrote
+end
+
 local function acquireLock(userId)
 	if IS_STUDIO and SKIP_LOCK_IN_STUDIO then
 		return true
 	end
-
-	local key = string.format(SESSION_LOCK_FORMAT, userId)
-	local ok, result = attempt(function() return lockStore:GetAsync(key) end)
-	if not ok then return false end
-
-	local now = os.time()
-	if type(result) == "table" then
-		local heldByOther = result.job ~= game.JobId
-		local fresh = (now - (result.time or 0)) < LOCK_TIMEOUT
-		if heldByOther and fresh then
-			return false
+	return updateLock(userId, function(lock)
+		local now = os.time()
+		if lock.job and lock.job ~= game.JobId and now - (lock.time or 0) < LOCK_TIMEOUT then
+			return nil
 		end
-	end
-
-	pcall(function()
-		lockStore:SetAsync(key, { time = now, job = game.JobId })
-	end)
-	return true
+		return { time = now, job = game.JobId }
+	end) == true
 end
 
+-- Only gives up a lock this server owns. No job and time 0 = free for anyone.
 local function releaseLock(userId)
 	if IS_STUDIO and SKIP_LOCK_IN_STUDIO then
 		return
 	end
-	local key = string.format(SESSION_LOCK_FORMAT, userId)
-	pcall(function() lockStore:RemoveAsync(key) end)
+	updateLock(userId, function(lock)
+		if lock.job ~= game.JobId then return nil end
+		return { time = 0 }
+	end)
+end
+
+-- True while this server may still write the player's save. Renews the lock when it is
+-- due. If another server took it, saving stops so its newer data is never overwritten.
+local function keepLock(player)
+	if IS_STUDIO and SKIP_LOCK_IN_STUDIO then
+		return true
+	end
+	if os.time() - lockTime[player] < LOCK_RENEW then
+		return true
+	end
+	local startedAt = os.time()
+	local renewed = updateLock(player.UserId, function(lock)
+		if lock.job ~= game.JobId then return nil end
+		return { time = os.time(), job = game.JobId }
+	end)
+	if not lockTime[player] then
+		return false -- they left while we were asking
+	end
+	if renewed then
+		lockTime[player] = startedAt
+		return true
+	end
+	if renewed == nil then
+		-- DataStore trouble: nobody can take the lock until it goes stale
+		return os.time() - lockTime[player] < LOCK_TIMEOUT
+	end
+	locked[player] = false
+	dirty[player] = false
+	setStatus(player, "temporary", "Your save is open on another server. Rejoin to keep playing safely", 0)
+	warn("[PlayerDataStore] Lost the save lock for " .. player.Name .. ". Nothing more will be saved this session.")
+	return false
 end
 
 ------------------------------------------------------------------
@@ -417,12 +465,19 @@ function PlayerDataStore.load(player)
 
 	local userId = player.UserId
 
+	-- Rejoined this same server: let the last session finish saving first.
+	while releasing[userId] do
+		task.wait(0.1)
+	end
+
 	-- Arriving from another place of this experience, the old server may still
 	-- be releasing the save. Give it a few seconds before giving up.
+	local lockedAt = os.time()
 	local gotLock = acquireLock(userId)
 	for _ = 1, 6 do
 		if gotLock or not player.Parent then break end
 		task.wait(2)
+		lockedAt = os.time()
 		gotLock = acquireLock(userId)
 	end
 	if not gotLock then
@@ -458,6 +513,7 @@ function PlayerDataStore.load(player)
 	end
 
 	cache[player]  = stored
+	lockTime[player] = lockedAt
 	locked[player] = true
 	dirty[player]  = false
 
@@ -504,6 +560,7 @@ function PlayerDataStore.save(player)
 	if not locked[player] then return end
 	local data = cache[player]
 	if not data then return end
+	if not keepLock(player) or not locked[player] then return end
 	if saveToStore(player.UserId, data) then
 		dirty[player] = false
 		setStatus(player, "saved", "", #data.Inventory.Units)
@@ -514,19 +571,21 @@ function PlayerDataStore.save(player)
 end
 
 function PlayerDataStore.release(player)
-	if releasing[player] then return end
-	releasing[player] = true
+	local userId = player.UserId
+	if releasing[userId] then return end
+	releasing[userId] = true
 	pendingReleases += 1
 
 	if locked[player] then
 		PlayerDataStore.save(player)
-		releaseLock(player.UserId)
+		releaseLock(userId)
 	end
 	cache[player]  = nil
 	locked[player] = nil
 	dirty[player]  = nil
+	lockTime[player] = nil
 
-	releasing[player] = nil
+	releasing[userId] = nil
 	pendingReleases -= 1
 end
 
@@ -539,6 +598,20 @@ task.spawn(function()
 		for player, isDirty in pairs(dirty) do
 			if isDirty and player.Parent then
 				task.spawn(PlayerDataStore.save, player)
+			end
+		end
+	end
+end)
+
+------------------------------------------------------------------
+-- LOCK RENEWAL  (the lock goes stale after LOCK_TIMEOUT seconds)
+------------------------------------------------------------------
+task.spawn(function()
+	while true do
+		task.wait(LOCK_RENEW)
+		for player, isLocked in pairs(locked) do
+			if isLocked and player.Parent then
+				task.spawn(keepLock, player)
 			end
 		end
 	end

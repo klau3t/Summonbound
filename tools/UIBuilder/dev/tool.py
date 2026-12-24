@@ -29,7 +29,7 @@ def long_str(s):
 
 def collect_sources():
     sources = {}
-    for base in ("ReplicatedStorage", "StarterPlayer/StarterPlayerScripts", "tools/UIBuilder"):
+    for base in ("ReplicatedStorage", "ServerStorage", "ServerScriptService", "StarterPlayer/StarterPlayerScripts", "tools/UIBuilder"):
         for root, _, files in os.walk(os.path.join(REPO, base)):
             if "/dev" in root.replace(os.sep, "/"):
                 continue
@@ -165,6 +165,7 @@ def run_bundle(scenario_src, extra_header=""):
     parts.append("local REMOTES = {" + ",".join(json.dumps(r) for r in remotes) + "}\n")
     parts.append("local PLAYER_ATTRS = {" + ",".join("[%s]=%s" % (json.dumps(k), json.dumps(v)) for k, v in attrs.items()) + "}\n")
     parts.append(open(os.path.join(HERE, "driver.luau")).read())
+    parts.append("\n" + open(os.path.join(HERE, "server.luau")).read())
     parts.append("\n" + extra_header)
     parts.append("\n-- COMMON\n" + open(os.path.join(HERE, "common.luau")).read())
     parts.append("\n-- SCENARIO\n" + scenario_src)

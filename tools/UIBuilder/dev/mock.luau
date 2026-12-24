@@ -861,7 +861,7 @@ defclass("LocalScript", "LuaSourceContainer", { Disabled = false, Enabled = true
 defclass("Script", "LuaSourceContainer", { Disabled = false, Enabled = true })
 defclass("RemoteEvent", "Instance", {}, { OnClientEvent = true, OnServerEvent = true }, {
 	FireServer = function(self, ...) table.insert(M.remoteLog, { self.Name, ... }) end,
-	FireClient = function() end, FireAllClients = function() end,
+	FireClient = function(self, player, ...) table.insert(M.clientLog, { self.Name, player, ... }) end, FireAllClients = function() end,
 })
 defclass("UnreliableRemoteEvent", "RemoteEvent")
 defclass("RemoteFunction", "Instance", {}, {}, {
@@ -1016,6 +1016,7 @@ local Instance = {}
 local InstMT = { __rtype = "Instance" }
 M.Instance = Instance
 M.remoteLog = {}
+M.clientLog = {}
 M.renderBinds = {}
 local nextId = 0
 

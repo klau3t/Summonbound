@@ -115,6 +115,7 @@ from `ServerStorage.GameMenus_NeonBackup` first, so Studio edits to the themed G
 design lives in `tools/UIBuilder/Style.lua` and `tools/UIBuilder/Layout/*.lua`;
 `python3 tool.py test scenarios/<name>.luau` runs the game scripts against it in a mock
 and `python3 tool.py render out/<dump>.json out/x.png` draws a preview.
+Scenarios named `s_*` test server scripts on fake servers (see `tools/UIBuilder/dev/server.luau`).
 
 ## Not in the repo yet (source was never shared)
 
