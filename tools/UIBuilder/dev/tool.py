@@ -148,7 +148,7 @@ def node_to_rojo(n, root=False):
 
 
 # ------------------------------------------------------------------ running luau
-def run_bundle(scenario_src, extra_header=""):
+def run_bundle(scenario_src, extra_header="", name="gen"):
     sources = collect_sources()
     proj = json.load(open(os.path.join(REPO, "default.project.json")))
     remotes = [k for k in proj["tree"]["ReplicatedStorage"]["MenuRemotes"] if not k.startswith("$")]
@@ -170,7 +170,7 @@ def run_bundle(scenario_src, extra_header=""):
     parts.append("\n-- COMMON\n" + open(os.path.join(HERE, "common.luau")).read())
     parts.append("\n-- SCENARIO\n" + scenario_src)
     os.makedirs(OUT, exist_ok=True)
-    bundle = os.path.join(OUT, "bundle.luau")
+    bundle = os.path.join(OUT, "bundle_%s.luau" % name)  # one per test, so tests can run at the same time
     open(bundle, "w").write("".join(parts))
     p = subprocess.run([LUAU, bundle], capture_output=True, text=True, timeout=900)
     if p.returncode != 0 or p.stderr:
@@ -261,7 +261,7 @@ def cmd_test(scenario, show_prints=False):
                "STARTER_GUI = LOAD_GUI(GUI_TREE, _sg)\n"
                "local _clone = STARTER_GUI:Clone()\n"
                "_clone.Parent = MOCK.playerGui\n")
-    text = run_bundle(open(scenario).read(), header)
+    text = run_bundle(open(scenario).read(), header, os.path.splitext(os.path.basename(scenario))[0])
     dumps, ok = report(text, show_prints)
     for k, v in dumps.items():
         open(os.path.join(OUT, k + ".json"), "w").write(v)

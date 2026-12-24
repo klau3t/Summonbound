@@ -46,10 +46,11 @@ function PlayMenu.build(ctx)
 		else
 			dDiff.Text = ""
 		end
-		dDesc.Text = tostring(level.Description or "")
+		dDesc.Text = string.format("%d waves  •  %s", level.Waves, level.Boss and "Boss" or "No boss")
 		local lines = {}
-		for _, r in ipairs(ctx.asTable(level.Rewards)) do
-			table.insert(lines, "◆  " .. tostring(r))
+		for _, kind in ipairs({ "Coins", "Gems", "Tickets", "UnitXP" }) do
+			local amount = level.Rewards[kind]
+			if amount then table.insert(lines, "◆  " .. ctx.commas(amount) .. " " .. (kind == "UnitXP" and "Unit XP" or kind)) end
 		end
 		rewardText.Text = table.concat(lines, "\n")
 	end
@@ -76,7 +77,7 @@ function PlayMenu.build(ctx)
 		end
 
 		local tab = tabsCfg[activeIndex]
-		ctx.fireRemote("PlayLevel", tab and tab.Name or "", tostring(selectedLevel.Name or ""))
+		ctx.fireRemote("PlayLevel", tab and tab.Name or "", selectedLevel.Id)
 		ctx.manager.close()
 	end)
 
@@ -89,7 +90,10 @@ function PlayMenu.build(ctx)
 		clearDisplay()
 
 		local tab = tabsCfg[index]
-		local levels = tab and ctx.asTable(tab.Levels) or {}
+		local levels = {}
+		for _, world in ipairs(tab and tab.Worlds or {}) do
+			for _, level in ipairs(world.Levels) do table.insert(levels, level) end
+		end
 		local buttons = {}
 		for i, level in ipairs(levels) do
 			local b = UI.clone("ListButton", levelList, { LayoutOrder = i })

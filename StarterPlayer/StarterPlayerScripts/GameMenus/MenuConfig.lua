@@ -11,7 +11,7 @@
 
 	FORMAT REFERENCE
 	----------------------------------------------------------------------------------
-	PLAY LEVEL   { Name = "", Difficulty = "", Description = "", Rewards = { "", "" } }
+	PLAY LEVEL   see ReplicatedStorage/StageConfig
 	QUEST        { Id = "unique_id", Description = "", Requirement = "", Reward = "", Goal = 1, Progress = 0 }
 	TELEPORT     { Name = "", Part = "PartNameInTeleportFolder" }   or   { Name = "", Position = Vector3.new(0, 10, 0) }
 	DAILY        see ReplicatedStorage/DailyConfig
@@ -58,19 +58,8 @@ Config.MainUnits = {
 ------------------------------------------------------------------
 -- PLAY MENU
 ------------------------------------------------------------------
-Config.Play = {
-	Tabs = {
-		{ Name = "Worlds", Levels = {
-			-- { Name = "", Difficulty = "", Description = "", Rewards = { "", "" } },
-		} },
-		{ Name = "Raids", Levels = {
-			-- { Name = "", Difficulty = "", Description = "", Rewards = { "", "" } },
-		} },
-		{ Name = "Events", Levels = {
-			-- { Name = "", Difficulty = "", Description = "", Rewards = { "", "" } },
-		} },
-	},
-}
+-- Edit the levels in ReplicatedStorage/StageConfig: the server checks the same list.
+Config.Play = require(ReplicatedStorage:WaitForChild("StageConfig"))
 
 ------------------------------------------------------------------
 -- TELEPORT MENU

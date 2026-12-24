@@ -7,10 +7,11 @@
 	    PartyKick(userId)              leader removes a member
 	    PartyLeave()                   leave your party
 	    PartyReady(bool)               set your ready state
-	    PlayLevel(tabName, levelName)  start a level (leader; everyone else must be ready)
+	    PlayLevel(tabName, levelId)    start a level from ReplicatedStorage/StageConfig that
+	                                   the player has unlocked (leader; everyone else ready)
 
 	Starting a level fires the BindableEvent  ServerStorage/PartyLevelStart  with
-	    (leader, members, tabName, levelName)
+	    (leader, members, tabName, levelId)
 	Connect to it from whatever teleports players into your levels.
 ]]
 
@@ -20,6 +21,7 @@ local ServerStorage     = game:GetService("ServerStorage")
 
 local PartyService = require(ServerStorage:WaitForChild("PartyService"))
 local RateLimiter  = require(ServerStorage:WaitForChild("RateLimiter"))
+local StageConfig  = require(ReplicatedStorage:WaitForChild("StageConfig"))
 
 local MenuRemotes = ReplicatedStorage:WaitForChild("MenuRemotes")
 
@@ -76,9 +78,19 @@ readyRemote.OnServerEvent:Connect(function(player, value)
 	PartyService.setReady(player, value)
 end)
 
-playRemote.OnServerEvent:Connect(function(player, tabName, levelName)
+playRemote.OnServerEvent:Connect(function(player, tabName, levelId)
 	if not RateLimiter.hit(player, "PlayLevel", 1) then return end
-	if type(tabName) ~= "string" or type(levelName) ~= "string" then return end
+	if type(tabName) ~= "string" or type(levelId) ~= "string" then return end
+
+	local level, world = StageConfig.find(tabName, levelId)
+	if not level then
+		partyUpdate:FireClient(player, "notice", "That level doesn't exist")
+		return
+	end
+	if not StageConfig.isUnlocked(player, level) then
+		partyUpdate:FireClient(player, "notice", "Beat the level before it first")
+		return
+	end
 
 	local ok, message = PartyService.requestStart(player)
 	if not ok then
@@ -88,8 +100,8 @@ playRemote.OnServerEvent:Connect(function(player, tabName, levelName)
 
 	local members = PartyService.getMembers(player)
 	for _, m in ipairs(members) do
-		partyUpdate:FireClient(m, "notice", "Starting " .. levelName .. "...")
+		partyUpdate:FireClient(m, "notice", "Starting " .. world.Name .. ", " .. level.Name .. "...")
 	end
 	PartyService.clearReady(player)
-	levelStart:Fire(player, members, tabName, levelName)
+	levelStart:Fire(player, members, tabName, levelId)
 end)
