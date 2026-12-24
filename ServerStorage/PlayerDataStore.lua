@@ -411,32 +411,24 @@ end
 ------------------------------------------------------------------
 -- PER-ITEM NORMALIZATION
 ------------------------------------------------------------------
+-- Inventory tab -> item class in ItemSchemas
+local TAB_CLASS = { Units = "Unit", Items = "Item", Cosmetics = "Cosmetic" }
+
 local function normalizeInventory(data)
 	data.Inventory = data.Inventory or { Units = {}, Items = {}, Cosmetics = {} }
 
-	for className, list in pairs(data.Inventory) do
+	for tab, class in pairs(TAB_CLASS) do
+		local list = data.Inventory[tab]
 		if type(list) ~= "table" then
-			data.Inventory[className] = {}
+			data.Inventory[tab] = {}
 		else
 			for i = #list, 1, -1 do
-				local raw = list[i]
-				if type(raw) ~= "table" then
-					table.remove(list, i)
+				if type(list[i]) == "table" then
+					list[i] = ItemSchemas.migrate(class, list[i])
 				else
-					local migrated = ItemSchemas.migrate(className, raw)
-					if migrated then
-						list[i] = migrated
-					else
-						table.remove(list, i)
-					end
+					table.remove(list, i)
 				end
 			end
-		end
-	end
-
-	for _, key in ipairs({ "Units", "Items", "Cosmetics" }) do
-		if not data.Inventory[key] then
-			data.Inventory[key] = {}
 		end
 	end
 end
