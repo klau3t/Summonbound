@@ -13,7 +13,8 @@
 
 	Server -> client messages all go through the PartyUpdate remote:
 	    PartyUpdate(kind, data)
-	      "state"  data = { id, leader = userId, maxSize, members = { {userId, name, ready, leader} } }
+	      "state"  data = { id, leader = userId, maxSize, members = { {userId, name, ready, leader, units} } }
+	                      units = the member's equipped units, in slot order
 	                      or nil when the player is not in a party
 	      "notice" data = text to show as a notification
 	      "invite" data = { userId, name, seconds }  (you were invited)
@@ -23,6 +24,9 @@
 
 local Players           = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local ServerStorage     = game:GetService("ServerStorage")
+
+local PlayerDataStore = require(ServerStorage:WaitForChild("PlayerDataStore"))
 
 local MenuRemotes  = ReplicatedStorage:WaitForChild("MenuRemotes")
 local partyUpdate  = MenuRemotes:WaitForChild("PartyUpdate", 10)
@@ -46,6 +50,21 @@ local function notice(player, message)
 	end
 end
 
+local function equippedUnits(player)
+	local data = PlayerDataStore.get(player)
+	local units = {}
+	if not data then return units end
+	for slot = 1, 3 do
+		for _, unit in ipairs(data.Inventory.Units) do
+			if unit.Id == data.EquippedSlots[slot] then
+				table.insert(units, unit)
+				break
+			end
+		end
+	end
+	return units
+end
+
 local function stateFor(party)
 	local members = {}
 	for _, m in ipairs(party.members) do
@@ -54,6 +73,7 @@ local function stateFor(party)
 			name = m.DisplayName,
 			ready = party.ready[m.UserId] == true,
 			leader = (m == party.leader),
+			units = equippedUnits(m),
 		})
 	end
 	return { id = party.id, leader = party.leader.UserId, members = members, maxSize = PartyService.MaxSize }
@@ -106,6 +126,12 @@ end
 ------------------------------------------------------------------
 function PartyService.getParty(player)
 	return partyOf[player]
+end
+
+-- A member's equipped units changed: show the rest of the party.
+function PartyService.refresh(player)
+	local party = partyOf[player]
+	if party then push(party) end
 end
 
 -- Everyone who should go together when `player` starts a level (just the player if solo).

@@ -956,7 +956,8 @@ service("Workspace", { CurrentCamera = INSTREF, Gravity = 196.2, DistributedGame
 	Raycast = function() return nil end, GetServerTimeNow = function() return os.time() end,
 })
 service("Players", { LocalPlayer = INSTREF, MaxPlayers = 12 }, { PlayerAdded = true, PlayerRemoving = true }, {
-	GetPlayers = function(self) return { rawget(self, "_props").LocalPlayer } end,
+	-- MOCK.otherPlayers: who else is in the server
+	GetPlayers = function(self) return { rawget(self, "_props").LocalPlayer, table.unpack(M.otherPlayers or {}) } end,
 	GetPlayerByUserId = function(self, id) return nil end,
 	GetUserThumbnailAsync = function() return "rbxthumb://type=AvatarHeadShot&id=1&w=100&h=100", true end,
 	GetNameFromUserIdAsync = function() return "Player" end,

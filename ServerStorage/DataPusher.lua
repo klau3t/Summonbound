@@ -7,7 +7,7 @@
 	Public API:
 		DataPusher.push(player)            -- push everything
 		DataPusher.pushInventory(player)   -- push the inventory tabs only
-		DataPusher.pushEquipped(player)    -- push the equipped-slot map only
+		DataPusher.pushEquipped(player)    -- push the equipped-slot map only (also to the party)
 
 	pushInventory also sets player attributes for each storage cap
 	(see InventoryConfig.Storage):
@@ -18,6 +18,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerStorage = game:GetService("ServerStorage")
 
 local PlayerDataStore = require(ServerStorage:WaitForChild("PlayerDataStore"))
+local PartyService    = require(ServerStorage:WaitForChild("PartyService"))
 local InventoryConfig = require(ReplicatedStorage:WaitForChild("InventoryConfig"))
 
 local MenuRemotes = ReplicatedStorage:WaitForChild("MenuRemotes")
@@ -64,6 +65,7 @@ function DataPusher.pushEquipped(player)
 		end
 	end
 	equippedSlotsUpdate:FireClient(player, payload)
+	PartyService.refresh(player)
 end
 
 function DataPusher.push(player)
