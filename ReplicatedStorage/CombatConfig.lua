@@ -43,5 +43,7 @@ CombatConfig.Keys = {
 -- moves every unit has, with their cooldown in seconds. STARTER NUMBERS
 CombatConfig.CommonMoves = { Dash = 2, Block = 1, Assist1 = 20, Assist2 = 20 }
 
+-- InputBuffer: a press this many seconds before a move ends still counts
+CombatConfig.InputBuffer = 0.15
 
 return CombatConfig
