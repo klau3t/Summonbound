@@ -1,4 +1,4 @@
-// Violet Oath | Bid • R6. Right-handed, Y up, facing -Z. Angles in degrees.
+// Atomic | Bid • R6. Right-handed, Y up, facing -Z. Angles in degrees.
 // time, torso offset, torso YXZ, head YXZ, sword arm YXZ, free arm YXZ, stance
 const poses=[
 [0,0,0,0, 0,0,0, 0,0,0, 0,0,0, 0,0,0,0],

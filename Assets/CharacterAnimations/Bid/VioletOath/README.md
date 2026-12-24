@@ -1,6 +1,6 @@
-# Bid · Violet Oath
+# Bid · Atomic
 
-A standalone 7.5-second G ultimate concept for Summonbound. Bid braces, lifts his sword through a ring of rising stone, pauses, then sweeps down through a violet seal. The camera pulls back as the shockwave spreads. The motion finishes at the starting pose.
+Atomic is Bid's 7.5-second ultimate for Summonbound. This standalone concept stays outside the game. Bid braces, lifts his sword through a ring of rising stone, pauses, then sweeps down through a violet seal. The camera pulls back as the shockwave spreads. The motion finishes at the starting pose.
 
 [Watch the silent film](VioletOath.mp4) or download [Watch.html](Watch.html) and open it locally. The viewer includes a timeline, quarter speed, a fixed camera and an effects switch. **Bright flash at impact.**
 
