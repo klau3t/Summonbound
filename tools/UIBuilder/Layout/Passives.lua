@@ -1,166 +1,117 @@
--- TRAITS (passive rolling): unit picker | slots + roll | rarity safeguards,
--- plus the "roll again?" confirm pop-up. Template: TraitSlot.
+-- TRAITS: your units | the picked unit with its slots and the ROLL button | every trait with
+-- its chance, and which rarities to ask about before replacing. Template: TraitSlot.
 local Common = require(script.Parent.Common)
 
 local Passives = {}
 
 function Passives.build(S, screen, templates, env)
 	local C, Seq = S.C, S.Seq
+	local LEFT, RIGHT = Enum.TextXAlignment.Left, Enum.TextXAlignment.Right
 	Common.templates(S, templates)
-	local pc = env.passiveConfig or {}
 	local _, content = S.menu(screen, "Passives", "TRAITS")
 
 	------------------------------------------------------------------
-	-- LEFT: UNIT PICKER
+	-- LEFT: YOUR UNITS
 	------------------------------------------------------------------
-	local left = S.panel(content, "Units", {
-		Size = UDim2.fromScale(0.29, 1), ZIndex = 12,
-	}, { cut = 14, thickness = 2 })
-	S.text(left, "Heading", "SELECT A UNIT", {
-		Position = UDim2.fromScale(0.06, 0.02), Size = UDim2.fromScale(0.88, 0.07),
-		TextColor3 = C.Yellow, ZIndex = 13,
-	}, "head", 26)
-	S.scroller(left, "Grid", {
-		Position = UDim2.fromScale(0.04, 0.11), Size = UDim2.fromScale(0.92, 0.86), ZIndex = 13,
-	}, "grid", { CellSize = UDim2.fromOffset(90, 118), CellPadding = UDim2.fromOffset(12, 12) })
-	S.text(left, "Empty", "No Legendary or higher units yet.", {
-		Position = UDim2.fromScale(0.1, 0.4), Size = UDim2.fromScale(0.8, 0.2),
+	local left = S.put(S.panel(content, "Units", { ZIndex = 12 }), { 197, 219, 380, 768 }, { 8, 6, 138, 268 })
+	S.put(S.text(left, "Heading", "YOUR UNITS", { TextXAlignment = LEFT, TextColor3 = C.Yellow, ZIndex = 13 }, "head", 28),
+		{ 216, 234, 340, 34 }, { 8, 4, 124, 20 })
+	S.put(S.text(left, "Hint", "Legendary and up have traits", { TextXAlignment = LEFT, ZIndex = 13 }, "small", 20),
+		{ 216, 265, 340, 26 }, false)
+	S.put(S.scroller(left, "Grid", { BackgroundTransparency = 1, ZIndex = 13 }, "grid"),
+		{ 201, 292, 372, 690 }, { 0, 26, 138, 240 }).Border:Destroy()
+	S.put(S.text(left, "Empty", "You have no Legendary or higher units yet", {
 		TextWrapped = true, Visible = false, ZIndex = 14,
-	}, "small", 16)
+	}, "small", 24), { 227, 480, 320, 100 }, { 8, 80, 114, 90 })
 
 	------------------------------------------------------------------
-	-- MIDDLE: DETAIL
+	-- MIDDLE: THE PICKED UNIT
 	------------------------------------------------------------------
-	local mid = S.panel(content, "Detail", {
-		Position = UDim2.fromScale(0.30, 0), Size = UDim2.fromScale(0.51, 1), ZIndex = 12,
-	}, { cut = 14, thickness = 2 })
-	S.text(mid, "UnitName", "Flame Ronin", {
-		Position = UDim2.fromScale(0.04, 0.025), Size = UDim2.fromScale(0.92, 0.09),
-		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 13,
-	}, "title", 40)
-	S.text(mid, "Sub", "LEGENDARY  •  2 trait slots  •  lock a slot to keep it", {
-		Position = UDim2.fromScale(0.04, 0.12), Size = UDim2.fromScale(0.92, 0.06),
-		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 13,
-	}, "small", 16)
-	local slotRow = S.frame(mid, "SlotRow", {
-		Position = UDim2.fromScale(0.04, 0.2), Size = UDim2.fromScale(0.92, 0.38), ZIndex = 13,
-	})
-	S.list(slotRow, UDim.new(0.02, 0), {
+	local mid = S.put(S.panel(content, "Detail", { ZIndex = 12 }), { 595, 219, 770, 768 }, { 152, 6, 454, 268 })
+	local face = S.put(S.panel(mid, "Face", { ZIndex = 13 }, { fill = Seq.Row }), { 621, 239, 94, 94 }, false)
+	S.new("ImageLabel", {
+		Name = "Icon", BackgroundTransparency = 1, Image = "", ScaleType = Enum.ScaleType.Fit,
+		Size = UDim2.fromScale(1, 1), ZIndex = 14,
+	}, face)
+	S.put(S.text(face, "Initial", "F", { ZIndex = 14 }, "glow", 60), { 631, 249, 74, 74 })
+	S.put(S.text(mid, "UnitName", "Flame Shogun", { TextXAlignment = LEFT, ZIndex = 13 }, "title", 40),
+		{ 734, 250, 600, 48 }, { 10, 4, 200, 24 })
+	S.put(S.text(mid, "Sub", "Mythical · 2 trait slots", { TextXAlignment = LEFT, RichText = true, ZIndex = 13 }, "small", 24),
+		{ 734, 296, 600, 30 }, { 216, 7, 230, 19 })
+	local slotRow = S.put(S.frame(mid, "SlotRow", { ZIndex = 13 }), { 621, 353, 718, 328 }, { 2, 34, 450, 144 })
+	S.list(slotRow, UDim.new(0.006, 0), {
 		FillDirection = Enum.FillDirection.Horizontal,
 		HorizontalAlignment = Enum.HorizontalAlignment.Center,
 	})
-	S.text(mid, "Totals", "No trait bonuses yet.", {
-		Position = UDim2.fromScale(0.04, 0.6), Size = UDim2.fromScale(0.92, 0.13),
-		TextWrapped = true, TextColor3 = C.Pale, ZIndex = 13,
-	}, "body", 17)
-
-	local legend = {}
-	for _, g in ipairs(pc.Grades or {}) do
-		table.insert(legend, string.format('<font color="#%s">%s</font>', g.Color:ToHex(), g.Name))
-	end
-	S.text(mid, "Legend", "GRADES   " .. table.concat(legend, "  <  "), {
-		Position = UDim2.fromScale(0.04, 0.74), Size = UDim2.fromScale(0.46, 0.06),
-		TextXAlignment = Enum.TextXAlignment.Left, RichText = true, ZIndex = 13,
-	}, "label", 20)
-	S.text(mid, "Balance", "GEMS:  0    COINS:  0", {
-		Position = UDim2.fromScale(0.5, 0.74), Size = UDim2.fromScale(0.46, 0.06),
-		TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 13,
-	}, "small", 15)
-	S.button(mid, "Roll", "ROLL", {
-		Position = UDim2.fromScale(0.04, 0.82), Size = UDim2.fromScale(0.92, 0.14), ZIndex = 13,
-	}, S.btnOpts("primary", { cut = 14, maxSize = 28, looks = { Off = Seq.Dark } }))
-	S.text(mid, "Empty", "Select a unit to roll its traits.", {
-		Position = UDim2.fromScale(0.1, 0.4), Size = UDim2.fromScale(0.8, 0.2),
-		TextWrapped = true, ZIndex = 13,
-	}, "small", 20)
-
-	------------------------------------------------------------------
-	-- RIGHT: SAFEGUARDS (one toggle per rarity in PassiveConfig.RarityOrder)
-	------------------------------------------------------------------
-	local right = S.panel(content, "Safeguard", {
-		Position = UDim2.fromScale(0.82, 0), Size = UDim2.fromScale(0.18, 1), ZIndex = 12,
-	}, { cut = 14, thickness = 2, border = Seq.Quest })
-	S.text(right, "Heading", "SAFEGUARD", {
-		Position = UDim2.fromScale(0.06, 0.02), Size = UDim2.fromScale(0.88, 0.06),
-		TextColor3 = C.Yellow, ZIndex = 13,
-	}, "head", 24)
-	S.text(right, "Hint", "Ask before rerolling these rarities", {
-		Position = UDim2.fromScale(0.06, 0.085), Size = UDim2.fromScale(0.88, 0.1),
-		TextWrapped = true, ZIndex = 13,
-	}, "small", 13)
-	local rl = S.frame(right, "List", {
-		Position = UDim2.fromScale(0.06, 0.2), Size = UDim2.fromScale(0.88, 0.78), ZIndex = 13,
+	S.put(S.text(mid, "Hint", "Lock a slot to keep its trait.", { ZIndex = 13 }, "small", 22),
+		{ 621, 694, 718, 30 }, false)
+	S.put(S.text(mid, "Grades", "Grades", { RichText = true, ZIndex = 13 }, "value", 24),
+		{ 621, 730, 718, 34 }, { 6, 181, 442, 20 })
+	S.put(S.text(mid, "Balance", "You have 0 gems and 0 coins", { ZIndex = 13 }, "small", 22),
+		{ 621, 818, 718, 30 }, { 6, 200, 442, 18 })
+	local roll, label = S.button(mid, "Roll", "ROLL 1 SLOT", { ZIndex = 13 }, {
+		fill = Seq.Cool, looks = { Off = Seq.Dark }, maxSize = 40, align = RIGHT,
 	})
-	S.list(rl, UDim.new(0.02, 0))
-	for i, rarity in ipairs(pc.RarityOrder or {}) do
-		local b = S.button(rl, rarity, string.upper(rarity), {
-			Size = UDim2.fromScale(1, 0.12), LayoutOrder = i, ZIndex = 13,
-		}, { fill = Seq.Dark, selected = Seq.Purple, cut = 8, maxSize = 20 }) -- outline keeps rarity colours readable
-		S.new("UIStroke", { Name = "RarityStroke", Color = C.Violet, Thickness = 2,
-			ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, b)
+	S.put(roll, { 621, 863, 718, 94 }, { 6, 220, 442, 44 })
+	label.Size = UDim2.fromScale(0.5, 1)
+	for i, name in ipairs({ "RollPrice", "LockPrice" }) do
+		S.put(S.text(roll, name, "75", { TextXAlignment = RIGHT, ZIndex = 15 }, "value", 32),
+			{ 990 + (i - 1) * 162, 885, 150, 50 }, { 226 + (i - 1) * 104, 8, 98, 28 })
 	end
 
 	------------------------------------------------------------------
-	-- "ROLL AGAIN?" POP-UP
+	-- RIGHT: EVERY TRAIT AND ITS CHANCE, ASK BEFORE REPLACING
 	------------------------------------------------------------------
-	local dim = S.frame(content, "ConfirmDialog", {
-		BackgroundTransparency = 0.45, BackgroundColor3 = C.Black,
-		Active = true, Visible = false, ZIndex = 30,
-	})
-	local box = Common.dialog(S, dim, "Box", "ROLL AGAIN?", UDim2.fromScale(0.62, 0.52), 31)
-	box.Visible = true
-	S.text(box, "Hint", "These traits will be replaced:", {
-		Position = UDim2.fromScale(0.06, 0.2), Size = UDim2.fromScale(0.88, 0.08),
-		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 32,
-	}, "small", 16)
-	S.text(box, "List", "", {
-		Position = UDim2.fromScale(0.06, 0.3), Size = UDim2.fromScale(0.88, 0.42),
-		TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top,
-		TextWrapped = true, ZIndex = 32,
-	}, "body", 17)
-	S.button(box, "Cancel", "CANCEL", {
-		Position = UDim2.fromScale(0.06, 0.78), Size = UDim2.fromScale(0.41, 0.15), ZIndex = 32,
-	}, S.btnOpts("dark", { cut = 10, maxSize = 24 }))
-	S.button(box, "Go", "ROLL ANYWAY", {
-		Position = UDim2.fromScale(0.53, 0.78), Size = UDim2.fromScale(0.41, 0.15), ZIndex = 32,
-	}, S.btnOpts("stop", { cut = 10, maxSize = 24 }))
+	local list = S.put(S.panel(content, "TraitList", { ZIndex = 12 }), { 1383, 219, 345, 430 }, { 612, 6, 140, 268 })
+	S.put(S.text(list, "Heading", "TRAIT LIST", { TextXAlignment = LEFT, TextColor3 = C.Yellow, ZIndex = 13 }, "head", 28),
+		{ 1405, 234, 300, 34 }, { 8, 4, 124, 20 })
+	for i = 1, 6 do
+		local y = 275 + (i - 1) * 59
+		local row = S.put(S.panel(list, "Trait" .. i, { ZIndex = 13 }, { fill = Seq.Row, thickness = 2 }),
+			{ 1405, y, 302, 50 }, { 5, 28 + (i - 1) * 39.5, 130, 37 })
+		S.put(S.text(row, "TraitName", "Scholar", { TextXAlignment = LEFT, ZIndex = 14 }, "value", 22),
+			{ 1417, y + 11, 100, 28 }, { 4, 1, 80, 19 })
+		S.put(S.text(row, "Chance", "45%", { ZIndex = 14 }, "value", 20), { 1519, y + 11, 54, 28 }, { 85, 1, 42, 19 })
+		S.put(S.text(row, "Stat", "XP Gain", { TextXAlignment = RIGHT, ZIndex = 14 }, "small", 18),
+			{ 1573, y + 11, 124, 28 }, { 4, 18, 122, 18 })
+	end
+
+	local ask = S.put(S.panel(content, "Ask", { ZIndex = 20 }), { 1383, 667, 345, 320 }, { 146, -45, 560, 44 })
+	S.put(S.text(ask, "Heading", "ASK BEFORE REPLACING", {
+		TextXAlignment = LEFT, TextWrapped = true, TextColor3 = C.Yellow, ZIndex = 21,
+	}, "head", 26), { 1405, 682, 304, 34 }, { 8, 10, 44, 24 })
+	for i, rarity in ipairs({ "Epic", "Legendary", "Mythical" }) do
+		local px = ({ 58, 182, 366 })[i] -- in the title bar on phones
+		local pw = ({ 42, 100, 86 })[i]
+		local y = 736 + (i - 1) * 74
+		S.put(S.text(ask, rarity .. "Label", rarity, { TextXAlignment = LEFT, ZIndex = 21 }, "value", 26),
+			{ 1405, y + 6, 180, 32 }, { px, 11, pw, 22 })
+		Common.toggle(S, ask, rarity, { 1605, y, 102, 44 }, { px + pw + 2, 0, 68, 44 })
+	end
 
 	------------------------------------------------------------------
-	-- TEMPLATE: TraitSlot
-	--   RarityStroke, SlotLabel, Grade, Tier, TraitName, Value,
-	--   Lock (Look_On when locked)
+	-- TEMPLATE  TraitSlot: RarityStroke, SlotLabel, Tier, Grade (tile), TraitName, Value, Lock
 	------------------------------------------------------------------
-	local slot = S.frame(templates, "TraitSlot", {
-		Size = UDim2.fromScale(0.42, 1), BackgroundTransparency = 0, BackgroundColor3 = S.White, ZIndex = 13,
-	})
-	S.corner(slot, 6)
-	S.new("UIGradient", { Name = "Fill", Color = S.seq(C.Row1, C.Deep), Rotation = 90 }, slot)
+	local slot = S.panel(templates, "TraitSlot", { ZIndex = 13 }, { fill = Seq.Row, border = false })
+	S.box(slot, { 0, 0, 350, 328 }, { 124, 144 })
 	S.new("UIStroke", { Name = "RarityStroke", Color = C.Violet, Thickness = 3,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, slot)
-	S.text(slot, "SlotLabel", "SLOT 1", {
-		Position = UDim2.fromScale(0.06, 0.03), Size = UDim2.fromScale(0.5, 0.09),
-		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 14,
-	}, "label", 16)
-	S.text(slot, "Grade", "S", {
-		AnchorPoint = Vector2.new(1, 0), Position = UDim2.fromScale(0.95, 0.02),
-		Size = UDim2.fromScale(0.36, 0.2), TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 15,
-	}, "head", 44)
-	S.text(slot, "Tier", "LEGENDARY", {
-		Position = UDim2.fromScale(0.06, 0.24), Size = UDim2.fromScale(0.88, 0.09),
-		TextColor3 = C.Yellow, ZIndex = 14,
-	}, "label", 16)
-	S.text(slot, "TraitName", "EMPTY", {
-		Position = UDim2.fromScale(0.04, 0.34), Size = UDim2.fromScale(0.92, 0.17),
-		TextWrapped = true, ZIndex = 14,
-	}, "name", 18)
-	S.text(slot, "Value", "+12% Damage", {
-		Position = UDim2.fromScale(0.04, 0.53), Size = UDim2.fromScale(0.92, 0.2),
-		TextWrapped = true, TextColor3 = C.Yellow, ZIndex = 14,
-	}, "body", 15)
-	S.button(slot, "Lock", "LOCK", {
-		AnchorPoint = Vector2.new(0.5, 1), Position = UDim2.fromScale(0.5, 0.95),
-		Size = UDim2.fromScale(0.84, 0.15), ZIndex = 14,
-	}, S.btnOpts("dark", { cut = 8, maxSize = 20, looks = { On = Seq.Go } }))
+	S.put(S.text(slot, "SlotLabel", "SLOT 1", { TextXAlignment = LEFT, ZIndex = 14 }, "small", 22), { 16, 12, 130, 30 }, false)
+	S.put(S.text(slot, "Tier", "LEGENDARY", { TextXAlignment = RIGHT, ZIndex = 14 }, "value", 22), { 150, 12, 184, 30 }, false)
+	-- a square in the middle, however narrow the slot is
+	local gradeBox = S.put(S.frame(slot, "GradeBox", { ZIndex = 14 }), { 0, 50, 350, 100 }, { 0, 5, 124, 38 })
+	local tile = S.panel(gradeBox, "Grade", {
+		AnchorPoint = Vector2.new(0.5, 0), Position = UDim2.fromScale(0.5, 0), Size = UDim2.fromScale(1, 1),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY, ZIndex = 14,
+	}, { fill = Seq.Dark })
+	S.text(tile, "Label", "S", {
+		Position = UDim2.fromScale(0.1, 0.1), Size = UDim2.fromScale(0.8, 0.8), ZIndex = 15,
+	}, "glow", 60)
+	S.put(S.text(slot, "TraitName", "Precision", { ZIndex = 14 }, "name", 32), { 8, 160, 334, 38 }, { 2, 46, 120, 18 })
+	S.put(S.text(slot, "Value", "+9% Crit Chance", { TextColor3 = C.Green, TextWrapped = true, ZIndex = 14 }, "value", 24),
+		{ 8, 200, 334, 30 }, { 0, 63, 124, 36 })
+	S.put(S.button(slot, "Lock", "LOCK", { ZIndex = 14 }, { fill = Seq.Dark, looks = { On = Seq.Go }, maxSize = 28 }),
+		{ 18, 240, 314, 58 }, { 4, 99, 116, 44 })
 end
 
 return Passives

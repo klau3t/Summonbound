@@ -138,6 +138,23 @@ function Common.chip(S, parent, name, text, pc, phone)
 	return f
 end
 
+-- ON / OFF switch: Knob slides over, UI.setToggle flips it.
+function Common.toggle(S, parent, name, pc, phone)
+	local b = S.put(S.button(parent, name, "ON", { ZIndex = parent.ZIndex + 1 }, {
+		fill = S.Seq.Dark, selected = S.Seq.Go, maxSize = 20, padX = 1, studs = false,
+	}), pc, phone)
+	local knob = S.frame(b, "Knob", {
+		AnchorPoint = Vector2.new(0.5, 0.5), Position = UDim2.fromScale(0.78, 0.5), Size = UDim2.fromScale(0.72, 0.72),
+		SizeConstraint = Enum.SizeConstraint.RelativeYY, BackgroundTransparency = 0, BackgroundColor3 = S.White,
+		ZIndex = b.ZIndex + 3,
+	})
+	S.corner(knob, 100)
+	S.ink(knob, 2)
+	knob:SetAttribute("Phone_Size", UDim2.fromScale(0.5, 0.5))
+	b.Label.Size = UDim2.fromScale(0.62, 1)
+	return b
+end
+
 -- SORT control: a button plus a dropdown with one option per sort key.
 --   <name>          button   (Label shows "Sort: Rarity  ▼")
 --   <name>Options   frame    Opt_Name / Opt_Rarity / Opt_Level / Opt_Power

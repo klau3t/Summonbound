@@ -253,6 +253,14 @@ function UI.setSelected(btn, on)
 	btn:SetAttribute("IsSelected", on == true)
 end
 
+-- ON / OFF switch from the UI builder (Common.toggle)
+function UI.setToggle(btn, on)
+	UI.setSelected(btn, on)
+	UI.setText(btn, on and "ON" or "OFF")
+	btn.Knob.Position = UDim2.fromScale(on and 0.78 or 0.22, 0.5)
+	labelOf(btn).Position = UDim2.fromScale(on and 0 or 0.38, 0)
+end
+
 -- Shows Look_<name> (or the plain "Fill" when name is nil).
 function UI.setLook(btn, name)
 	local any = false

@@ -4,14 +4,12 @@
 	Opened by the PassivePad watcher in GameMenus. Lets the player pick a
 	Legendary+ unit and roll its passive slots with Gems.
 
-	Layout:   [ unit picker ] [ slots + roll ] [ rarity safeguards ]
-
-	  * Every passive is unique (own rarity + own stat) and rolls with a
-	    letter grade D..S that decides how strong its bonus is.
-	  * Slots can be LOCKED so they are kept and not charged.
-	  * SAFEGUARD buttons (right): pick rarities. If a roll would replace a
-	    passive of a selected rarity, an "are you sure?" popup appears first.
-	    (Session-only setting, not saved.)
+	  * Every trait has its own rarity and stat, and rolls with a letter grade
+	    D..S that decides how strong it is. The menu shows the chance of each
+	    trait and each grade (Roblox asks for that on paid random rolls).
+	  * Slots can be LOCKED so they are kept and not rolled.
+	  * ASK BEFORE REPLACING: a roll that would replace a trait of a rarity that
+	    is ON asks "are you sure" first. (Not saved, starts ON.)
 
 	  * Passive slot outlines use the same animated rarity effects as the
 	    HUD unit slots (shared RarityFX module).
@@ -23,10 +21,10 @@
 
 	LAYOUT (StarterGui > GameMenus > PassivesMenu)
 	  Content/Units/Grid, Empty            unit cards (Templates/ItemCard)
-	  Content/Detail/UnitName, Sub, SlotRow (Templates/TraitSlot), Totals,
-	                 Legend, Balance, Roll, Empty
-	  Content/Safeguard/List/<Rarity>      one toggle per PassiveConfig.RarityOrder
-	  Content/ConfirmDialog/Box/List, Cancel, Go
+	  Content/Detail/Face, UnitName, Sub, SlotRow (Templates/TraitSlot), Hint,
+	                 Grades, Balance, Roll (RollPrice, LockPrice)
+	  Content/TraitList/Trait1..6          TraitName, Chance, Stat
+	  Content/Ask/Epic, Legendary, Mythical   ON / OFF switches
 	The spinning reels are short-lived effects made in code.
 ]]
 
@@ -88,8 +86,7 @@ function PassiveMenu.build(ctx)
 	local locked = {}            -- [slotIndex] = true  (selected unit only)
 	local animating = false
 	local slotRefs = {}          -- [slotIndex] = { frame, stroke, tier, name, value, grade }
-	local confirmRarities = {}   -- [rarityName] = true  (safeguards)
-	local pendingRoll = nil      -- { unitId, lockedList } while the popup is open
+	local askRarities = {}       -- [rarityName] = true: ask before replacing one
 
 	local function getSelected()
 		for _, u in ipairs(eligibleUnits) do
@@ -120,52 +117,44 @@ function PassiveMenu.build(ctx)
 	local headerName  = UI.get("UnitName", midPanel)
 	local headerSub   = UI.get("Sub", midPanel)
 	local slotRow     = UI.get("SlotRow", midPanel)
-	local totalsLabel = UI.get("Totals", midPanel)
-	local legendLabel = UI.get("Legend", midPanel)
-	local gemsLabel   = UI.get("Balance", midPanel)
+	local gradesLabel = UI.get("Grades", midPanel)
+	local balance     = UI.get("Balance", midPanel)
 	local rollBtn     = UI.get("Roll", midPanel)
-	local emptyDetail = UI.get("Empty", midPanel)
+	UI.fitGrid(grid, { 2, 246 / 190 }, { 1, 1.1 })
 
-	local rarityList  = UI.get("Safeguard/List", content)
-	local rarityButtons = {}
-
-	local function refreshRarityButton(rarity)
-		local ref = rarityButtons[rarity]
-		if not ref then return end
-		local on = confirmRarities[rarity] == true
-		UI.setText(ref.btn, (on and "✓ " or "") .. string.upper(rarity))
-		UI.setSelected(ref.btn, on)
-		UI.setTextColor(ref.btn, on and C.Text or ref.color)
-		if ref.stroke then ref.stroke.Thickness = on and 3 or 2 end
+	-- the chance of each entry in a { Weight = n } list, as "3.5%"
+	local function chances(list)
+		local total, out = 0, {}
+		for _, entry in ipairs(list) do total += entry.Weight end
+		for i, entry in ipairs(list) do out[i] = string.format("%.6g%%", entry.Weight / total * 100) end
+		return out
 	end
 
-	for _, rarity in ipairs(PassiveConfig.RarityOrder) do
-		local btn = rarityList:FindFirstChild(rarity)
-		if btn then
-			local col = ctx.rarityColor(rarity) or C.SubText
-			local stroke = btn:FindFirstChild("RarityStroke")
-			if stroke then stroke.Color = col end
-			rarityButtons[rarity] = { btn = btn, stroke = stroke, color = col }
-			refreshRarityButton(rarity)
-			btn.Activated:Connect(function()
-				confirmRarities[rarity] = (not confirmRarities[rarity]) or nil
-				refreshRarityButton(rarity)
-			end)
-		end
+	local traitChances = chances(PassiveConfig.Passives)
+	for i, def in ipairs(PassiveConfig.Passives) do
+		local row = UI.get("TraitList/Trait" .. i, content)
+		row.TraitName.Text = def.Name
+		row.TraitName.TextColor3 = ctx.rarityColor(def.Rarity)
+		row.Chance.Text = traitChances[i]
+		row.Stat.Text = PassiveConfig.StatById[def.Stat].Label
 	end
-
-	local confirmDialog = UI.get("ConfirmDialog", content)
-	local confirmList   = UI.get("Box/List", confirmDialog)
-	local confirmCancel = UI.get("Box/Cancel", confirmDialog)
-	local confirmGo     = UI.get("Box/Go", confirmDialog)
-	confirmDialog.Visible = false
-
-	local function closeConfirm()
-		pendingRoll = nil
-		confirmDialog.Visible = false
+	local grades, gradeChances = {}, chances(PassiveConfig.Grades)
+	for i, grade in ipairs(PassiveConfig.Grades) do
+		grades[i] = string.format('<font color="#%s">%s</font> %s', grade.Color:ToHex(), grade.Name, gradeChances[i])
 	end
+	gradesLabel.Text = "Grades:  " .. table.concat(grades, "   ")
 
-	confirmCancel.Activated:Connect(closeConfirm)
+	if UI.isPhone then UI.get("Ask/Heading", content).Text = "ASK" end
+	for _, rarity in ipairs({ "Epic", "Legendary", "Mythical" }) do
+		local toggle = UI.get("Ask/" .. rarity, content)
+		UI.get("Ask/" .. rarity .. "Label", content).TextColor3 = ctx.rarityColor(rarity)
+		askRarities[rarity] = true
+		UI.setToggle(toggle, true)
+		toggle.Activated:Connect(function()
+			askRarities[rarity] = not askRarities[rarity]
+			UI.setToggle(toggle, askRarities[rarity])
+		end)
+	end
 
 	------------------------------------------------------------------
 	-- HELPERS
@@ -188,36 +177,21 @@ function PassiveMenu.build(ctx)
 		local lockedN = slotCount - n
 		local lockCost = PassiveConfig.getLockCost(lockedN)
 
+		local rollPrice, lockPrice = UI.get("RollPrice", rollBtn), UI.get("LockPrice", rollBtn)
+		rollPrice.Visible = not animating
+		lockPrice.Visible = not animating and lockCost > 0
 		if animating then
 			UI.setText(rollBtn, "ROLLING...")
 			UI.setLook(rollBtn, "Off")
 		else
-			local text = string.format("ROLL %d SLOT%s  -  %s %s",
-				n, n == 1 and "" or "S", ctx.commas(cost), string.upper(PassiveConfig.Currency))
-			if lockCost > 0 then
-				text ..= string.format("  +  %s %s", ctx.commas(lockCost), string.upper(PassiveConfig.LockCurrency))
-			end
-			UI.setText(rollBtn, text)
+			UI.setText(rollBtn, string.format("ROLL %d SLOT%s", n, n == 1 and "" or "S"))
+			UI.setPrice(rollPrice, ctx.commas(cost), PassiveConfig.Currency, ctx.currencyIcon(PassiveConfig.Currency))
+			UI.setPrice(lockPrice, ctx.commas(lockCost), PassiveConfig.LockCurrency, ctx.currencyIcon(PassiveConfig.LockCurrency))
 			local affordable = gems() >= cost and (lockCost == 0 or lockCoins() >= lockCost)
 			UI.setLook(rollBtn, (not affordable) and "Off" or nil)
 		end
-		gemsLabel.Text = string.upper(PassiveConfig.Currency) .. ":  " .. ctx.commas(gems())
-			.. "    " .. string.upper(PassiveConfig.LockCurrency) .. ":  " .. ctx.commas(lockCoins())
-	end
-
-	local function totalsText(unit)
-		local totals = PassiveStats.getTotals(unit)
-		local parts = {}
-		for _, stat in ipairs(PassiveConfig.Stats) do
-			local v = totals[stat.Id]
-			if v and v > 0 then
-				table.insert(parts, PassiveStats.format(stat.Id, v))
-			end
-		end
-		if #parts == 0 then
-			return "No trait bonuses yet."
-		end
-		return "TOTAL BONUS:   " .. table.concat(parts, "   •   ")
+		balance.Text = string.format("You have %s %s and %s %s", ctx.commas(gems()), string.lower(PassiveConfig.Currency),
+			ctx.commas(lockCoins()), string.lower(PassiveConfig.LockCurrency))
 	end
 
 	local function clearSlotRow()
@@ -235,7 +209,7 @@ function PassiveMenu.build(ctx)
 	local function buildSlotBox(index, entry, slotCount)
 		local info = PassiveStats.resolve(entry) -- nil = empty (or old-format)
 
-		local width = math.min(0.42, (1 - 0.02 * (slotCount - 1)) / slotCount)
+		local width = math.min(0.488, (1 - 0.006 * (slotCount - 1)) / slotCount)
 		local frame = UI.clone("TraitSlot", nil, { Name = "Slot" .. index, LayoutOrder = index })
 		frame.Size = UDim2.fromScale(width, 1)
 
@@ -245,8 +219,7 @@ function PassiveMenu.build(ctx)
 
 		UI.get("SlotLabel", frame).Text = "SLOT " .. index
 
-		-- letter grade (top-right)
-		local grade = UI.get("Grade", frame)
+		local grade = UI.get("GradeBox/Grade/Label", frame)
 		grade.Text = info and info.Grade or ""
 		grade.TextColor3 = info and PassiveConfig.getGradeColor(info.Grade) or C.SubText
 
@@ -267,12 +240,11 @@ function PassiveMenu.build(ctx)
 			local isLocked = locked[index] == true
 			UI.setText(lockBtn, isLocked and "LOCKED" or "LOCK")
 			UI.setLook(lockBtn, isLocked and "On" or nil)
-			UI.setTextColor(lockBtn, isLocked and Color3.fromRGB(6, 42, 23) or C.Pale)
 
 			lockBtn.Activated:Connect(function()
 				if animating then return end
 				if not locked[index] and unlockedCount(slotCount) <= 1 then
-					ctx.notify("Keep at least one slot unlocked.")
+					ctx.notify("Keep at least one slot unlocked")
 					return
 				end
 				locked[index] = (not locked[index]) or nil
@@ -302,29 +274,23 @@ function PassiveMenu.build(ctx)
 		local unit = getSelected()
 		clearSlotRow()
 
-		local hasUnit = unit ~= nil
-		emptyDetail.Visible = not hasUnit
-		headerName.Visible = hasUnit
-		headerSub.Visible = hasUnit
-		totalsLabel.Visible = hasUnit
-		legendLabel.Visible = hasUnit
-		gemsLabel.Visible = hasUnit
-		rollBtn.Visible = hasUnit
-		if not hasUnit then return end
+		midPanel.Visible = unit ~= nil
+		if not unit then return end
 
 		local slotCount = PassiveStats.getSlotCount(unit)
 		local passives = PassiveStats.getPassives(unit)
 
+		local image = unit.Icon or ""
+		UI.get("Face/Icon", midPanel).Image = image
+		UI.get("Face/Initial", midPanel).Text = image == "" and string.upper(string.sub(unit:getName(), 1, 1)) or ""
 		headerName.Text = unit:getName()
-		headerName.TextColor3 = ctx.rarityColor(unit.Rarity) or C.Text
-		headerSub.Text = string.format("%s  •  %d trait slot%s  •  lock a slot to keep it",
-			string.upper(tostring(unit.Rarity)), slotCount, slotCount == 1 and "" or "s")
+		headerSub.Text = string.format('<font color="#%s">%s</font> · %d trait slot%s',
+			ctx.rarityColor(unit.Rarity):ToHex(), unit.Rarity, slotCount, slotCount == 1 and "" or "s")
 
 		for i = 1, slotCount do
 			buildSlotBox(i, passives[i], slotCount)
 		end
 
-		totalsLabel.Text = totalsText(unit)
 		updateRollButton()
 	end
 
@@ -343,7 +309,6 @@ function PassiveMenu.build(ctx)
 				if selectedId ~= unit.Id then
 					selectedId = unit.Id
 					locked = {}
-					closeConfirm()
 				end
 				renderList()
 				renderDetail()
@@ -372,8 +337,8 @@ function PassiveMenu.build(ctx)
 		if selectedId and not getSelected() then
 			selectedId = nil
 			locked = {}
-			closeConfirm()
 		end
+		selectedId = selectedId or (eligibleUnits[1] and eligibleUnits[1].Id)
 	end
 
 	------------------------------------------------------------------
@@ -389,10 +354,6 @@ function PassiveMenu.build(ctx)
 	local REEL_EXTRA_CELLS = 4     -- later reels spin through more
 	local REEL_OVERSHOOT   = 0.16  -- how far past the result it slides before settling
 	local SETTLE_DELAY     = 0.6   -- pause after the last reel before redrawing
-
-	-- Window region inside a slot box. Matches the static labels so the
-	-- landed result lines up exactly with the final layout.
-	local WINDOW_Y, WINDOW_H = 0.22, 0.53
 
 	local function randomGradeName()
 		return PassiveConfig.Grades[math.random(#PassiveConfig.Grades)].Name
@@ -463,7 +424,7 @@ function PassiveMenu.build(ctx)
 	end
 
 	-- Returns the cell's UIScale so the reactive loop can grow it near the center.
-	local function fillCell(cell, def, gradeName)
+	local function fillCell(cell, def, gradeName, nameH)
 		local col = ctx.rarityColor(def.Rarity) or C.SubText
 
 		-- rarity-tinted backdrop
@@ -481,26 +442,18 @@ function PassiveMenu.build(ctx)
 		}, bg)
 		local cellScale = UI.new("UIScale", { Scale = 1 }, cell)
 
-		label(cell, string.upper(def.Rarity), {
-			Position = UDim2.fromScale(0.06, 0.038),
-			Size = UDim2.fromScale(0.88, 0.17),
-			TextColor3 = col,
-			Font = Enum.Font.GothamBold,
-		}, 12)
+		-- the same split as the slot's own labels, so the result lands exactly on them
 		label(cell, def.Name, {
-			Position = UDim2.fromScale(0.04, 0.226),
-			Size = UDim2.fromScale(0.92, 0.32),
-			TextWrapped = true,
+			Position = UDim2.fromScale(0.02, 0),
+			Size = UDim2.fromScale(0.96, nameH),
 			TextColor3 = C.Text,
-			Font = Enum.Font.GothamBlack,
-		}, 16)
+		}, 32)
 		label(cell, PassiveStats.format(def.Stat, def.Values[gradeName]), {
-			Position = UDim2.fromScale(0.04, 0.585),
-			Size = UDim2.fromScale(0.92, 0.377),
+			Position = UDim2.fromScale(0.02, nameH),
+			Size = UDim2.fromScale(0.96, 1 - nameH),
 			TextWrapped = true,
-			TextColor3 = C.Hot,
-			Font = Enum.Font.GothamBold,
-		}, 13)
+			TextColor3 = C.Green,
+		}, 24)
 		return cellScale
 	end
 
@@ -533,7 +486,10 @@ function PassiveMenu.build(ctx)
 			ref.fx = nil
 		end
 
-		ref.tier.Visible = false
+		-- the window covers the name and the value under it
+		local windowY = ref.name.Position.Y.Scale
+		local windowH = ref.value.Position.Y.Scale + ref.value.Size.Y.Scale - windowY
+		ref.tier.Text = ""
 		ref.name.Visible = false
 		ref.value.Visible = false
 
@@ -541,8 +497,8 @@ function PassiveMenu.build(ctx)
 			Name = "ReelWindow",
 			BackgroundTransparency = 1,
 			ClipsDescendants = true,
-			Position = UDim2.fromScale(0, WINDOW_Y),
-			Size = UDim2.fromScale(1, WINDOW_H),
+			Position = UDim2.fromScale(0, windowY),
+			Size = UDim2.fromScale(1, windowH),
 			ZIndex = 14,
 		}, ref.frame)
 
@@ -587,7 +543,7 @@ function PassiveMenu.build(ctx)
 				gradeName = randomGradeName()
 			end
 			records[i] = {
-				scale = fillCell(cell, def, gradeName),
+				scale = fillCell(cell, def, gradeName, ref.name.Size.Y.Scale / windowH),
 				color = ctx.rarityColor(def.Rarity) or C.SubText,
 			}
 		end
@@ -677,7 +633,6 @@ function PassiveMenu.build(ctx)
 				ref.name.Text = finalDef.Name
 				ref.name.TextColor3 = C.Text
 				ref.value.Text = PassiveStats.format(finalDef.Stat, finalDef.Values[finalGrade])
-				ref.tier.Visible = true
 				ref.name.Visible = true
 				ref.value.Visible = true
 
@@ -771,14 +726,6 @@ function PassiveMenu.build(ctx)
 		ctx.fireRemote("RollPassives", unitId, lockedList)
 	end
 
-	confirmGo.Activated:Connect(function()
-		local p = pendingRoll
-		closeConfirm()
-		if not p then return end
-		if selectedId ~= p.unitId then return end -- selection changed meanwhile
-		sendRoll(p.unitId, p.lockedList)
-	end)
-
 	rollBtn.Activated:Connect(function()
 		if animating then return end
 		local unit = getSelected()
@@ -811,21 +758,20 @@ function PassiveMenu.build(ctx)
 			return
 		end
 
-		-- Would this roll replace a passive of a safeguarded rarity?
+		-- Would this roll replace a trait of a rarity that is ON?
 		local passives = PassiveStats.getPassives(unit)
-		local lines = {}
+		local losing = {}
 		for _, i in ipairs(rollIdx) do
 			local info = PassiveStats.resolve(passives[i])
-			if info and confirmRarities[info.Rarity] then
-				table.insert(lines, string.format("Slot %d:  %s (%s)  •  Grade %s  •  %s",
-					i, info.Name, string.upper(info.Rarity), info.Grade, info.Text))
+			if info and askRarities[info.Rarity] then
+				table.insert(losing, string.format("%s (%s, grade %s)", info.Name, info.Rarity, info.Grade))
 			end
 		end
 
-		if #lines > 0 then
-			pendingRoll = { unitId = unit.Id, lockedList = lockedList }
-			confirmList.Text = table.concat(lines, "\n")
-			confirmDialog.Visible = true
+		if #losing > 0 then
+			ctx.confirm("This roll replaces " .. table.concat(losing, ", ") .. ". Roll anyway?", "ROLL", function()
+				if selectedId == unit.Id and not animating then sendRoll(unit.Id, lockedList) end
+			end, true)
 		else
 			sendRoll(unit.Id, lockedList)
 		end

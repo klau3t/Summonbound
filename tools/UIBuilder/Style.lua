@@ -157,11 +157,13 @@ end
 function S.put(o, pc, phone)
 	local p = assert(boxes[o.Parent], "S.put: the parent has no box")
 	local a, b = p.pc, p.phone
-	o.AnchorPoint = Vector2.new(0, 0)
-	o.Position = UDim2.fromScale((pc[1] - a[1]) / a[3], (pc[2] - a[2]) / a[4])
+	-- buttons hang from their middle, so they grow evenly when hovered
+	local m = o:IsA("GuiButton") and 0.5 or 0
+	o.AnchorPoint = Vector2.new(m, m)
+	o.Position = UDim2.fromScale((pc[1] + m * pc[3] - a[1]) / a[3], (pc[2] + m * pc[4] - a[2]) / a[4])
 	o.Size = UDim2.fromScale(pc[3] / a[3], pc[4] / a[4])
 	if phone then
-		o:SetAttribute("Phone_Position", UDim2.fromScale(phone[1] / b[1], phone[2] / b[2]))
+		o:SetAttribute("Phone_Position", UDim2.fromScale((phone[1] + m * phone[3]) / b[1], (phone[2] + m * phone[4]) / b[2]))
 		o:SetAttribute("Phone_Size", UDim2.fromScale(phone[3] / b[1], phone[4] / b[2]))
 	elseif phone == false then
 		o:SetAttribute("Phone_Visible", false)
