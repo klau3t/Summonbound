@@ -1,37 +1,19 @@
 --[[
 	DailyMenu  -  ModuleScript  (GameMenus/Menus)
 
-	Seven reward cards.
+	Seven reward cards. Tap the one that is ready to claim it. The server gives the
+	reward and checks the time (DailyServer).
 
-	COLORS
-	  Each card's background is tinted with the color of its reward:
-	    1. reward.Color  (Color3)           - explicit
-	    2. reward.Rarity ("Epic", ...)      - uses your rarity colors
-	    3. a currency name inside the text  - "100 Coins", "5 Gems" use the
-	       color from MenuConfig.Currencies
-	    4. a unit / item / cosmetic with that name in UnitDatabase /
-	       ItemDatabase / CosmeticDatabase - uses its rarity color
-	    5. otherwise a neutral tint
-	  The tint brightens when a card is ready, dims when locked, and turns
-	  desaturated once claimed.
+	Day 7 is a "?" until it can be claimed, then its reward pops in.
+	A reward's picture comes from AssetIds.DailyRewards, its currency, or the unit / item /
+	cosmetic with that name. Without a picture its first letter shows.
 
-	DAY 7 SILHOUETTE
-	  Until day 7 can be claimed, its reward is shown as a black silhouette
-	  (and its name is hidden). When it becomes claimable the silhouette
-	  fades into full color with a flash. A real silhouette needs an icon:
-	  add a picture for that day in ReplicatedStorage/AssetIds (DailyRewards), or
-	  let it come from the unit / item / cosmetic database. Without an icon
-	  it shows a big black "?".
-
-	OUTLINES
-	  Each card has a UI.cardGlow border whose look depends on its state: the
-	  claimable card spins, pulses and gets a shine sweep (rainbow on day 7),
-	  the next one breathes softly, claimed ones stay green, locked ones are plain.
+	OUTLINES (UI.cardGlow): the card to claim spins and shines, the next one breathes.
 
 	LAYOUT (StarterGui > GameMenus > DailyMenu)
-	  Content/Days/Day1..Day7   Fill (+ Border), Day, RewardIcon, RewardName,
-	                            StatusBar/Status
-	  Content/TimerBar/Timer
+	  Content/Timer, Note
+	  Content/Day1..Day7   Outline, Day, RewardIcon, Glyph, RewardName, Status
+	  Content/Day7         also Hint and StatusBar (Ready, Status)
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -39,7 +21,6 @@ local TweenService = game:GetService("TweenService")
 
 local DailyMenu = {}
 
-local BLACK = Color3.new(0, 0, 0)
 local WHITE = Color3.new(1, 1, 1)
 
 local function safeRequire(name)
@@ -128,32 +109,7 @@ function DailyMenu.build(ctx)
 		local raw = rewardsCfg[day]
 		local name = rewardName(day)
 
-		local explicitColor, explicitRarity, explicitIcon
-		if type(raw) == "table" then
-			if typeof(raw.Color) == "Color3" then explicitColor = raw.Color end
-			explicitRarity = raw.Rarity
-			explicitIcon = raw.Icon
-		end
-
 		local entry, kind = findEntry(name)
-		local color = explicitColor
-
-		if not color and explicitRarity then
-			color = ctx.rarityColor(explicitRarity)
-		end
-		if not color then
-			local lowered = name:lower()
-			for _, cur in ipairs(ctx.asTable(ctx.config.Currencies)) do
-				local cname = tostring(cur.Name or ""):lower()
-				if cname ~= "" and lowered:find(cname, 1, true) and typeof(cur.Color) == "Color3" then
-					color = cur.Color
-					break
-				end
-			end
-		end
-		if not color and entry then
-			color = ctx.rarityColor(entry.Rarity)
-		end
 
 		-- A currency reward ("100 Coins") shows that currency's icon (AssetIds.Currencies,
 		-- through MenuConfig.Currencies) when it isn't a unit / item / cosmetic.
@@ -172,8 +128,7 @@ function DailyMenu.build(ctx)
 		return {
 			name = name,
 			kind = kind, -- inventory tab it lands in, nil for currency
-			color = color or C.Panel2, -- neutral if we can't tell
-			icon = validIcon(explicitIcon) or (entry and validIcon(entry.Icon)) or currencyIcon or nil,
+			icon = validIcon(type(raw) == "table" and raw.Icon) or (entry and validIcon(entry.Icon)) or currencyIcon,
 		}
 	end
 
@@ -183,27 +138,7 @@ function DailyMenu.build(ctx)
 	local daily = { day = 1, nextTime = 0 }
 	local cards = {}
 
-	local grid = UI.get("Days", content)
-	local timerLabel = UI.get("TimerBar/Timer", content)
-
-	------------------------------------------------------------------
-	-- BACKGROUND TINTS
-	------------------------------------------------------------------
-	local function stateBg(color, state, silhouette)
-		if silhouette then
-			-- vivid so the black silhouette stands out
-			return color:Lerp(C.Bg, 0.2)
-		end
-		if state == "ready" then
-			return color:Lerp(C.Bg, 0.3)
-		elseif state == "next" then
-			return color:Lerp(C.Bg, 0.5)
-		elseif state == "claimed" then
-			local g = (color.R + color.G + color.B) / 3
-			return color:Lerp(Color3.new(g, g, g), 0.6):Lerp(C.Bg, 0.62)
-		end
-		return color:Lerp(C.Bg, 0.68) -- locked
-	end
+	local timerLabel = UI.get("Timer/Label", content)
 
 	------------------------------------------------------------------
 	-- GLOW STYLES  (UI.cardGlow; false = no effect)
@@ -215,9 +150,6 @@ function DailyMenu.build(ctx)
 		},
 		ready7 = { rainbow = true, spin = 240, thickness = 4.5, pulse = true, shine = true },
 		next = { colors = { C.Hot, C.Orange }, spin = 60, thickness = 3, pulse = true },
-		claimed = { colors = { C.Green }, thickness = 3 },
-		locked = false,
-		locked7 = { colors = { Color3.fromRGB(240, 150, 255), Color3.fromRGB(110, 40, 180) }, spin = 50, thickness = 3 },
 	}
 
 	local function applyGlowStyle(c, key)
@@ -227,7 +159,7 @@ function DailyMenu.build(ctx)
 	end
 
 	------------------------------------------------------------------
-	-- REWARD DISPLAY  (normal / silhouette, with reveal animation)
+	-- REWARD DISPLAY
 	------------------------------------------------------------------
 	local function flash(card, color)
 		local f = UI.new("Frame", {
@@ -246,40 +178,21 @@ function DailyMenu.build(ctx)
 		tw:Play()
 	end
 
+	-- revealed = false: a "?" instead of the reward
 	local function renderReward(c, revealed, animate)
-		c.revealed = revealed
 		local r = c.reward
-
-		if c.icon then
-			-- real icon: black silhouette -> full color
-			c.name.Visible = revealed
-			if animate then
-				TweenService:Create(c.icon, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-					{ ImageColor3 = revealed and WHITE or BLACK }):Play()
-			else
-				c.icon.ImageColor3 = revealed and WHITE or BLACK
-			end
-		else
-			-- text only: black "?" silhouette -> name
-			c.nameLimit.MaxTextSize = revealed and c.nameMaxSize or 72
-			c.name.Text = revealed and r.name or "?"
-			if c.nameStroke then c.nameStroke.Enabled = revealed end
-			if animate and revealed then
-				c.name.TextColor3 = BLACK
-				TweenService:Create(c.name, TweenInfo.new(0.7, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
-					{ TextColor3 = C.Text }):Play()
-			else
-				c.name.TextColor3 = revealed and C.Text or BLACK
-			end
-		end
-
+		c.revealed = revealed
+		c.card.RewardIcon.Image = r.icon or ""
+		c.card.RewardIcon.Visible = revealed and r.icon ~= nil
+		c.card.Glyph.Visible = not (revealed and r.icon)
+		c.card.Glyph.Text = revealed and string.upper(string.sub(stripCount(r.name), 1, 1)) or "?"
+		c.card.RewardName.Text = revealed and r.name or "BIG REWARD"
 		if animate and revealed then
-			-- pop + flash
-			local s = c.card:FindFirstChild("RevealScale") or UI.new("UIScale", { Name = "RevealScale" }, c.card)
-			s.Scale = 0.88
+			local s = c.card:FindFirstChild("RevealScale") or UI.new("UIScale", { Name = "RevealScale" }, c.card.RewardIcon)
+						s.Scale = 0.6
 			TweenService:Create(s, TweenInfo.new(0.55, Enum.EasingStyle.Back, Enum.EasingDirection.Out),
 				{ Scale = 1 }):Play()
-			flash(c.card, r.color:Lerp(WHITE, 0.5))
+			flash(c.card, C.Gold)
 		end
 	end
 
@@ -309,42 +222,13 @@ function DailyMenu.build(ctx)
 	-- CARDS
 	------------------------------------------------------------------
 	for day = 1, 7 do
-		local reward = resolveReward(day)
-		local card = UI.get("Day" .. day, grid)
-		local fill = UI.get("Fill", card)
-		fill.BackgroundColor3 = reward.color:Lerp(C.Bg, 0.68)
-		local st = UI.get("Border", fill)
-		local status = UI.get("StatusBar/Status", card)
-		local name = UI.get("RewardName", card)
-		local nameLimit = name:FindFirstChildOfClass("UITextSizeConstraint")
-		local nameMaxSize = nameLimit and nameLimit.MaxTextSize or 20
-		name.Text = reward.name
-
-		local icon = card:FindFirstChild("RewardIcon")
-		if reward.icon and icon then
-			icon.Image = reward.icon
-			icon.ImageColor3 = WHITE
-			icon.Visible = true
-			name.Position = name:GetAttribute("IconPosition") or name.Position
-			name.Size = name:GetAttribute("IconSize") or name.Size
-			if nameLimit then
-				nameMaxSize = math.floor(nameMaxSize * 0.75)
-				nameLimit.MaxTextSize = nameMaxSize
-			end
-		else
-			if icon then icon.Visible = false end
-			icon = nil
-		end
-
+		local card = UI.get("Day" .. day, content)
 		local c = {
-			card = card, fill = fill, stroke = st, status = status, glow = UI.cardGlow(card), styleKey = "locked",
-			reward = reward, icon = icon, name = name, nameLimit = nameLimit,
-			nameStroke = name:FindFirstChildOfClass("UIStroke"),
-			nameMaxSize = nameMaxSize,
+			card = card, outline = UI.get("Outline", card), glow = UI.cardGlow(card),
+			status = UI.get(day == 7 and "StatusBar/Status" or "Status", card),
+			reward = resolveReward(day),
 		}
 		cards[day] = c
-
-		-- day 7 starts as a silhouette; everything else is shown normally
 		renderReward(c, day ~= 7, false)
 
 		card.Activated:Connect(function()
@@ -363,47 +247,32 @@ function DailyMenu.build(ctx)
 	refreshDaily = function()
 		local ready = os.time() >= daily.nextTime
 		for day, c in pairs(cards) do
-			local epic = (day == 7)
-			local color = c.reward.color
+			local big = day == 7
+			local claimable = day == daily.day and ready
+			local revealed = not big or claimable
+			if revealed ~= c.revealed then renderReward(c, revealed, menuFrame.Visible) end
 
-			-- day 7 stays a silhouette until it can be claimed
-			local revealed = (not epic) or (day == daily.day and ready)
-			if revealed ~= c.revealed then
-				renderReward(c, revealed, menuFrame.Visible)
-			end
-			local silhouette = not revealed
-
+			local text, color, style = "Locked", C.SubText, nil
 			if day < daily.day then
-				c.fill.BackgroundColor3 = stateBg(color, "claimed", silhouette)
-				c.stroke.Color = C.Green
-				c.stroke.Thickness = 2
-				c.status.Text = "✓ CLAIMED"
-				c.status.TextColor3 = C.Green
-				applyGlowStyle(c, "claimed")
-			elseif day == daily.day and ready then
-				c.fill.BackgroundColor3 = stateBg(color, "ready", silhouette)
-				c.stroke.Color = epic and (ctx.rarityColor("Epic") or C.Accent) or C.Accent
-				c.stroke.Thickness = 3
-				c.status.Text = "★ CLAIM!"
-				c.status.TextColor3 = C.Hot
-				applyGlowStyle(c, epic and "ready7" or "ready")
-			else
-				local nextUp = (day == daily.day)
-				c.fill.BackgroundColor3 = stateBg(color, nextUp and "next" or "locked", silhouette)
-				c.stroke.Color = epic and (ctx.rarityColor("Epic") or C.Stroke) or C.Stroke
-				c.stroke.Thickness = 2
-				c.status.Text = nextUp and "NEXT" or "LOCKED"
-				c.status.TextColor3 = C.SubText
-				applyGlowStyle(c, nextUp and "next" or (epic and "locked7" or "locked"))
+				text, color = "✓ Claimed", C.Green
+			elseif claimable then
+				text, color, style = "Tap to claim", C.Hot, big and "ready7" or "ready"
+			elseif day == daily.day then
+				text, color, style = "Next", C.Gold, "next"
 			end
+			c.outline.Color = (big or day == daily.day) and C.Gold or day < daily.day and C.Green or C.Stroke
+			c.status.Text = big and string.upper(text) or text
+			c.status.TextColor3 = big and C.Text or color
+			applyGlowStyle(c, style)
 		end
-		if ready then
-			timerLabel.Text = "★  REWARD READY — CLICK TO CLAIM!  ★"
-			timerLabel.TextColor3 = C.Hot
-		else
-			timerLabel.Text = "NEXT REWARD IN:  " .. ctx.formatTime(daily.nextTime - os.time())
-			timerLabel.TextColor3 = C.Pale
-		end
+
+		local big = cards[7].card
+		big.StatusBar.Ready.Visible = daily.day == 7 and ready
+		local visits = 8 - daily.day
+		big.Hint.Text = visits > 1 and "Come back " .. visits .. " more times to get it"
+			or ready and "It's yours!" or "Come back one more time to get it"
+		timerLabel.Text = ready and "A reward is ready!" or "Next reward in " .. ctx.formatTime(daily.nextTime - os.time())
+		timerLabel.TextColor3 = ready and C.Hot or C.Text
 	end
 
 	local function loadAttributes()
