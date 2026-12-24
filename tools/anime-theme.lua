@@ -292,8 +292,7 @@ for _, row in rows do
 end
 local listCap = currencies:FindFirstChildOfClass("UISizeConstraint")
 
--- HUD nav: a 2 x 2 grid of square bordered tiles, the icon picture (MainHUD) filling each
--- tile with its label over the bottom of the picture
+-- HUD nav: a 2 x 2 grid of square bordered tiles, text only (no icons)
 local nav = gui.HUD.Nav
 nav.Size = UDim2.fromScale(0.145, 0.42)
 local navCap = nav:FindFirstChildOfClass("UISizeConstraint")
@@ -317,18 +316,10 @@ for _, b in nav:GetChildren() do
 		-- the coloured, outlined Fill is the tile; its white hover flash goes
 		local hover = b:FindFirstChild("Hover")
 		if hover then hover.Visible = false end
-		-- the picture: a square 0.86x the tile's width, centred (sized off the width: an
-		-- aspect-ratio constraint would cap it oddly)
-		local square = icon:FindFirstChildOfClass("UIAspectRatioConstraint")
-		if square then square:Destroy() end
-		icon.SizeConstraint = Enum.SizeConstraint.RelativeXX
-		icon.AnchorPoint = Vector2.new(0.5, 0.5)
-		icon.Position = UDim2.fromScale(0.5, 0.45)
-		icon.Size = UDim2.fromScale(0.86, 0.86)
-		label.AnchorPoint = Vector2.new(0.5, 1)
-		label.Position = UDim2.fromScale(0.5, 0.97)
+		icon.Visible = false
+		label.AnchorPoint = Vector2.new(0.5, 0.5)
+		label.Position = UDim2.fromScale(0.5, 0.5)
 		label.Size = UDim2.fromScale(1, 0.3)
-		label.ZIndex = icon.ZIndex + 2 -- over the picture (MainHUD puts it at icon + 1)
 		label.TextXAlignment = Enum.TextXAlignment.Center
 		local stroke = label:FindFirstChildOfClass("UIStroke")
 		if stroke then stroke.Thickness = 3 end

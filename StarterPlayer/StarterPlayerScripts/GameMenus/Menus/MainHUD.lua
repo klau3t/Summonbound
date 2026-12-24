@@ -4,8 +4,7 @@
 	Makes the HUD in the GameMenus ScreenGui work (the look is in the
 	ScreenGui: StarterGui > GameMenus > HUD).
 
-	  HUD/Nav/Play, Party, Teleport, Quests   open their menus; each Icon shows its
-	                                           picture (MenuConfig.NavIcons)
+	  HUD/Nav/Play, Party, Teleport, Quests   open their menus (text only, no icons)
 	  HUD/Currencies/<Name>                    live values (a row per currency in
 	                                           MenuConfig.Currencies; missing rows are
 	                                           copied from Templates/CurrencyRow)
@@ -52,24 +51,14 @@ function MainHUD.build(ctx)
 		end
 	end
 
-	-- nav icon pictures (config.NavIcons, from AssetIds.MenuIcons) replace the plain glyphs
-	local navIcons = ctx.asTable(config.NavIcons)
+	-- nav buttons are text only: hide the GUI's icon badge and center the label
 	for buttonName in pairs(NAV) do
-		local id = navIcons[buttonName]
 		local icon = UI.find("HUD/Nav/" .. buttonName .. "/Icon")
-		if icon and type(id) == "string" and id ~= "" then
-			icon.BackgroundTransparency = 1
-			for _, c in icon:GetChildren() do
-				if c:IsA("UIStroke") or c:IsA("UIGradient") then c.Enabled = false
-				elseif c:IsA("GuiObject") then c.Visible = false end -- the old glyph
-			end
-			UI.new("ImageLabel", {
-				Name = "Picture",
-				BackgroundTransparency = 1,
-				Image = id,
-				Size = UDim2.fromScale(1, 1), -- the theme sizes the Icon
-				ZIndex = icon.ZIndex + 1,
-			}, icon)
+		local label = UI.find("HUD/Nav/" .. buttonName .. "/Label")
+		if icon then icon.Visible = false end
+		if label then
+			label.AnchorPoint = Vector2.new(0.5, 0.5)
+			label.Position = UDim2.fromScale(0.5, 0.5)
 		end
 	end
 

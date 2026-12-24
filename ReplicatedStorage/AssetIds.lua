@@ -38,7 +38,7 @@
 	their Icon / Portrait from here, so you never paste an id anywhere else.
 
 	ART WE MADE (upload it, then paste its id below):
-	  Currencies.*, MenuIcons.*   Assets/UI/Icons/*.png   (Blender: make_icons.py, then fit_icons.py)
+	  Currencies.*   Assets/UI/Icons/*.png   (Blender: make_icons.py, then fit_icons.py)
 	  
 	  HELLO FROM ROJO
 
@@ -201,17 +201,6 @@ AssetIds.Animations = {
 AssetIds.Theme = {
 	Studs     = 104506586853195,
 	BackArrow = 109303025437428,
-}
-
-------------------------------------------------------------------
--- NAV ICONS  (HUD/Nav buttons; Assets/UI/Icons/*.png)
--- 0 = the button shows its plain glyph instead.
-------------------------------------------------------------------
-AssetIds.MenuIcons = {
-	Play     = 124428724621395,  -- play.png
-	Party    = 111388670312202,  -- party.png
-	Teleport = 113190670005380,  -- warp.png
-	Quests   = 132437062721967,  -- quests.png
 }
 
 ------------------------------------------------------------------

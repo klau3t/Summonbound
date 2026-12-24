@@ -1,14 +1,14 @@
 """
 Second step after make_icons.py: trim each icon to its drawing, then centre it
-on a square with the same small margin, so every icon fills its HUD tile or
-currency pill by the same amount.
+on a square with the same small margin, so every icon fills its currency
+pill by the same amount.
 
     python fit_icons.py [folder]        (needs Pillow; rewrites the PNGs in place)
 """
 import os, sys
 from PIL import Image
 
-NAMES = ("play", "party", "warp", "quests", "coin", "gem", "ticket")
+NAMES = ("coin", "gem", "ticket")
 SIZE, MARGIN = 512, 0.04  # final size; empty border on each side, as a share of SIZE
 
 folder = sys.argv[1] if len(sys.argv) > 1 else os.path.dirname(os.path.abspath(__file__))
