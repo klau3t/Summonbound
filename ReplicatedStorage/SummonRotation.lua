@@ -3,7 +3,7 @@
 	Deterministic hourly rotation, with a different lineup per tab.
 
 	Tab lineups:
-		Gems   -> 2 Uncommon, 2 Rare, 1 Epic, 1 Legendary  (6 total)
+		Gems   -> 2 Uncommon, 2 Rare, 1 each of Epic, Legendary, Mythical, Uber, ???  (9 total)
 		Coins  -> 6 Common                                  (6 total)
 ]]
 

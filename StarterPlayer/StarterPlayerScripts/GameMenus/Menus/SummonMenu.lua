@@ -6,6 +6,8 @@
 	  Content/TopBar/RotationTimer
 	  Content/Showcase/Slot1..6           Portrait, Placeholder, RarityText,
 	                                      UnitName, Chance/Label, RarityStroke, Glow
+	                                      (Slot7, Slot8 and the ??? strip under the grid
+	                                      are copied from Slot6 when the game runs)
 	  Content/Buttons                     copies of Templates/SummonButton
 	                                      (Label, Cost; Look_Coins on the Coins tab)
 ]]
@@ -28,10 +30,8 @@ function SummonMenu.build(ctx)
 	}
 	local rotationTimer = UI.get("TopBar/RotationTimer", content)
 
-	local cardSlots = {}
-	for i = 1, 6 do
-		local card = UI.get("Showcase/Slot" .. i, content)
-		cardSlots[i] = {
+	local function bindCard(card)
+		return {
 			card = card,
 			stroke = UI.get("RarityStroke", card),
 			glow = card:FindFirstChild("Glow"),
@@ -41,6 +41,58 @@ function SummonMenu.build(ctx)
 			nameLabel = UI.get("UnitName", card),
 			percentLabel = UI.get("Chance/Label", card),
 		}
+	end
+
+	local showcase = UI.get("Showcase", content)
+	local grid = showcase:FindFirstChildOfClass("UIGridLayout")
+	local lastCard = UI.get("Slot6", showcase)
+
+	-- ??? units get their own wide strip under the grid
+	local secretCard = lastCard:Clone()
+	secretCard.Name = "SecretSlot"
+	local secretSlot = bindCard(secretCard)
+	local function placeInStrip(piece, x, y, w, h)
+		piece.AnchorPoint = Vector2.new(0, 0)
+		piece.Position = UDim2.fromScale(x, y)
+		piece.Size = UDim2.fromScale(w, h)
+	end
+	if secretSlot.glow then placeInStrip(secretSlot.glow, 0.01, 0.06, 0.98, 0.88) end
+	placeInStrip(secretSlot.portrait, 0.02, 0.08, 0.16, 0.84)
+	placeInStrip(secretSlot.placeholder, 0.02, 0.08, 0.16, 0.84)
+	placeInStrip(secretSlot.rarityLabel, 0.2, 0.12, 0.45, 0.34)
+	placeInStrip(secretSlot.nameLabel, 0.2, 0.5, 0.45, 0.36)
+	placeInStrip(UI.get("Chance", secretCard), 0.7, 0.27, 0.27, 0.46)
+	secretSlot.rarityLabel.TextXAlignment = Enum.TextXAlignment.Left
+	secretSlot.nameLabel.TextXAlignment = Enum.TextXAlignment.Left
+	secretCard.Visible = false
+	secretCard.Parent = content
+
+	local cardSlots = {}
+	for i = 1, 8 do
+		local card = showcase:FindFirstChild("Slot" .. i)
+		if not card then
+			card = lastCard:Clone()
+			card.Name = "Slot" .. i
+			card.LayoutOrder = i
+			card.Parent = showcase
+		end
+		cardSlots[i] = bindCard(card)
+	end
+
+	-- 3 x 2 as designed, or 4 x 2 with room below for the ??? strip
+	local fullPos, fullSize = showcase.Position, showcase.Size
+	local cell, padding, columns = grid.CellSize, grid.CellPadding, grid.FillDirectionMaxCells
+	local function scaleY(size, by) return UDim2.new(size.X.Scale, size.X.Offset, size.Y.Scale * by, size.Y.Offset * by) end
+	secretCard.AnchorPoint = showcase.AnchorPoint
+	secretCard.Position = fullPos + scaleY(UDim2.new(0, 0, fullSize.Y.Scale, fullSize.Y.Offset), 0.82)
+	secretCard.Size = scaleY(fullSize, 0.18)
+	local function layoutShowcase(unitCount, hasSecret)
+		local wide = unitCount > 6
+		grid.FillDirectionMaxCells = wide and 4 or columns
+		grid.CellSize = wide and UDim2.fromScale(0.235, cell.Y.Scale) or cell
+		grid.CellPadding = wide and UDim2.fromScale(0.02, padding.Y.Scale) or padding
+		showcase.Size = hasSecret and scaleY(fullSize, 0.79) or fullSize
+		secretCard.Visible = hasSecret
 	end
 
 	local buttonBar = UI.get("Buttons", content)
@@ -54,42 +106,57 @@ function SummonMenu.build(ctx)
 		rotationTimer.Text = "ROTATES IN:  " .. ctx.formatTime(secs)
 	end
 
+	local function fillCard(slot, unit)
+		slot.card.Visible = true
+
+		-- name
+		slot.nameLabel.Text = tostring(unit.Name or "Unnamed")
+
+		-- rarity (constant gradient outline + matching label color)
+		slot.rarityLabel.Text = string.upper(tostring(unit.Rarity or "?"))
+		local labelColor = UI.setRarityStroke(slot.stroke, unit.Rarity, ctx)
+		local rc = ctx.rarityColor(unit.Rarity) or labelColor
+		slot.rarityLabel.TextColor3 = rc
+		if slot.glow then slot.glow.BackgroundColor3 = rc end
+
+		-- portrait
+		local hasIcon = type(unit.Icon) == "string" and unit.Icon ~= ""
+		if hasIcon then
+			slot.portrait.Image = unit.Icon
+			slot.portrait.Visible = true
+			slot.placeholder.Visible = false
+		else
+			slot.portrait.Image = ""
+			slot.portrait.Visible = false
+			slot.placeholder.Visible = true
+			slot.placeholder.Text = string.sub(tostring(unit.Name or "?"), 1, 1)
+		end
+
+		-- percentage
+		local pct = unit._rollPercent or 0
+		slot.percentLabel.Text = string.format("%.3f%%", pct)
+	end
+
 	local function refreshShowcase()
-		local pool = rotation.getCurrentPool(activeTabKey)
+		local units, secret = {}, nil
+		for _, unit in ipairs(rotation.getCurrentPool(activeTabKey)) do
+			if unit.Rarity == "Unknown" then
+				secret = unit
+			else
+				table.insert(units, unit)
+			end
+		end
+		layoutShowcase(#units, secret ~= nil)
 		for i, slot in ipairs(cardSlots) do
-			local unit = pool[i]
-			if unit then
-				slot.card.Visible = true
-
-				-- name
-				slot.nameLabel.Text = tostring(unit.Name or "Unnamed")
-
-				-- rarity (constant gradient outline + matching label color)
-				slot.rarityLabel.Text = string.upper(tostring(unit.Rarity or "?"))
-				local labelColor = UI.setRarityStroke(slot.stroke, unit.Rarity, ctx)
-				local rc = ctx.rarityColor(unit.Rarity) or labelColor
-				slot.rarityLabel.TextColor3 = rc
-				if slot.glow then slot.glow.BackgroundColor3 = rc end
-
-				-- portrait
-				local hasIcon = type(unit.Icon) == "string" and unit.Icon ~= ""
-				if hasIcon then
-					slot.portrait.Image = unit.Icon
-					slot.portrait.Visible = true
-					slot.placeholder.Visible = false
-				else
-					slot.portrait.Image = ""
-					slot.portrait.Visible = false
-					slot.placeholder.Visible = true
-					slot.placeholder.Text = string.sub(tostring(unit.Name or "?"), 1, 1)
-				end
-
-				-- percentage
-				local pct = unit._rollPercent or 0
-				slot.percentLabel.Text = string.format("%.2f%%", pct)
+			if units[i] then
+				fillCard(slot, units[i])
 			else
 				slot.card.Visible = false
 			end
+		end
+		if secret then
+			fillCard(secretSlot, secret)
+			secretSlot.rarityLabel.Text = "???"
 		end
 	end
 
