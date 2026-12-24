@@ -159,6 +159,11 @@ function PartyService.invite(inviter, targetUserId)
 		return notice(inviter, target.DisplayName .. " is already in a party")
 	end
 
+	local open = invites[target]
+	if open and open.expires > os.clock() then
+		return notice(inviter, target.DisplayName .. " already has an invite open")
+	end
+
 	invites[target] = { from = inviter, expires = os.clock() + PartyService.InviteSeconds }
 	partyUpdate:FireClient(target, "invite", {
 		userId = inviter.UserId,

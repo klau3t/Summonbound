@@ -88,6 +88,7 @@ function UnitMorphServer.morphPlayer(player, unitData)
 	end
 
 	setWalkSpeed(humanoid, unitData)
+	newCharacter:SetAttribute("UnitId", unitData.Id) -- marks a player who is a unit now
 
 	character:Destroy()
 	player.Character = newCharacter

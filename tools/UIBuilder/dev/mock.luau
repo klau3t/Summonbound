@@ -997,7 +997,10 @@ service("CollectionService", {}, {}, {
 service("Debris", {}, {}, { AddItem = function(self, inst, t) task.delay(t or 10, function() if inst.Parent then inst:Destroy() end end) end })
 service("GuiService", { MenuIsOpen = false }, {}, { GetGuiInset = function() return Vector2.new(0, 58), Vector2.zero end })
 service("HttpService", {}, {}, {
-	GenerateGUID = function() return "00000000-0000-0000-0000-000000000000" end,
+	GenerateGUID = function()
+		M.guids = (M.guids or 0) + 1
+		return string.format("00000000-0000-0000-0000-%012d", M.guids)
+	end,
 	JSONEncode = function() return "{}" end, JSONDecode = function() return {} end,
 })
 service("ChangeHistoryService", {}, {}, { TryBeginRecording = function() return nil end })

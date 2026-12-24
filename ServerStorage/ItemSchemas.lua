@@ -19,6 +19,7 @@
 ]]
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local HttpService = game:GetService("HttpService")
 
 local ItemSchemas = {}
 
@@ -52,9 +53,7 @@ end
 -- UTIL
 ------------------------------------------------------------------
 local function uuid()
-	return string.format("%d-%d",
-		os.time(),
-		math.random(100000, 999999))
+	return HttpService:GenerateGUID(false) -- never the same twice, also in a x50 summon
 end
 
 local function deepCopy(t)

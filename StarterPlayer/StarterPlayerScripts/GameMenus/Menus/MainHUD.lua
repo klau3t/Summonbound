@@ -35,7 +35,6 @@ function MainHUD.build(ctx)
 	------------------------------------------------------------------
 	for buttonName, menu in pairs({ Play = "Play", Inventory = "Inventory", Warp = "Teleport", Quests = "Quest" }) do
 		UI.get("HUD/Nav/" .. buttonName).Activated:Connect(function()
-			if menu == "Inventory" then ctx.fireRemote("OpenInventory") end
 			manager.toggle(menu)
 		end)
 	end
@@ -126,7 +125,6 @@ function MainHUD.build(ctx)
 		-- inventory on the Units tab. Unequipping is done from the details.
 		card.Activated:Connect(function()
 			local current = ctx.unitSlots.get(i)
-			ctx.fireRemote("OpenInventory")
 			if type(ctx.inventoryFocusUnit) == "function" then
 				local id = current and type(current.getId) == "function" and current:getId() or nil
 				ctx.inventoryFocusUnit(id)

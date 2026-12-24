@@ -412,7 +412,7 @@ buildMenu("NpcQuestMenu")
 ------------------------------------------------------------------
 -- WORLD PADS  (walk onto a Part -> opens a menu, walk off -> closes it)
 --
---   SummonPad   -> "Summon"    (also fires SummonPadTouched)
+--   SummonPad   -> "Summon"
 --   PassivePad  -> "Passives"  (name comes from PassiveConfig.PadName)
 --
 -- Pads are found anywhere under Workspace by name. Use a single Part you can
@@ -443,7 +443,7 @@ local function findPadPart(padName, timeout)
 	return nil
 end
 
-local function watchPad(padName, menuName, remoteOnEnter)
+local function watchPad(padName, menuName)
 	task.spawn(function()
 		local pad = findPadPart(padName, 60)
 		if not pad then
@@ -478,9 +478,6 @@ local function watchPad(padName, menuName, remoteOnEnter)
 						.. "Its module probably failed to build (look for the red error box).")
 				end
 				MenuManager.open(menuName)
-				if remoteOnEnter then
-					fireRemote(remoteOnEnter)
-				end
 			elseif (not onPad) and insidePad then
 				insidePad = false
 				-- Auto-close when they walk off
@@ -492,8 +489,8 @@ local function watchPad(padName, menuName, remoteOnEnter)
 	end)
 end
 
-watchPad("SummonPad", "Summon", "SummonPadTouched")
-watchPad(PassiveConfig.PadName, "Passives", nil)
+watchPad("SummonPad", "Summon")
+watchPad(PassiveConfig.PadName, "Passives")
 
 ------------------------------------------------------------------
 -- SAVE STATUS  (server sets player attributes DataStatus / DataStatusReason)

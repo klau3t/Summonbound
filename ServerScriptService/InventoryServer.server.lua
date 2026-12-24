@@ -2,7 +2,7 @@
 	InventoryServer  -  Script  (ServerScriptService)
 
 	Authoritative inventory actions: equip, unequip, feed, sell, favorite,
-	evolve, use, discard.
+	evolve, and putting cosmetics on or off.
 
 	EvolveUnit fires EvolveResult(success, reason, detail) so the client
 	can show a specific message.
@@ -48,6 +48,11 @@ local function findById(container, id)
 		end
 	end
 	return nil, nil
+end
+
+-- exactly 1, 2 or 3 (a client can send anything, also "not a number")
+local function isTeamSlot(value)
+	return value == 1 or value == 2 or value == 3
 end
 
 local function computeSellPrice(unit)
@@ -98,9 +103,7 @@ end
 ------------------------------------------------------------------
 equipRemote.OnServerEvent:Connect(function(player, slotIndex, unitId)
 	if not RateLimiter.hit(player, "EquipUnitToSlot", 0.2) then return end
-	if type(slotIndex) ~= "number" then return end
-	slotIndex = math.floor(slotIndex)
-	if slotIndex < 1 or slotIndex > 3 then return end
+	if not isTeamSlot(slotIndex) then return end
 	if type(unitId) ~= "string" then return end
 
 	local data = PlayerDataStore.get(player)
@@ -116,6 +119,11 @@ equipRemote.OnServerEvent:Connect(function(player, slotIndex, unitId)
 		end
 	end
 
+	-- it may come from another slot: a unit is in the team once
+	for slot, id in pairs(data.EquippedSlots) do
+		if id == unitId then data.EquippedSlots[slot] = nil end
+	end
+
 	unit.EquippedSlot = slotIndex
 	data.EquippedSlots[slotIndex] = unitId
 
@@ -128,9 +136,7 @@ end)
 ------------------------------------------------------------------
 unequipRemote.OnServerEvent:Connect(function(player, slotIndex)
 	if not RateLimiter.hit(player, "UnequipUnit", 0.2) then return end
-	if type(slotIndex) ~= "number" then return end
-	slotIndex = math.floor(slotIndex)
-	if slotIndex < 1 or slotIndex > 3 then return end
+	if not isTeamSlot(slotIndex) then return end
 
 	local data = PlayerDataStore.get(player)
 	if not data then return end
@@ -441,38 +447,19 @@ evolveRemote.OnServerEvent:Connect(function(player, unitId)
 end)
 
 ------------------------------------------------------------------
--- GENERIC INVENTORY ACTION
+-- COSMETICS ON / OFF
+-- Only cosmetics, and only these two actions: anything else could make things disappear.
 ------------------------------------------------------------------
 inventoryAction.OnServerEvent:Connect(function(player, tabName, itemId, action)
 	if not RateLimiter.hit(player, "InventoryAction", 0.3) then return end
-	if type(tabName) ~= "string" then return end
-	if type(itemId) ~= "string" then return end
-	if type(action) ~= "string" then return end
+	if tabName ~= "Cosmetics" or type(itemId) ~= "string" then return end
+	if action ~= "equip" and action ~= "unequip" then return end
 
 	local data = PlayerDataStore.get(player)
 	if not data then return end
-
-	local container = data.Inventory[tabName]
-	if not container then return end
-
-	local item, idx = findById(container, itemId)
+	local item = findById(data.Inventory.Cosmetics, itemId)
 	if not item then return end
-
-	action = string.lower(action)
-
-	if action == "use" then
-		if item.Amount and item.Amount > 1 then
-			item.Amount -= 1
-		else
-			table.remove(container, idx)
-		end
-	elseif action == "discard" then
-		table.remove(container, idx)
-	elseif action == "equip" or action == "wear" then
-		item.Equipped = true
-	elseif action == "unequip" or action == "remove" then
-		item.Equipped = false
-	end
+	item.Equipped = action == "equip"
 
 	PlayerDataStore.markDirty(player)
 	DataPusher.push(player)
