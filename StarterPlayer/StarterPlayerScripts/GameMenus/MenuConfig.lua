@@ -12,7 +12,7 @@
 	FORMAT REFERENCE
 	----------------------------------------------------------------------------------
 	PLAY LEVEL   see ReplicatedStorage/StageConfig
-	QUEST        { Id = "unique_id", Description = "", Requirement = "", Reward = "", Goal = 1, Progress = 0 }
+	QUEST        see ReplicatedStorage/NPCQuestConfig
 	TELEPORT     { Name = "", Part = "PartNameInTeleportFolder" }   or   { Name = "", Position = Vector3.new(0, 10, 0) }
 	DAILY        see ReplicatedStorage/DailyConfig
 
@@ -67,21 +67,6 @@ Config.Play = require(ReplicatedStorage:WaitForChild("StageConfig"))
 Config.Teleports = {
 	-- { Name = "", Part = "" },
 	-- { Name = "", Position = Vector3.new(0, 10, 0) },
-}
-
-------------------------------------------------------------------
--- QUEST MENU
--- Progress can be driven by Player Attributes:
---     "QuestProgress_<Id>"  (number)      "QuestClaimed_<Id>"  (boolean)
-------------------------------------------------------------------
-Config.Quests = {
-	Tabs = {
-		{ Name = "Daily", Quests = {
-			-- { Id = "", Description = "", Requirement = "", Reward = "", Goal = 1, Progress = 0 },
-		} },
-		{ Name = "Weekly", Quests = {} },
-		{ Name = "Event",  Quests = {} },
-	},
 }
 
 ------------------------------------------------------------------

@@ -27,9 +27,9 @@
 	                   Units = { "Ember Rookie" },
 	                   Cosmetics = { "Neon Visor" } }
 	    Requires     array of quest ids that must have been completed first (optional)
-	    Category     "Daily" | "Weekly" | "Event": which quest-log tab it is listed under.
+	    Category     "Daily" | "Weekly" | "Story" | "Event": which quest-log tab it is listed under.
 	                 Default: repeatable with a cooldown of a day or less = Daily, longer =
-	                 Weekly, one-off = Event
+	                 Weekly, one-off = Story
 	    AutoGive     true = already given to you: appears in the quest log by itself as
 	                 soon as it's available (requirements met / cooldown over), no NPC needed
 	    TurnIn       "menu" = claim it from the quest log, "npc" = turn in at the NPC that

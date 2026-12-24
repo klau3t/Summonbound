@@ -173,8 +173,8 @@ local function rewardEntries(r)
 	return out
 end
 
--- "Daily" | "Weekly" | "Event". Set Category on a quest, or it's guessed:
--- repeatable with a cooldown of a day or less = Daily, longer = Weekly, one-off = Event.
+-- "Daily" | "Weekly" | "Story" | "Event". Set Category on a quest, or it's guessed:
+-- repeatable with a cooldown of a day or less = Daily, longer = Weekly, one-off = Story.
 local function categoryOf(def)
 	if type(def.Category) == "string" and def.Category ~= "" then
 		local c = def.Category:lower()
@@ -184,13 +184,14 @@ local function categoryOf(def)
 		local cd = def.CooldownSeconds or def.Cooldown or 0
 		return cd > 24 * 60 * 60 and "Weekly" or "Daily"
 	end
-	return "Event"
+	return "Story"
 end
 
 local function objectiveList(data, entry, def)
 	local out = {}
 	for i, obj in ipairs(def.Objectives or {}) do
 		out[i] = {
+			type = obj.Type,
 			text = obj.Text or DEFAULT_TEXT[obj.Type] or obj.Type,
 			progress = objectiveProgress(data, entry, i, obj),
 			goal = obj.Goal or 1,
