@@ -25,7 +25,7 @@ end
 function Party.build(S, screen, templates, env)
 	local C, Seq = S.C, S.Seq
 	Common.templates(S, templates)
-	local _, content = S.menu(screen, "Party", "PARTY", 1.4)
+	local _, content = S.menu(screen, "Party", "PARTY")
 
 	-- left
 	S.textBox(content, "Search", "Search players...", {

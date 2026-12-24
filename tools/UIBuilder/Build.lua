@@ -32,6 +32,12 @@ function Build.build(env)
 			require(mod).build(S, screen, templates, env)
 		end
 	end
+	-- outlines get thinner on phones, so small text stays readable
+	for _, d in ipairs(screen:GetDescendants()) do
+		if d:IsA("UIStroke") and d.Thickness > 1 then
+			d:SetAttribute("Phone_Thickness", d.Thickness * 0.6)
+		end
+	end
 	return screen
 end
 

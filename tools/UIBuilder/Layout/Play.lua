@@ -6,7 +6,7 @@ local Play = {}
 function Play.build(S, screen, templates, env)
 	local C, Seq = S.C, S.Seq
 	Common.templates(S, templates)
-	local _, content = S.menu(screen, "Play", "STAGE SELECT", 1.4)
+	local _, content = S.menu(screen, "Play", "STAGE SELECT")
 
 	S.tabBar(content, "Tabs", { Size = UDim2.fromScale(1, 0.1), ZIndex = 13 })
 

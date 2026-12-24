@@ -73,8 +73,30 @@ UI.Gradients = {
 ------------------------------------------------------------------
 UI.screen = nil
 
+-- Pieces carry Phone_<Property> attributes (Phone_Size, Phone_Visible...) with the
+-- value to use on a phone screen. The normal value is kept in Pc_<Property>, so
+-- copies of templates can change back too.
+local PHONE_HEIGHT = 500 -- px; screens lower than this are phones
+
+function UI.fitScreen()
+	local phone = workspace.CurrentCamera.ViewportSize.Y < PHONE_HEIGHT
+	if UI.isPhone == phone then return end
+	UI.isPhone = phone
+	for _, d in ipairs(UI.screen:GetDescendants()) do
+		for name, value in pairs(d:GetAttributes()) do
+			local prop = name:match("^Phone_(%w+)$")
+			if prop then
+				if d:GetAttribute("Pc_" .. prop) == nil then d:SetAttribute("Pc_" .. prop, d[prop]) end
+				d[prop] = phone and value or d:GetAttribute("Pc_" .. prop)
+			end
+		end
+	end
+end
+
 function UI.init(screen)
 	UI.screen = screen
+	UI.fitScreen()
+	workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(UI.fitScreen)
 	UI.templates = screen:FindFirstChild("Templates")
 	if UI.templates and UI.templates:IsA("GuiObject") then
 		UI.templates.Visible = false
@@ -165,6 +187,28 @@ function UI.setText(obj, text)
 	-- a heading with a drop shadow keeps the shadow in step
 	local shadow = obj:FindFirstChild("Shadow")
 	if shadow and shadow:IsA("TextLabel") then shadow.Text = tostring(text) end
+end
+
+-- A price or amount on a right-aligned label: the currency picture sits just left of the
+-- number. Without a picture the currency's name is written after the number.
+function UI.setPrice(label, amount, currency, image)
+	label.Text = image and amount or (amount .. " " .. string.upper(currency))
+	local icon = label:FindFirstChild("PriceIcon")
+	if not icon then
+		icon = UI.new("ImageLabel", {
+			Name = "PriceIcon", BackgroundTransparency = 1, AnchorPoint = Vector2.new(1, 0.5),
+			ScaleType = Enum.ScaleType.Fit, ZIndex = label.ZIndex,
+		}, label)
+		local function place()
+			local h = label.TextBounds.Y * 1.25
+			icon.Size = UDim2.fromOffset(h, h)
+			icon.Position = UDim2.new(1, -label.TextBounds.X - 4, 0.5, 0)
+		end
+		label:GetPropertyChangedSignal("TextBounds"):Connect(place)
+		place()
+	end
+	icon.Image = image or ""
+	icon.Visible = image ~= nil
 end
 
 function UI.setTextColor(obj, color)

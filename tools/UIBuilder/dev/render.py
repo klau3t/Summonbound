@@ -2,6 +2,8 @@
 
     python render.py out/hud.json out/hud.png [--art] [--scene]
 
+Dumps named *_phone.json are drawn on an 844x390 screen, all others on 1920x1080.
+
 Layout follows Roblox rules closely enough to judge a design: UDim2 sizes and
 positions, AnchorPoint, SizeConstraint, UIPadding, UIListLayout, UIGridLayout,
 UIAspectRatioConstraint, UISizeConstraint, AutomaticSize, UIScale, Rotation,
@@ -16,6 +18,8 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 FONTS = os.environ.get("UI_FONTS") or os.path.join(HERE, "fonts")   # Google Fonts TTFs (Bangers, Montserrat, ...)
 ART = "/home/user/THE-GAME/Assets"
 W, H = 1920, 1080
+PHONE = (844, 390)
+REPO = os.path.abspath(os.path.join(HERE, "..", "..", ".."))
 
 FAMILY = {  # roblox family json -> (css family, ttf)
     "Bangers": ("Bangers", "Bangers.ttf"),
@@ -34,6 +38,17 @@ WEIGHT = {"Thin": 100, "ExtraLight": 200, "Light": 300, "Regular": 400, "Medium"
 
 # local files for asset ids (filled with --art to preview the uploaded PNG kit)
 ASSETS = {}
+
+
+def use_repo_art():
+    """The art that has an id in AssetIds and a picture in Assets/."""
+    ids = open(os.path.join(REPO, "ReplicatedStorage", "AssetIds.lua"), encoding="utf-8").read()
+    for key, path in {"Studs": "UI/Studs/studs.png", "Coins": "UI/Icons/coin.png", "Gems": "UI/Icons/gem.png",
+                      "Tickets": "UI/Icons/ticket.png"}.items():
+        m = re.search(key + r'\s*=\s*"?(?:rbxassetid://)?(\d+)', ids)
+        full = os.path.join(REPO, "Assets", path)
+        if m and os.path.exists(full):
+            ASSETS["rbxassetid://" + m.group(1)] = full.replace(os.sep, "/")
 
 _font_cache = {}
 
@@ -402,7 +417,7 @@ def image_url(img):
     if not img:
         return None
     if img in ASSETS:
-        return "file://" + ASSETS[img]
+        return "file:///" + ASSETS[img].lstrip("/")
     return None
 
 
@@ -603,14 +618,98 @@ SCENE = """
 """
 
 
-def render(dump, png, scene=True, blur=False):
-    root = json.load(open(dump))
-    out = []
-    font_faces = "".join("@font-face{font-family:'%s';src:url('file://%s');}" % (fam, os.path.join(FONTS, f))
-                         for fam, f in {v[0]: v[1] for v in FAMILY.values()}.items())
+def screen_for(dump):
+    global W, H
+    W, H = PHONE if dump.endswith("_phone.json") else (1920, 1080)
+    return json.load(open(dump, encoding="utf-8"))
+
+
+def screens(root):
     guis = [g for g in root["k"] if g["c"] == "ScreenGui" and P(g, "Enabled", True)]
-    guis.sort(key=lambda g: P(g, "DisplayOrder", 0))
-    for g in guis:
+    return sorted(guis, key=lambda g: P(g, "DisplayOrder", 0))
+
+
+# ---------------------------------------------------------------- check
+def check(dump):
+    """Lists visible buttons under 44 px and text under 14 px (phone only), text that doesn't
+    fit, and texts / buttons that overlap. Pieces under an open pop-up (ModalDim) are skipped."""
+    root = screen_for(dump)
+    phone = (W, H) == PHONE
+    items, bad = [], []
+
+    def walk(node, x, y, w, h, clip, path, scale):
+        if not P(node, "Visible", True):
+            return
+        sc = child(node, "UIScale")
+        s = P(sc, "Scale", 1) if sc else 1
+        ax, ay = v2(P(node, "AnchorPoint"))
+        x, y, w, h = x + (1 - s) * ax * w, y + (1 - s) * ay * h, w * s, h * s
+        scale *= s
+        here = (max(x, clip[0]), max(y, clip[1]), min(x + w, clip[2]), min(y + h, clip[3]))
+        path = path + [node]
+        name = "/".join(n["n"] for n in path)
+        seen = here[2] - here[0] > 2 and here[3] - here[1] > 2
+        if node["n"] == "ModalDim":
+            items.clear()
+        if node["c"] in ("TextButton", "ImageButton", "TextBox") and seen:
+            items.append(("button", path, here))
+            if phone and (w < 43.5 or h < 43.5):
+                bad.append("small button %dx%d  %s" % (w, h, name))
+            if x < clip[0] - 1 or x + w > clip[2] + 1 or (here[3] - here[1] < h - 1 and not scrolls(path)):
+                bad.append("cut off  %s" % name)
+        text = strip_rich(P(node, "Text", "") or "") if node["c"] in TEXT else ""
+        l, t, r, b = padding_of(node, w / scale, h / scale)
+        if text and seen and P(node, "TextTransparency", 0) < 1:
+            iw, ih = w / scale - l - r, h / scale - t - b
+            size, fam, weight = fit_text(node, iw, ih)
+            f = pil_font(fam, weight, size)
+            lines = wrap_lines(text, f, iw, True)
+            tw, th = max(f.getlength(q) for q in lines), len(lines) * size
+            if tw > iw + 2 or th > ih + 2:
+                bad.append("text doesn't fit (%s)  %s" % (text[:30], name))
+            if phone and size * scale < 13.5:
+                bad.append("small text %.0f px (%s)  %s" % (size * scale, text[:30], name))
+            ax2 = {"Left": 0, "Center": .5, "Right": 1}[enum(P(node, "TextXAlignment")) or "Center"]
+            ay2 = {"Top": 0, "Center": .5, "Bottom": 1}[enum(P(node, "TextYAlignment")) or "Center"]
+            tx, ty = x + (l + (iw - tw) * ax2) * scale, y + (t + (ih - th) * ay2) * scale
+            box = (max(tx, clip[0]), max(ty, clip[1]), min(tx + tw * scale, clip[2]), min(ty + th * scale, clip[3]))
+            if node["n"] != "Shadow":
+                items.append(("text", path, box))
+        if P(node, "ClipsDescendants", False) or node["c"] == "ScrollingFrame":
+            clip = here
+        cw, ch = max(0, w / scale - l - r), max(0, h / scale - t - b)
+        rects, _ = layout_children(node, cw, ch)
+        cx, cy = v2(P(node, "CanvasPosition")) if node["c"] == "ScrollingFrame" else (0, 0)
+        for k in sorted(node["k"], key=lambda k: P(k, "ZIndex", 1)):
+            if id(k) in rects:
+                rx, ry, rw, rh = rects[id(k)]
+                walk(k, x + (l + rx - cx) * scale, y + (t + ry - cy) * scale, rw * scale, rh * scale, clip, path, scale)
+
+    def scrolls(path):
+        return any(n["c"] == "ScrollingFrame" for n in path[:-1])
+
+    for g in screens(root):
+        rects, _ = layout_children(g, W, H)
+        for k in sorted(g["k"], key=lambda k: P(k, "ZIndex", 1)):
+            if id(k) in rects and k["n"] != "Toasts":
+                walk(k, *rects[id(k)], (0, 0, W, H), [], 1.0)
+    for i, (ka, pa, a) in enumerate(items):
+        for kb, pb, b in items[i + 1:]:
+            if min(a[2], b[2]) - max(a[0], b[0]) > 2 and min(a[3], b[3]) - max(a[1], b[1]) > 2:
+                nested = any(n is pa[-1] for n in pb) or any(n is pb[-1] for n in pa)
+                if not nested:
+                    bad.append("overlap  %s  +  %s" % ("/".join(n["n"] for n in pa), "/".join(n["n"] for n in pb)))
+    print("\n".join(bad) or "sizes ok")
+    return bad
+
+
+def render(dump, png, scene=True, blur=False):
+    use_repo_art()
+    root = screen_for(dump)
+    out = []
+    font_faces = "".join("@font-face{font-family:'%s';src:url('file:///%s');}" % (fam, os.path.join(FONTS, f).replace(os.sep, "/").lstrip("/"))
+                         for fam, f in {v[0]: v[1] for v in FAMILY.values()}.items())
+    for g in screens(root):
         out.append('<div style="position:absolute;left:0;top:0;width:%dpx;height:%dpx;z-index:%d">' % (W, H, 1 + P(g, "DisplayOrder", 0)))
         rects, _ = layout_children(g, W, H)
         for k in g["k"]:
@@ -624,7 +723,7 @@ def render(dump, png, scene=True, blur=False):
         '<div style="position:absolute;inset:0;backdrop-filter:blur(6px);background:rgba(20,20,30,.08)"></div>' if blur else "",
         "".join(out))
     htmlp = os.path.abspath(png[:-4] + ".html")
-    open(htmlp, "w").write(page)
+    open(htmlp, "w", encoding="utf-8").write(page)
     from playwright.sync_api import sync_playwright
     with sync_playwright() as p:
         b = p.chromium.launch(executable_path="/opt/pw-browsers/chromium-1194/chrome-linux/chrome",

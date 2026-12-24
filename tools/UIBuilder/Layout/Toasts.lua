@@ -9,6 +9,8 @@ function Toasts.build(S, screen, templates, env)
 		Size = UDim2.fromOffset(320, 160),
 		ZIndex = 200,
 	})
+	-- phones: in the free strip above the open menu, so it never covers a button
+	stack:SetAttribute("Phone_Position", UDim2.new(1, -16, 0, 54))
 	S.list(stack, UDim.new(0, 8), {
 		VerticalAlignment = Enum.VerticalAlignment.Bottom,
 		HorizontalAlignment = Enum.HorizontalAlignment.Right,

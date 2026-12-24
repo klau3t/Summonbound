@@ -5,7 +5,7 @@ local Teleport = {}
 
 function Teleport.build(S, screen, templates, env)
 	Common.templates(S, templates)
-	local _, content = S.menu(screen, "Teleport", "WARP", 0.95)
+	local _, content = S.menu(screen, "Teleport", "WARP")
 
 	S.scroller(content, "List", { Size = UDim2.fromScale(1, 1), ZIndex = 12 })
 	S.text(content, "Empty", "No teleport locations configured", {

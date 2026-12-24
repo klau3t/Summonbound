@@ -2,17 +2,18 @@
 	SummonMenu  -  ModuleScript  (GameMenus/Menus)
 
 	Makes StarterGui > GameMenus > SummonMenu work (the look lives there).
-	  Content/TopBar/Tabs/Gems, Coins     banner tabs
-	  Content/TopBar/RotationTimer
-	  Content/Showcase/Slot1..6           Portrait, Placeholder, RarityText,
-	                                      UnitName, Chance/Label, RarityStroke, Glow
-	                                      (Slot7, Slot8 and the ??? strip under the grid
-	                                      are copied from Slot6 when the game runs)
-	  Content/Buttons                     copies of Templates/SummonButton
-	                                      (Label, Cost; Look_Coins on the Coins tab)
+	  Content/Gems, Coins      banner tabs
+	  Content/SecretOdds       chance of the ??? unit (it has no card), or a rounding note
+	  Content/RotationTimer, Currency
+	  Content/Slot1..8         Art (Portrait, Placeholder, Glow), Line, UnitName,
+	                           RarityText, Chance, RarityStroke
+	                           1 and 2 are the tall cards: Mythical and Uber
+	  Content/Option1..3       summon buttons (Label, Cost)
 ]]
 
 local SummonMenu = {}
+
+local TALL = { Mythical = 1, Uber = 2 } -- rarities with a tall card, and which one
 
 local FAIL_MESSAGES = {
 	restricted = "Summons aren't available for your account. Nothing was spent.",
@@ -30,85 +31,42 @@ function SummonMenu.build(ctx)
 	local activeTabKey = "Gems"   -- "Gems" or "Coins"
 
 	local tabButtons = {
-		Gems = UI.get("TopBar/Tabs/Gems", content),
-		Coins = UI.get("TopBar/Tabs/Coins", content),
+		Gems = UI.get("Gems", content),
+		Coins = UI.get("Coins", content),
 	}
-	local rotationTimer = UI.get("TopBar/RotationTimer", content)
-
-	local function bindCard(card)
-		return {
-			card = card,
-			stroke = UI.get("RarityStroke", card),
-			glow = card:FindFirstChild("Glow"),
-			portrait = UI.get("Portrait", card),
-			placeholder = UI.get("Placeholder", card),
-			rarityLabel = UI.get("RarityText", card),
-			nameLabel = UI.get("UnitName", card),
-			percentLabel = UI.get("Chance/Label", card),
-		}
-	end
-
-	local showcase = UI.get("Showcase", content)
-	local grid = showcase:FindFirstChildOfClass("UIGridLayout")
-	local lastCard = UI.get("Slot6", showcase)
-
-	-- ??? units get their own wide strip under the grid
-	local secretCard = lastCard:Clone()
-	secretCard.Name = "SecretSlot"
-	local secretSlot = bindCard(secretCard)
-	local function placeInStrip(piece, x, y, w, h)
-		piece.AnchorPoint = Vector2.new(0, 0)
-		piece.Position = UDim2.fromScale(x, y)
-		piece.Size = UDim2.fromScale(w, h)
-	end
-	if secretSlot.glow then placeInStrip(secretSlot.glow, 0.01, 0.06, 0.98, 0.88) end
-	placeInStrip(secretSlot.portrait, 0.02, 0.08, 0.16, 0.84)
-	placeInStrip(secretSlot.placeholder, 0.02, 0.08, 0.16, 0.84)
-	placeInStrip(secretSlot.rarityLabel, 0.2, 0.12, 0.45, 0.34)
-	placeInStrip(secretSlot.nameLabel, 0.2, 0.5, 0.45, 0.36)
-	placeInStrip(UI.get("Chance", secretCard), 0.7, 0.27, 0.27, 0.46)
-	secretSlot.rarityLabel.TextXAlignment = Enum.TextXAlignment.Left
-	secretSlot.nameLabel.TextXAlignment = Enum.TextXAlignment.Left
-	secretCard.Visible = false
-	secretCard.Parent = content
+	local rotationTimer = UI.get("RotationTimer/Label", content)
+	local currencyLabel = UI.get("Currency/Label", content)
+	currencyLabel.TextXAlignment = Enum.TextXAlignment.Right
+	local secretOdds = UI.get("SecretOdds", content)
 
 	local cardSlots = {}
 	for i = 1, 8 do
-		local card = showcase:FindFirstChild("Slot" .. i)
-		if not card then
-			card = lastCard:Clone()
-			card.Name = "Slot" .. i
-			card.LayoutOrder = i
-			card.Parent = showcase
-		end
-		cardSlots[i] = bindCard(card)
+		local card = UI.get("Slot" .. i, content)
+		cardSlots[i] = {
+			card = card,
+			stroke = UI.get("RarityStroke", card),
+			glow = UI.get("Art/Glow", card),
+			line = UI.get("Line", card),
+			portrait = UI.get("Art/Portrait", card),
+			placeholder = UI.get("Art/Placeholder", card),
+			rarityLabel = UI.get("RarityText", card),
+			nameLabel = UI.get("UnitName", card),
+			percentLabel = UI.get("Chance", card),
+		}
 	end
-
-	-- 3 x 2 as designed, or 4 x 2 with room below for the ??? strip
-	local fullPos, fullSize = showcase.Position, showcase.Size
-	local cell, padding, columns = grid.CellSize, grid.CellPadding, grid.FillDirectionMaxCells
-	local function scaleY(size, by) return UDim2.new(size.X.Scale, size.X.Offset, size.Y.Scale * by, size.Y.Offset * by) end
-	secretCard.AnchorPoint = showcase.AnchorPoint
-	secretCard.Position = fullPos + scaleY(UDim2.new(0, 0, fullSize.Y.Scale, fullSize.Y.Offset), 0.82)
-	secretCard.Size = scaleY(fullSize, 0.18)
-	local function layoutShowcase(unitCount, hasSecret)
-		local wide = unitCount > 6
-		grid.FillDirectionMaxCells = wide and 4 or columns
-		grid.CellSize = wide and UDim2.fromScale(0.235, cell.Y.Scale) or cell
-		grid.CellPadding = wide and UDim2.fromScale(0.02, padding.Y.Scale) or padding
-		showcase.Size = hasSecret and scaleY(fullSize, 0.79) or fullSize
-		secretCard.Visible = hasSecret
-	end
-
-	local buttonBar = UI.get("Buttons", content)
-	local summonButtons = {}
 
 	------------------------------------------------------------------
 	-- RENDER HELPERS
 	------------------------------------------------------------------
 	local function refreshRotationTimer()
 		local secs = rotation.getSecondsUntilNext()
-		rotationTimer.Text = "ROTATES IN:  " .. ctx.formatTime(secs)
+		rotationTimer.Text = "New units in " .. (secs < 3600
+			and string.format("%02d:%02d", secs // 60, secs % 60) or ctx.formatTime(secs))
+	end
+
+	-- exact, so all the shown chances add up to 100% (Roblox's rule for paid random items)
+	local function percentText(unit)
+		return (string.format("%.4f", unit._rollPercent or 0):gsub("%.?0+$", "")) .. "%"
 	end
 
 	local function fillCard(slot, unit)
@@ -122,7 +80,8 @@ function SummonMenu.build(ctx)
 		local labelColor = UI.setRarityStroke(slot.stroke, unit.Rarity, ctx)
 		local rc = ctx.rarityColor(unit.Rarity) or labelColor
 		slot.rarityLabel.TextColor3 = rc
-		if slot.glow then slot.glow.BackgroundColor3 = rc end
+		slot.glow.BackgroundColor3 = rc
+		slot.line.BackgroundColor3 = rc
 
 		-- portrait
 		local hasIcon = type(unit.Icon) == "string" and unit.Icon ~= ""
@@ -138,30 +97,32 @@ function SummonMenu.build(ctx)
 		end
 
 		-- percentage
-		local pct = unit._rollPercent or 0
-		slot.percentLabel.Text = string.format("%.3f%%", pct)
+		slot.percentLabel.Text = percentText(unit)
 	end
 
 	local function refreshShowcase()
-		local units, secret = {}, nil
+		for _, slot in ipairs(cardSlots) do slot.card.Visible = false end
+		secretOdds.Text = "Chances are rounded" -- 1 in 6 has no exact percentage
+		local nextSmall, hasTall = 3, false
 		for _, unit in ipairs(rotation.getCurrentPool(activeTabKey)) do
 			if unit.Rarity == "Unknown" then
-				secret = unit
+				secretOdds.Text = "Secret ??? unit: " .. percentText(unit)
 			else
-				table.insert(units, unit)
+				local i = TALL[unit.Rarity]
+				if i then
+					hasTall = true
+				else
+					i = nextSmall
+					nextSmall += 1
+				end
+				fillCard(cardSlots[i], unit)
 			end
 		end
-		layoutShowcase(#units, secret ~= nil)
-		for i, slot in ipairs(cardSlots) do
-			if units[i] then
-				fillCard(slot, units[i])
-			else
-				slot.card.Visible = false
-			end
-		end
-		if secret then
-			fillCard(secretSlot, secret)
-			secretSlot.rarityLabel.Text = "???"
+		-- a banner without tall cards has its small ones in the middle
+		for i = 3, 8 do
+			local card = cardSlots[i].card
+			local home = card:GetAttribute(UI.isPhone and "Phone_Position" or "Pc_Position")
+			card.Position = hasTall and home or home - UDim2.fromScale(0.227, 0)
 		end
 	end
 
@@ -175,71 +136,55 @@ function SummonMenu.build(ctx)
 		return nil
 	end
 
+	local function refreshCurrency()
+		local currency = summonConfig.Tabs[activeTabKey].Options[1].Cost.Currency
+		UI.setPrice(currencyLabel, ctx.commas(player:GetAttribute(currency) or 0), currency, currencyIcon(currency))
+	end
+	for _, currency in ipairs({ "Gems", "Coins" }) do
+		player:GetAttributeChangedSignal(currency):Connect(refreshCurrency)
+	end
+
 	local function refreshSummonButtons()
-		for _, b in ipairs(summonButtons) do
-			b:Destroy()
-		end
-		summonButtons = {}
-
-		local cfg = summonConfig.Tabs[activeTabKey]
-		for i, option in ipairs(cfg.Options) do
-			local cost = option.Cost
-			local b = UI.clone("SummonButton", buttonBar, { LayoutOrder = i })
-			UI.setText(b, string.upper(option.Label))
-			UI.setLook(b, activeTabKey == "Coins" and "Coins" or nil)
-			local costLabel = b:FindFirstChild("Cost")
-			if costLabel then
-				local icon = currencyIcon(cost.Currency)
-				costLabel.Text = ctx.commas(cost.Amount) .. (icon and "" or (" " .. string.upper(cost.Currency)))
-				if icon then
-					-- currency picture just left of the amount; the pair stays centred
-					local basePos = costLabel.Position
-					local img = UI.new("ImageLabel", {
-						Name = "CurrencyIcon",
-						Image = icon,
-						BackgroundTransparency = 1,
-						AnchorPoint = Vector2.new(1, 0.5),
-						ZIndex = costLabel.ZIndex,
-					}, costLabel)
-					local function place()
-						local h = costLabel.AbsoluteSize.Y * 1.3
-						img.Size = UDim2.fromOffset(h, h)
-						costLabel.Position = basePos + UDim2.fromOffset((h + 4) / 2, 0)
-						img.Position = UDim2.new(0.5, -costLabel.TextBounds.X / 2 - 4, 0.5, 0)
-					end
-					costLabel:GetPropertyChangedSignal("TextBounds"):Connect(place)
-					costLabel:GetPropertyChangedSignal("AbsoluteSize"):Connect(place)
-					place()
-				end
+		for i = 1, 3 do
+			local option = summonConfig.Tabs[activeTabKey].Options[i]
+			local b = UI.get("Option" .. i, content)
+			b.Visible = option ~= nil
+			if option then
+				UI.setText(b, "SUMMON " .. option.Label)
+				UI.setPrice(UI.get("Cost", b), ctx.commas(option.Cost.Amount), option.Cost.Currency,
+					currencyIcon(option.Cost.Currency))
 			end
-			summonButtons[i] = b
-
-			b.Activated:Connect(function()
-				local have = player:GetAttribute(cost.Currency) or 0
-				if have < cost.Amount then
-					ctx.notify("Not enough " .. cost.Currency .. " (need " ..
-						ctx.commas(cost.Amount) .. ")")
-					return
-				end
-
-				-- Unit storage check (the server enforces this too)
-				local count = player:GetAttribute("UnitCount")
-				local cap = player:GetAttribute("UnitCapacity")
-				if type(count) == "number" and type(cap) == "number"
-					and count + option.Rolls > cap then
-					ctx.notify(string.format("Unit storage full (%d / %d). Expand it in your Inventory.",
-						count, cap))
-					return
-				end
-
-				-- Do NOT deduct locally. The server owns the currency and
-				-- will deduct on success, then replicate the new value back
-				-- via the Player Attribute. Any local write here would
-				-- conflict with that.
-				ctx.fireRemote("SummonUnit", activeTabKey, option.Rolls)
-				ctx.notify("Summoning x" .. option.Rolls .. " ...")
-			end)
 		end
+	end
+
+	for i = 1, 3 do
+		UI.get("Option" .. i, content).Activated:Connect(function()
+			local option = summonConfig.Tabs[activeTabKey].Options[i]
+			local cost = option.Cost
+			local have = player:GetAttribute(cost.Currency) or 0
+			if have < cost.Amount then
+				ctx.notify("Not enough " .. cost.Currency .. " (need " ..
+					ctx.commas(cost.Amount) .. ")")
+				return
+			end
+
+			-- Unit storage check (the server enforces this too)
+			local count = player:GetAttribute("UnitCount")
+			local cap = player:GetAttribute("UnitCapacity")
+			if type(count) == "number" and type(cap) == "number"
+				and count + option.Rolls > cap then
+				ctx.notify(string.format("Unit storage full (%d / %d). Expand it in your Inventory.",
+					count, cap))
+				return
+			end
+
+			-- Do NOT deduct locally. The server owns the currency and
+			-- will deduct on success, then replicate the new value back
+			-- via the Player Attribute. Any local write here would
+			-- conflict with that.
+			ctx.fireRemote("SummonUnit", activeTabKey, option.Rolls)
+			ctx.notify("Summoning x" .. option.Rolls .. " ...")
+		end)
 	end
 
 	local function setTab(key)
@@ -248,6 +193,7 @@ function SummonMenu.build(ctx)
 			UI.setSelected(b, k == key)
 		end
 		refreshShowcase()
+		refreshCurrency()
 		refreshSummonButtons()
 	end
 

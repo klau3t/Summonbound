@@ -7,7 +7,7 @@ local Quest = {}
 function Quest.build(S, screen, templates, env)
 	local C, Seq = S.C, S.Seq
 	Common.templates(S, templates)
-	local _, content = S.menu(screen, "Quest", "QUEST LOG", 1.45)
+	local _, content = S.menu(screen, "Quest", "QUEST LOG")
 
 	local top = S.frame(content, "TopBar", { Size = UDim2.fromScale(1, 0.1), ZIndex = 13 })
 	S.tabBar(top, "Tabs", { Size = UDim2.fromScale(0.62, 1), ZIndex = 13 })

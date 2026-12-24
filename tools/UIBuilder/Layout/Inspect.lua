@@ -14,7 +14,7 @@ function Inspect.build(S, screen, templates, env)
 		Active = true, Visible = false, ZIndex = 50,
 	})
 	-- same shell as the menus (header strip, neon border, cut corners)
-	local panel, content = S.menu(overlay, "Inspect", "INSPECT", 1.55, {
+	local panel, content = S.menu(overlay, "Inspect", "INSPECT", {
 		name = "Panel", visible = true,
 		size = UDim2.fromScale(0.82, 0.87), maxSize = Vector2.new(1180, 780),
 	})

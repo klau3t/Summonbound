@@ -196,6 +196,7 @@ UI.init(screen)
 UI.reactTree(screen)
 
 local hud = UI.get("HUD")
+MenuManager.hud = hud
 
 ------------------------------------------------------------------
 -- NOTIFICATIONS  (Toasts list, bottom-right; each one is a copy of

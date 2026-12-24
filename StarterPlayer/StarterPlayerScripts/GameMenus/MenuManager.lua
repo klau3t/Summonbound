@@ -12,7 +12,7 @@
 
 	BACKGROUND BLUR
 	  Whenever any menu / overlay is open the 3D world is blurred and dimmed
-	  (the UI itself stays sharp).
+	  (the UI itself stays sharp). The HUD hides, so nothing sits behind the window.
 	    MenuManager.blurOn(key) / MenuManager.blurOff(key)
 	  Menus handle this automatically. Overlays outside the manager (inspect,
 	  summon reveal) call blurOn/blurOff with their own key.
@@ -71,6 +71,7 @@ local blurKeys = {}
 
 local function applyBlur()
 	local on = next(blurKeys) ~= nil
+	if MenuManager.hud then MenuManager.hud.Visible = not on end
 	local info = TweenInfo.new(0.3, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
 	TweenService:Create(blur, info, { Size = on and BLUR_SIZE or 0 }):Play()
 	TweenService:Create(dim, info, {

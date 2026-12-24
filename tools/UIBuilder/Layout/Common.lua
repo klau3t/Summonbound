@@ -26,13 +26,19 @@ function Common.templates(S, templates)
 	}, "small", 16)
 end
 
--- A tab button (also used directly for fixed tab rows).
-function Common.tab(S, parent, name, text, props)
-	local C, Seq = S.C, S.Seq
+-- A tab button (also used directly for fixed tab rows). color: when selected
+function Common.tab(S, parent, name, text, props, color)
 	return S.button(parent, name, text, props, {
-		fill = Seq.Dark, selected = Seq.Cool, cut = 12, maxSize = 28,
-		textColor = C.Pale, textOn = S.White, textOff = C.Pale, textStroke = C.Plum, textStrokeT = 0.4,
+		fill = S.Seq.Dark, selected = color or S.Seq.Cool, maxSize = 28,
 	})
+end
+
+-- A small dark box with one line of text in it ("Label"), like a timer or an amount.
+function Common.chip(S, parent, name, text, pc, phone)
+	local f = S.put(S.panel(parent, name, { ZIndex = 13 }, { fill = S.Seq.Row }), pc, phone)
+	S.put(S.text(f, "Label", text, { ZIndex = 14 }, "value", 24),
+		{ pc[1] + 14, pc[2] + 8, pc[3] - 28, pc[4] - 16 }, phone and { 4, 1, phone[3] - 8, phone[4] - 2 })
+	return f
 end
 
 -- SORT control: a button plus a dropdown with one option per sort key.

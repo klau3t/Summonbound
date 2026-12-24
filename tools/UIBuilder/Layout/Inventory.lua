@@ -8,7 +8,7 @@ function Inventory.build(S, screen, templates, env)
 	local C, Seq = S.C, S.Seq
 	Common.templates(S, templates)
 
-	local frame, content, header = S.menu(screen, "Inventory", "INVENTORY", 1.4)
+	local frame, content, header = S.menu(screen, "Inventory", "INVENTORY")
 
 	-- search box in the header, between the title ribbon and the close button, in
 	-- the part of the header that lies inside the window (the top part hangs above it)

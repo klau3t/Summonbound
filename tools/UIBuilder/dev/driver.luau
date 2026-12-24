@@ -308,6 +308,13 @@ function RUN_SCRIPT(path, scriptInst)
 	M.runDeferred()
 end
 
+-- Runs the Command Bar helper tools/anime-theme.lua on StarterGui.GameMenus.
+function THEME()
+	local fn = assert(loadstring(SOURCES["tools/anime-theme.lua"], "=anime-theme"))
+	setfenv(fn, setmetatable({ task = { wait = function() end } }, { __index = baseEnv }))
+	fn()
+end
+
 local RunService = M.getService("RunService")
 function FRAMES(n, dt)
 	dt = dt or 1 / 60

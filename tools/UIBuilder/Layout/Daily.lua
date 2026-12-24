@@ -6,7 +6,7 @@ local Daily = {}
 
 function Daily.build(S, screen, templates, env)
 	local C = S.C
-	local _, content = S.menu(screen, "Daily", "DAILY REWARDS", 1.5)
+	local _, content = S.menu(screen, "Daily", "DAILY REWARDS")
 
 	local grid = S.frame(content, "Days", { Size = UDim2.fromScale(1, 0.84), ZIndex = 12 })
 

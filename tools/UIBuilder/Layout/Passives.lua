@@ -8,7 +8,7 @@ function Passives.build(S, screen, templates, env)
 	local C, Seq = S.C, S.Seq
 	Common.templates(S, templates)
 	local pc = env.passiveConfig or {}
-	local _, content = S.menu(screen, "Passives", "TRAITS", 1.35)
+	local _, content = S.menu(screen, "Passives", "TRAITS")
 
 	------------------------------------------------------------------
 	-- LEFT: UNIT PICKER

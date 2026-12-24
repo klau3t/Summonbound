@@ -2,6 +2,9 @@
 
     python tool.py gen                      build Assets/UI/GameMenus.rbxmx
     python tool.py test scenarios/x.luau    run the game scripts against it in the mock
+                                            (--studs: with tools/anime-theme.lua applied first;
+                                            --phone: on an 844x390 screen)
+    python tool.py check out/x.json         list small buttons, small text and overlaps
     python tool.py render out/x.json out/x.png [--blur] [--art map.json]
 
 Environment:
@@ -38,6 +41,7 @@ def collect_sources():
                     full = os.path.join(root, f)
                     rel = os.path.relpath(full, REPO).replace(os.sep, "/")
                     sources[rel] = open(full, encoding="utf-8").read()
+    sources["tools/anime-theme.lua"] = open(os.path.join(REPO, "tools", "anime-theme.lua"), encoding="utf-8").read()
     return sources
 
 
@@ -249,21 +253,25 @@ def cmd_gen():
         sys.exit(1)
 
 
-def cmd_test(scenario, show_prints=False):
+def cmd_test(scenario, show_prints=False, theme=False, phone=False):
     if not os.path.exists(GUI_JSON):
         cmd_gen()
     tree = json.load(open(GUI_JSON))
     header = ("local Enum, Color3, UDim2, UDim, Vector2, Font, Rect = T.Enum, T.Color3, T.UDim2, T.UDim, T.Vector2, T.Font, T.Rect\n"
               "local NumberSequence, NumberSequenceKeypoint = T.NumberSequence, T.NumberSequenceKeypoint\n"
               "local ColorSequence, ColorSequenceKeypoint = T.ColorSequence, T.ColorSequenceKeypoint\n")
+    if phone:
+        header += "MOCK.setScreen(844, 390)\n"
     header += "GUI_TREE = " + node_to_luau(tree) + "\n"
     header += ("local _sg = MOCK.getService('StarterGui')\n"
                "STARTER_GUI = LOAD_GUI(GUI_TREE, _sg)\n"
-               "local _clone = STARTER_GUI:Clone()\n"
+               + ("THEME()\n" if theme else "") +
+               "local _clone = _sg.GameMenus:Clone()\n"
                "_clone.Parent = MOCK.playerGui\n")
-    text = run_bundle(open(scenario).read(), header, os.path.splitext(os.path.basename(scenario))[0])
+    text = run_bundle(open(scenario).read(), header, os.path.splitext(os.path.basename(scenario))[0] + ("_phone" if phone else ""))
     dumps, ok = report(text, show_prints)
     for k, v in dumps.items():
+        k += ("_studs" if theme else "") + ("_phone" if phone else "")
         open(os.path.join(OUT, k + ".json"), "w").write(v)
         print("dump", k)
     return ok
@@ -274,8 +282,11 @@ if __name__ == "__main__":
     if not a or a[0] == "gen":
         cmd_gen()
     elif a[0] == "test":
-        ok = cmd_test(a[1], "--prints" in a)
+        ok = cmd_test(a[1], "--prints" in a, "--studs" in a, "--phone" in a)
         sys.exit(0 if ok else 1)
+    elif a[0] == "check":
+        import render
+        sys.exit(1 if render.check(a[1]) else 0)
     elif a[0] == "render":
         sys.argv = [sys.argv[0]] + a[1:]
         sys.path.insert(0, HERE)

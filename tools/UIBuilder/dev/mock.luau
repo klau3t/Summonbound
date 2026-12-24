@@ -999,6 +999,7 @@ service("HttpService", {}, {}, {
 	GenerateGUID = function() return "00000000-0000-0000-0000-000000000000" end,
 	JSONEncode = function() return "{}" end, JSONDecode = function() return {} end,
 })
+service("ChangeHistoryService", {}, {}, { TryBeginRecording = function() return nil end })
 service("TextService", {}, {}, { GetTextSize = function(self, text, size) return Vector2.new(#text * size * 0.5, size) end })
 service("MarketplaceService", {}, {}, {})
 service("TeleportService", {}, {}, {})
@@ -1053,6 +1054,10 @@ M.fullName = fullName
 
 -- approximate layout for AbsoluteSize / AbsolutePosition / TextBounds
 local SCREEN = Vector2.new(1920, 1080)
+function M.setScreen(w, h)
+	SCREEN = Vector2.new(w, h)
+	rawget(M.getService("Workspace").CurrentCamera, "_props").ViewportSize = SCREEN
+end
 local function findChildOfClass(self, cls)
 	for _, c in ipairs(rawget(self, "_children")) do
 		if rawget(c, "_class").name == cls then return c end

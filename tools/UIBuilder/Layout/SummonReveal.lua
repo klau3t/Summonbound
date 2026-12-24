@@ -80,7 +80,7 @@ function SummonReveal.build(S, screen, templates, env)
 	}, S.btnOpts("primary", { cut = 12, maxSize = 30 }))
 
 	-- results (same shell as the menus)
-	local results, content = S.menu(root, "Results", "RESULTS", 1.5, {
+	local results, content = S.menu(root, "Results", "RESULTS", {
 		name = "Results", size = UDim2.fromScale(0.85, 0.82), maxSize = Vector2.new(1200, 800),
 	})
 	results.ZIndex = 550

@@ -5,15 +5,16 @@
 	produce Assets/UI/GameMenus.rbxmx, the ScreenGui you import into StarterGui.
 	After that, the ScreenGui is edited in Studio like any other GUI.
 
-	Look:
-	  * deep indigo windows with a thick black "ink" outline, a thin light inner rim
-	    and faint diagonal speed lines
-	  * a slanted title ribbon in the menu's own colour that sticks out over the
-	    window's top edge, and a round red close button on the top-right corner
-	  * chunky buttons: bright top-lit gradient, black outline and a dark "lip" under
-	    them so they look pressable
-	  * Luckiest Guy lettering for titles and buttons, Fredoka One for names and
-	    numbers, Builder Sans for small text. Light text always has a black outline.
+	Look ("studs"): dark grey windows with a black outline and a full-width coloured
+	title bar, square corners, solid bright buttons, and Fredoka One lettering with a
+	black outline. Surfaces with a "Studs" attribute get the Lego stud texture from
+	tools/anime-theme.lua (asset ids live in AssetIds only, so it can't be added here).
+
+	Sizes: the layouts use the pixel numbers of the 1920x1080 design pictures.
+	  S.put(piece, { x, y, w, h }, { x, y, w, h })
+	places a piece by its spot in the picture (turned into scale, so it fits every
+	screen). The second box is for phones, in px inside the parent on an 844x390
+	screen; it is saved as Phone_* attributes that UI.fitScreen applies in the game.
 
 	Naming rules the game scripts rely on (keep these names if you restyle):
 	  * buttons are TextButtons with a "Label" TextLabel inside (text goes there)
@@ -30,17 +31,17 @@ local WHITE = Color3.new(1, 1, 1)
 S.White = WHITE
 
 -- The key names are shared with the layouts, so they stay even where the colour
--- changed (Navy* is now indigo, Plum is now the black ink, Cyan is sky blue...).
+-- changed (Navy* is now dark grey, Plum is the black ink, Cyan is blue...).
 S.C = {
-	Navy1    = rgb(44, 32, 104),   -- window top
-	Navy2    = rgb(30, 22, 74),
-	Navy3    = rgb(19, 14, 48),    -- window bottom
-	Row1     = rgb(58, 45, 128),   -- rows / cells
-	Row2     = rgb(40, 31, 94),
-	Deep     = rgb(13, 10, 33),    -- wells, scroll areas
-	Store    = rgb(18, 14, 44),
-	TabDark  = rgb(66, 54, 140),
-	Cyan     = rgb(70, 205, 255),
+	Navy1    = rgb(34, 35, 42),    -- window
+	Navy2    = rgb(32, 33, 40),
+	Navy3    = rgb(30, 31, 37),
+	Row1     = rgb(52, 52, 60),    -- rows / cells
+	Row2     = rgb(44, 44, 52),
+	Deep     = rgb(24, 24, 29),    -- wells, scroll areas
+	Store    = rgb(44, 44, 52),
+	TabDark  = rgb(62, 62, 72),
+	Cyan     = rgb(60, 175, 255),
 	Violet   = rgb(146, 98, 255),
 	Pink     = rgb(255, 76, 168),
 	Orange   = rgb(255, 140, 44),
@@ -50,16 +51,15 @@ S.C = {
 	Yellow   = rgb(255, 216, 64),
 	Amber    = rgb(255, 150, 24),
 	Blue     = rgb(44, 140, 255),
-	Lavender = rgb(198, 190, 255), -- secondary text
-	Pale     = rgb(238, 234, 255), -- body text
-	Plum     = rgb(10, 8, 24),     -- ink: outlines and text strokes
-	DarkInk  = rgb(10, 8, 24),
+	Lavender = rgb(205, 205, 215), -- secondary text
+	Pale     = rgb(232, 232, 240), -- body text
+	Plum     = rgb(0, 0, 0),       -- ink: outlines and text strokes
+	DarkInk  = rgb(0, 0, 0),
 	Black    = rgb(0, 0, 0),
 	White    = WHITE,
 }
 local C = S.C
 local INK = C.Plum
-local LIP = 4 -- px of dark "lip" under a button
 
 local function seq(...)
 	local cols = { ... }
@@ -77,17 +77,17 @@ S.Seq = {
 	Panel     = seq(C.Navy1, C.Navy2, C.Navy3),
 	Row       = seq(C.Row1, C.Row2),
 	Header    = seq(C.Yellow, C.Amber),
-	Cool      = seq(rgb(110, 222, 255), C.Blue),
+	Cool      = seq(rgb(80, 175, 255), rgb(40, 110, 240)),
 	Hot       = seq(rgb(255, 122, 190), rgb(232, 40, 120)),
 	Gold      = seq(rgb(255, 236, 120), C.Amber),
-	Go        = seq(rgb(150, 255, 130), C.Green2),
-	Play      = seq(rgb(150, 255, 130), C.Green2),
+	Go        = seq(rgb(120, 230, 80), rgb(40, 185, 70)),
+	Play      = seq(rgb(120, 230, 80), rgb(40, 185, 70)),
 	Party     = seq(rgb(255, 130, 200), rgb(214, 50, 170)),
-	Warp      = seq(rgb(186, 140, 255), rgb(110, 60, 235)),
-	Quest     = seq(rgb(255, 236, 120), C.Amber),
+	Warp      = seq(rgb(185, 110, 255), rgb(120, 70, 240)),
+	Quest     = seq(rgb(255, 214, 60), rgb(255, 150, 30)),
 	Stop      = seq(rgb(255, 110, 110), rgb(220, 30, 60)),
-	Purple    = seq(rgb(200, 130, 255), rgb(130, 60, 230)),
-	Dark      = seq(rgb(82, 68, 166), rgb(56, 44, 120)),
+	Purple    = seq(rgb(185, 110, 255), rgb(120, 70, 240)),
+	Dark      = seq(rgb(84, 84, 96), rgb(56, 56, 66)),
 	Rainbow   = ColorSequence.new({
 		ColorSequenceKeypoint.new(0.0, rgb(255, 79, 139)),
 		ColorSequenceKeypoint.new(0.2, rgb(255, 216, 74)),
@@ -98,17 +98,20 @@ S.Seq = {
 	}),
 }
 
--- title ribbon colour per menu key (S.menu)
+-- title bar colour per menu key (S.menu)
 S.Ribbon = {
-	Summon    = seq(rgb(255, 130, 200), rgb(230, 40, 130)),
-	Inventory = seq(rgb(110, 222, 255), C.Blue),
-	Play      = seq(rgb(150, 255, 130), C.Green2),
-	Party     = seq(rgb(255, 130, 200), rgb(214, 50, 170)),
-	Quest     = seq(rgb(255, 236, 120), C.Amber),
-	Daily     = seq(rgb(255, 236, 120), C.Amber),
-	Teleport  = seq(rgb(186, 140, 255), rgb(110, 60, 235)),
-	Passives  = seq(rgb(200, 130, 255), rgb(130, 60, 230)),
-	Default   = seq(rgb(255, 236, 120), C.Amber),
+	Summon    = S.Seq.Purple,
+	Inventory = S.Seq.Cool,
+	Inspect   = S.Seq.Cool,
+	Upgrade   = S.Seq.Go,
+	Evolve    = seq(rgb(255, 170, 60), rgb(240, 110, 30)),
+	Play      = S.Seq.Go,
+	Party     = seq(rgb(255, 120, 200), rgb(225, 60, 200)),
+	Quest     = S.Seq.Quest,
+	Daily     = seq(rgb(255, 170, 60), rgb(240, 110, 30)),
+	Teleport  = S.Seq.Purple,
+	Passives  = S.Seq.Cool,
+	Default   = S.Seq.Cool,
 }
 
 local FAMILY = "rbxasset://fonts/families/"
@@ -116,8 +119,8 @@ local FAMILY = "rbxasset://fonts/families/"
 S.Font = {
 	Bangers = Font.new(FAMILY .. "FredokaOne.json", Enum.FontWeight.Regular),
 	Black   = Font.new(FAMILY .. "FredokaOne.json", Enum.FontWeight.Regular),
-	Bold    = Font.new(FAMILY .. "BuilderSans.json", Enum.FontWeight.Bold),
-	Medium  = Font.new(FAMILY .. "BuilderSans.json", Enum.FontWeight.Medium),
+	Bold    = Font.new(FAMILY .. "FredokaOne.json", Enum.FontWeight.Regular),
+	Medium  = Font.new(FAMILY .. "FredokaOne.json", Enum.FontWeight.Regular),
 }
 
 ------------------------------------------------------------------
@@ -136,6 +139,35 @@ local function apply(inst, props)
 	return inst
 end
 S.apply = apply
+
+-- PLACING  (see the header comment)
+local WINDOW = { 170, 110, 1580, 900 }   -- the window in the design pictures
+local BAR = 85                           -- its title bar
+local PHONE_W, PHONE_H, PHONE_BAR = 760, 326, 46 -- the window on an 844x390 phone
+local boxes = setmetatable({}, { __mode = "k" }) -- piece -> { pc = {x,y,w,h}, phone = {w,h} }
+
+-- tells S.put how big a piece is in the picture and on the phone
+function S.box(o, pc, phone)
+	boxes[o] = { pc = pc, phone = phone }
+	return o
+end
+
+-- pc: { x, y, w, h } in the picture. phone: { x, y, w, h } in px inside the parent,
+-- false = hidden on phones, nil = same proportions as on the PC.
+function S.put(o, pc, phone)
+	local p = assert(boxes[o.Parent], "S.put: the parent has no box")
+	local a, b = p.pc, p.phone
+	o.AnchorPoint = Vector2.new(0, 0)
+	o.Position = UDim2.fromScale((pc[1] - a[1]) / a[3], (pc[2] - a[2]) / a[4])
+	o.Size = UDim2.fromScale(pc[3] / a[3], pc[4] / a[4])
+	if phone then
+		o:SetAttribute("Phone_Position", UDim2.fromScale(phone[1] / b[1], phone[2] / b[2]))
+		o:SetAttribute("Phone_Size", UDim2.fromScale(phone[3] / b[1], phone[4] / b[2]))
+	elseif phone == false then
+		o:SetAttribute("Phone_Visible", false)
+	end
+	return S.box(o, pc, phone and { phone[3], phone[4] } or { pc[3] / a[3] * b[1], pc[4] / a[4] * b[2] })
+end
 
 -- plain transparent frame
 function S.frame(parent, name, props)
@@ -201,7 +233,7 @@ function S.dress(f, opts)
 	f.BackgroundColor3 = WHITE
 	f.BackgroundTransparency = opts.transparency or 0
 	f.BorderSizePixel = 0
-	S.corner(f, opts.corner or math.max(opts.cut or 12, 8))
+	S.corner(f, 8)
 	new("UIGradient", { Name = "Fill", Color = opts.fill or S.Seq.Panel, Rotation = opts.rotation or 90 }, f)
 	if opts.border ~= false then
 		local st = ink(f, opts.thickness or 3)
@@ -335,14 +367,14 @@ end
 
 ------------------------------------------------------------------
 -- BUTTONS
--- TextButton (transparent) > Lip (dark, outlined) + Fill (top-lit gradient)
+-- TextButton (transparent) > Lip (black, carries the outline) + Fill (gradient)
 -- [+ Selected / Look_*] + Hover + Label
 ------------------------------------------------------------------
 -- opts.fill (ColorSequence), opts.border (false = no outline), opts.corner (px),
 -- opts.textColor, opts.font ("Bangers" | "Black" | "Bold"), opts.maxSize,
 -- opts.align, opts.selected (ColorSequence for a "Selected" look),
 -- opts.textOn / opts.textOff (Color3 per selected state), opts.looks ({ Name = ColorSequence }),
--- opts.lip (px, default 4; 0 = flat)
+-- opts.studs (false = no stud texture)
 function S.button(parent, name, text, props, opts)
 	opts = opts or {}
 	local b = new("TextButton", apply({
@@ -354,21 +386,20 @@ function S.button(parent, name, text, props, opts)
 		Size = UDim2.fromScale(1, 1),
 	}, props), parent)
 	local z = b.ZIndex
-	local radius = opts.corner or 10
-	local lip = opts.lip or LIP
-	local faceSize = UDim2.new(1, 0, 1, -lip)
+	local radius = 8
+	local faceSize = UDim2.fromScale(1, 1)
 
-	-- the dark base under the face; it carries the outline for the whole button
+	-- the base under the face; it carries the outline for the whole button
 	local base = new("Frame", {
 		Name = "Lip",
-		BackgroundColor3 = rgb(8, 6, 22),
+		BackgroundColor3 = INK,
 		BorderSizePixel = 0,
 		Size = UDim2.fromScale(1, 1),
 		ZIndex = z,
 		Active = false,
 	}, b)
 	S.corner(base, radius)
-	if opts.border ~= false then ink(base, opts.thickness or 2.5) end
+	if opts.border ~= false then ink(base, opts.thickness or 3) end
 
 	local function face(fname, colors, visible)
 		local f = new("Frame", {
@@ -382,20 +413,7 @@ function S.button(parent, name, text, props, opts)
 		}, b)
 		S.corner(f, radius)
 		new("UIGradient", { Name = "Fill", Color = colors, Rotation = 90 }, f)
-		-- glossy highlight on the top half
-		local gloss = new("Frame", {
-			Name = "Gloss",
-			BackgroundColor3 = WHITE,
-			BorderSizePixel = 0,
-			Position = UDim2.fromOffset(3, 2),
-			Size = UDim2.new(1, -6, 0.45, 0),
-			ZIndex = z,
-			Active = false,
-		}, f)
-		S.corner(gloss, math.max(radius - 2, 2))
-		new("UIGradient", { Rotation = 90, Transparency = NumberSequence.new({
-			NumberSequenceKeypoint.new(0, 0.55), NumberSequenceKeypoint.new(1, 0.95),
-		}) }, gloss)
+		if opts.studs ~= false then f:SetAttribute("Studs", 38) end
 		return f
 	end
 
@@ -502,7 +520,7 @@ function S.textBox(parent, name, placeholder, props)
 		TextXAlignment = Enum.TextXAlignment.Left,
 		Size = UDim2.fromScale(1, 1),
 	}, props), parent)
-	S.corner(box, 10)
+	S.corner(box, 8)
 	local st = ink(box, 2.5)
 	S.limit(box, 18, 8)
 	S.pad(box, 12, 4)
@@ -517,15 +535,15 @@ function S.scroller(parent, name, props, layout, layoutProps)
 		BackgroundTransparency = 0.25,
 		BorderSizePixel = 0,
 		ScrollBarThickness = 6,
-		ScrollBarImageColor3 = C.Yellow,
+		ScrollBarImageColor3 = rgb(110, 110, 124),
 		CanvasSize = UDim2.new(),
 		AutomaticCanvasSize = Enum.AutomaticSize.Y,
 		ScrollingDirection = Enum.ScrollingDirection.Y,
 		Size = UDim2.fromScale(1, 1),
 	}, props), parent)
-	S.corner(s, 12)
+	S.corner(s, 8)
 	new("UIStroke", {
-		Name = "Border", Color = rgb(96, 76, 200), Thickness = 2, Transparency = 0.25,
+		Name = "Border", Color = INK, Thickness = 3,
 		ApplyStrokeMode = Enum.ApplyStrokeMode.Border,
 	}, s)
 	if layout == "grid" then
@@ -552,7 +570,7 @@ function S.badge(parent, name, glyph, colors, props, glyphColor)
 		SizeConstraint = Enum.SizeConstraint.RelativeYY,
 		Size = UDim2.fromScale(0.72, 0.72),
 	}, props), parent)
-	S.corner(f, 12)
+	S.corner(f, 8)
 	new("UIGradient", { Name = "Fill", Color = colors, Rotation = 90 }, f)
 	ink(f, 2.5)
 	S.text(f, "Glyph", glyph, {
@@ -568,73 +586,55 @@ end
 ------------------------------------------------------------------
 -- MENU SHELL
 -- <Key>Menu (hidden)
---   Rim, Stripes, TopLight   window decoration
---   Header   transparent strip over the top edge:
---            Ribbon (slanted, menu colour), Shine (animated), Title, Close (round)
---   Content  where the menu's own boxes go
+--   Header   coloured title bar: Shine (animated), Title, Close (square)
+--   Content  everything below the title bar; place pieces in it with S.put
 ------------------------------------------------------------------
--- opts.name / opts.size / opts.maxSize override the defaults.
-function S.menu(screen, key, title, aspect, opts)
+-- opts.name, opts.visible; opts.box = { x, y, w, h } of the window in the picture
+-- and opts.phone = { w, h } of the window on a phone, when not the usual size.
+function S.menu(screen, key, title, opts)
 	opts = opts or {}
+	local box = opts.box or WINDOW
+	local pw, ph = table.unpack(opts.phone or { PHONE_W, PHONE_H })
+	-- As big as in the picture on a 1920x1080 screen, never bigger. On phones it fills
+	-- the space under Roblox's top-bar buttons (58 px).
 	local frame = new("Frame", {
 		Name = opts.name or (key .. "Menu"),
-		-- pinned near the bottom: on a phone that keeps the title ribbon below Roblox's
-		-- top-bar buttons (58 px); big on phones (height-bound), capped by MaxSize on monitors
-		AnchorPoint = Vector2.new(0.5, 1),
-		Position = UDim2.fromScale(0.5, 0.97),
-		Size = opts.size or UDim2.fromScale(0.9, 0.78),
+		AnchorPoint = Vector2.new(0.5, 0.5),
+		Position = UDim2.fromScale(0.5, 0.52),
+		Size = UDim2.fromScale(0.9 * box[3] / WINDOW[3], 0.84 * box[4] / WINDOW[4]),
 		Visible = opts.visible == true,
 		ZIndex = 10,
 	}, screen)
-	new("UIAspectRatioConstraint", { AspectRatio = aspect or 1.4 }, frame)
-	new("UISizeConstraint", { MaxSize = opts.maxSize or Vector2.new(1000, 720), MinSize = Vector2.new(300, 200) }, frame)
+	frame:SetAttribute("Phone_Position", UDim2.new(0.5, 0, 1, -4 - ph / 2))
+	frame:SetAttribute("Phone_Size", UDim2.new(pw / 844, 0, ph / 390, 0))
+	new("UISizeConstraint", { MaxSize = Vector2.new(box[3], box[4]), MinSize = Vector2.new(300, 200) }, frame)
 	new("UIScale", { Name = "OpenScale", Scale = 1 }, frame)
-	S.dress(frame, { corner = 20, thickness = 4 })
+	S.dress(frame, { thickness = 4 })
 
-	-- thin light rim just inside the ink outline
-	local rim = S.frame(frame, "Rim", {
-		Position = UDim2.fromOffset(5, 5),
-		Size = UDim2.new(1, -10, 1, -10),
-		ZIndex = 10,
-	})
-	S.corner(rim, 16)
-	new("UIStroke", { Color = WHITE, Thickness = 1.5, Transparency = 0.8 }, rim)
-	S.stripes(frame, "Stripes", 0.965, 10, 9) -- 9 bands max: a NumberSequence holds 20 points
-	topLight(frame, 10, 0.88)
-
-	-- header: hangs over the window's top edge
-	local header = S.frame(frame, "Header", {
-		Position = UDim2.fromScale(0, -0.055),
-		Size = UDim2.fromScale(1, 0.13),
-		ZIndex = 11,
-	})
-
-	local ribbon = new("Frame", {
-		Name = "Ribbon",
+	local bar = BAR / box[4]
+	local header = new("Frame", {
+		Name = "Header",
 		BackgroundColor3 = WHITE,
 		BorderSizePixel = 0,
-		Position = UDim2.fromScale(0.025, 0),
-		Size = UDim2.fromScale(0.4, 1),
-		Rotation = -2,
+		Size = UDim2.fromScale(1, bar),
 		ZIndex = 11,
-	}, header)
-	S.corner(ribbon, 12)
-	new("UIGradient", { Name = "Fill", Color = S.Ribbon[key] or S.Ribbon.Default, Rotation = 90 }, ribbon)
-	ink(ribbon, 3.5)
-	S.stripes(ribbon, "Stripes", 0.88, 11, 8)
-	topLight(ribbon, 11, 0.6)
+	}, frame)
+	header:SetAttribute("Phone_Size", UDim2.fromScale(1, PHONE_BAR / ph))
+	header:SetAttribute("Studs", 44)
+	S.box(header, { box[1], box[2], box[3], BAR }, { pw, PHONE_BAR })
+	S.corner(header, 8)
+	new("UIGradient", { Name = "Fill", Color = opts.color or S.Ribbon[key] or S.Ribbon.Default, Rotation = 90 }, header)
+	ink(header, 4)
 
 	local shine = new("Frame", {
 		Name = "Shine",
 		BackgroundColor3 = WHITE,
 		BorderSizePixel = 0,
-		Position = ribbon.Position,
-		Size = ribbon.Size,
-		Rotation = ribbon.Rotation,
+		Size = UDim2.fromScale(1, 1),
 		ZIndex = 12,
 		Active = false,
 	}, header)
-	S.corner(shine, 12)
+	S.corner(shine, 8)
 	new("UIGradient", {
 		Name = "ShineGradient",
 		Rotation = 20,
@@ -646,29 +646,22 @@ function S.menu(screen, key, title, aspect, opts)
 		}),
 	}, shine)
 
-	local titleHolder = S.heading(header, "Title", title, {
-		AnchorPoint = Vector2.new(0, 0.5),
-		Position = UDim2.fromScale(0.05, 0.5),
-		Size = UDim2.fromScale(0.35, 0.7),
-		Rotation = -2,
-		ZIndex = 13,
-	}, { maxSize = 54, depth = 3 })
+	local titleHolder = S.heading(header, "Title", title, { ZIndex = 13 }, { maxSize = 54, depth = 0 })
+	S.put(titleHolder, { box[1] + 32, box[2] + 14, box[3] * 0.6, 60 }, { 14, 8, pw * 0.3, 30 })
 	new("UIScale", { Name = "Pop", Scale = 1 }, titleHolder)
 
-	-- round close button sitting on the window's top-right corner
-	local close = S.button(header, "Close", "X", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.new(1, -8, 0.42, 0),
-		Size = UDim2.fromScale(0.1, 0.9),
-		ZIndex = 14,
-	}, { fill = S.Seq.Stop, corner = 100, maxSize = 34, padX = 2, padY = 6 })
-	new("UIAspectRatioConstraint", { AspectRatio = 1, DominantAxis = Enum.DominantAxis.Height }, close)
+	local close = S.button(header, "Close", "X", { ZIndex = 14 },
+		{ fill = S.Seq.Stop, maxSize = 40, padX = 2, padY = 4, studs = false })
+	S.put(close, { box[1] + box[3] - 80, box[2] + 15, 58, 58 }, { pw - 47, 1, 44, 44 })
 
 	local content = S.frame(frame, "Content", {
-		Position = UDim2.fromScale(0.03, 0.1),
-		Size = UDim2.fromScale(0.94, 0.86),
+		Position = UDim2.fromScale(0, bar),
+		Size = UDim2.fromScale(1, 1 - bar),
 		ZIndex = 12,
 	})
+	content:SetAttribute("Phone_Position", UDim2.fromScale(0, PHONE_BAR / ph))
+	content:SetAttribute("Phone_Size", UDim2.fromScale(1, 1 - PHONE_BAR / ph))
+	S.box(content, { box[1], box[2] + BAR, box[3], box[4] - BAR }, { pw, ph - PHONE_BAR })
 	return frame, content, header
 end
 
