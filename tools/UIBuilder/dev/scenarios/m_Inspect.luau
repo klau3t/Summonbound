@@ -9,7 +9,7 @@ for _, c in ipairs(grid:GetChildren()) do
 end
 CLICK(pick)
 FRAMES(30)
-CLICK(FIND(MOCK.playerGui, "GameMenus/InventoryMenu/DrawerClip/Drawer/Actions/InspectBtn"))
+CLICK(FIND(MOCK.playerGui, "GameMenus/InventoryMenu/Side/InspectBtn"))
 FRAMES(30)
 local eg2 = MOCK.playerGui:FindFirstChild("GameMenusErrors"); if eg2 then eg2:Destroy() end
 DUMP("m_Inspect", MOCK.playerGui)

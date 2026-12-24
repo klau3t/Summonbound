@@ -4,15 +4,13 @@
 	Makes StarterGui > GameMenus > InventoryMenu work (the look lives there).
 
 	LAYOUT (in the ScreenGui)
-	  Header/Search                 filters by name
-	  Content/TabRow                Tabs (copies of Templates/Tab, one per
-	                                MenuConfig.Inventory tab), Capacity counter,
-	                                Expand, Sort (+ SortOptions dropdown)
-	  Content/Grid                  copies of Templates/ItemCard
-	  DrawerClip/Drawer             details: art, name, rarity, XP, stats, actions
-	                                (FEED | EQUIP | INSPECT | SELL, or USE for items);
-	                                slides out of the menu's right edge
-	  Content/SlotPicker, SellDialog, ExpandDialog   pop-ups over ModalDim
+	  Content/Units, Items, Cosmetics   tabs (one per MenuConfig.Inventory tab)
+	  Content/Search, Sort (+ SortOptions), Capacity, Expand (the + button)
+	  Content/Grid                      copies of Templates/ItemCard
+	  Content/SlotPicker                Slot1..3, Cancel (over ModalDim)
+	  Side                              the picked thing: Card, Favorite, ItemName,
+	                                    Element, Stat1..4, XPBar, Description,
+	                                    FeedBtn, EquipBtn, InspectBtn, SellBtn, ActionBtn
 
 	STORAGE
 	  Server-enforced caps on units, items and cosmetics (see
@@ -26,10 +24,10 @@
 
 	ctx.inventoryFocusUnit(unitId)
 	  Opens the inventory on the Units tab, selects that unit, scrolls to it,
-	  pulses it and opens the details. Used by the HUD unit slots.
+	  pulses it. Used by the HUD unit slots.
 
 	Evolution is handled from the Inspect overlay. On every InventoryUpdate push,
-	if the selected unit changed (e.g. evolved), the details drawer and the
+	if the selected unit changed (e.g. evolved), the details and the
 	Inspect overlay both refresh.
 ]]
 
@@ -47,13 +45,6 @@ local RARITY_ORDER = {
 }
 local function rarityRank(r)
 	return RARITY_ORDER[r] or 0
-end
-
-local function validImage(id)
-	if type(id) ~= "string" then return nil end
-	local n = id:match("^rbxassetid://(%d+)$")
-	if n and tonumber(n) > 0 then return id end
-	return nil
 end
 
 local function makeComparator(sortState)
@@ -92,12 +83,12 @@ local function bindSortControl(UI, button, dropdown, onChange)
 
 	local function refresh()
 		local arrow = state.order == "asc" and "▲" or "▼"
-		UI.setText(button, "SORT: " .. string.upper(state.by) .. "  " .. arrow)
+		UI.setText(button, "Sort: " .. state.by .. "  " .. arrow)
 		for _, key in ipairs(keys) do
 			local opt = dropdown:FindFirstChild("Opt_" .. key)
 			if opt then
 				local on = key == state.by
-				UI.setText(opt, (on and ((state.order == "asc") and "▲  " or "▼  ") or "     ") .. key)
+				UI.setText(opt, (on and ((state.order == "asc") and "▲  " or "▼  ") or "") .. key)
 				UI.setSelected(opt, on)
 			end
 		end
@@ -137,38 +128,33 @@ function InventoryMenu.build(ctx)
 	local player  = ctx.player
 
 	local content, menuFrame = manager.bind(UI, "Inventory")
-	local menuScale = menuFrame:FindFirstChild("OpenScale")
-
-	local search    = UI.get("Header/Search", menuFrame)
-	local tabRow    = UI.get("TabRow", content)
-	local grid      = UI.get("Grid", content)
-	local gridLayout = grid:FindFirstChildOfClass("UIGridLayout")
+	local search     = UI.get("Search", content)
+	local grid       = UI.get("Grid", content)
 	local emptyLabel = UI.get("Empty", content)
+	UI.fitGrid(grid, { 5, 250 / 226 }, { 3, 0.72 })
 
+	local tabsCfg = ctx.asTable(ctx.asTable(ctx.config.Inventory).Tabs)
+	local activeIndex = 1
+	local selectedItem = nil
+	local cardsById = {} -- [itemId] = { card, index }  (rebuilt by renderGrid)
 	local renderGrid
 
-	local mainSort = bindSortControl(UI, UI.get("Sort", tabRow), UI.get("SortOptions", tabRow), function()
-		if renderGrid then renderGrid() end
-	end)
-
 	------------------------------------------------------------------
-	-- TABS
+	-- THE PLAYER'S THINGS  (also used by other menus)
 	------------------------------------------------------------------
-	local tabsCfg = ctx.asTable(ctx.asTable(ctx.config.Inventory).Tabs)
-	local tabButtons = {}
-	local activeIndex = 1
-
-	local data = {}
+	local data = {} -- [tab index] = list of item objects
 	for i = 1, #tabsCfg do data[i] = {} end
+
+	local function tabIndex(name)
+		for i, tab in ipairs(tabsCfg) do
+			if tab.Name == name then return i end
+		end
+		return nil
+	end
 
 	local inventoryListeners = {}
 	ctx.onInventory = function(fn) table.insert(inventoryListeners, fn) end
-	ctx.getItems = function(kind)
-		for i, tab in ipairs(tabsCfg) do
-			if tab.Name == kind then return data[i] end
-		end
-		return {}
-	end
+	ctx.getItems = function(kind) return data[tabIndex(kind)] or {} end
 	ctx.findItem = function(id)
 		for _, list in ipairs(data) do
 			for _, item in ipairs(list) do
@@ -178,636 +164,225 @@ function InventoryMenu.build(ctx)
 		return nil
 	end
 
-	local tabsHolder = UI.get("Tabs", tabRow)
-	UI.clearList(tabsHolder)
-	for i, tab in ipairs(tabsCfg) do
-		local b = UI.clone("Tab", tabsHolder, { Name = tostring(tab.Name or ("Tab" .. i)), LayoutOrder = i })
-		b.Size = UDim2.new(1 / math.max(#tabsCfg, 1), -10, 1, 0)
-		UI.setText(b, string.upper(tostring(tab.Name or "TAB")))
-		tabButtons[i] = b
-	end
-
-	local capacityLabel = UI.get("Capacity/Label", tabRow)
-	local expandBtn = UI.get("Expand", tabRow)
-
-	-- Cells grow to fill the row: as many ~150px cards as fit, stretched evenly.
-	local MIN_CELL = 140
-	local CELL_GAP = gridLayout.CellPadding.X.Offset
-	local CELL_RATIO = gridLayout.CellSize.Y.Offset / math.max(gridLayout.CellSize.X.Offset, 1)
-	local function updateGridCells()
-		local scale = (menuScale and menuScale.Scale > 0) and menuScale.Scale or 1
-		local width = grid.AbsoluteSize.X / scale - 26 - 6 -- padding + scrollbar
-		if width <= 0 then return end
-		local cols = math.max(1, math.floor((width + CELL_GAP) / (MIN_CELL + CELL_GAP)))
-		local cellW = math.floor((width - CELL_GAP * (cols - 1)) / cols)
-		local cellH = math.floor(cellW * CELL_RATIO)
-		local current = gridLayout.CellSize
-		if current.X.Offset ~= cellW or current.Y.Offset ~= cellH then
-			gridLayout.CellSize = UDim2.fromOffset(cellW, cellH)
-		end
-	end
-	grid:GetPropertyChangedSignal("AbsoluteSize"):Connect(updateGridCells)
-	task.defer(updateGridCells)
-
-	------------------------------------------------------------------
-	-- DETAILS DRAWER  (slides out of the menu's right edge)
-	------------------------------------------------------------------
-	local drawerClip = UI.get("DrawerClip", menuFrame)
-	local drawer = UI.get("Drawer", drawerClip)
-	local DRAWER_FRAC = drawerClip.Size.X.Scale
-	local OPEN_POS = drawer.Position
-	local CLOSED_POS = UDim2.new(-1, -16, OPEN_POS.Y.Scale, OPEN_POS.Y.Offset)
-	drawer.Position = CLOSED_POS
-
-	local drawerClose = UI.get("Close", drawer)
-	local art = UI.get("Art", drawer)
-	local characterImage = UI.get("Preview", art)
-	local imagePlaceholder = UI.get("Placeholder", art)
-	local artGlow = art:FindFirstChild("Glow")
-	local artLine = art:FindFirstChild("RarityLine")
-	local favoriteBtn = UI.get("Favorite", art)
-
-	local refs = {
-		dClass = UI.get("Class", drawer),
-		dName = UI.get("ItemName", drawer),
-		dRarity = UI.get("Rarity/Label", drawer),
-		dRarityChip = UI.get("Rarity", drawer),
-		dDesc = UI.get("Description", drawer),
-		stats = {},
-	}
-	for i = 1, 6 do
-		local row = drawer:FindFirstChild("Stats") and drawer.Stats:FindFirstChild("Stat" .. i)
-		if row then
-			refs.stats[i] = { row = row, key = UI.get("Key", row), value = UI.get("Value", row) }
-		end
-	end
-
-	local xpBarFrame = UI.get("XPBar", drawer)
-	local xpFill = UI.get("Fill", xpBarFrame)
-	local xpLabel = UI.get("Label", xpBarFrame)
-	local function setXp(current, max)
-		current = math.max(0, math.floor(current or 0))
-		max = math.max(1, math.floor(max or 1))
-		local pct = math.clamp(current / max, 0, 1)
-		TweenService:Create(xpFill, TweenInfo.new(0.25), { Size = UDim2.fromScale(pct, 1) }):Play()
-		xpLabel.Text = current .. " / " .. max .. " XP"
-	end
-
-	local actions = UI.get("Actions", drawer)
-	local feedBtn    = UI.get("FeedBtn", actions)
-	local equipBtn   = UI.get("EquipBtn", actions)
-	local inspectBtn = UI.get("InspectBtn", actions)
-	local sellBtn    = UI.get("SellBtn", actions)
-	local actionBtn  = UI.get("ActionBtn", actions)
-	refs.actionBtn = actionBtn
-
-	-- open / close -------------------------------------------------
-	local drawerOpen = false
-	local menuCenter = menuFrame.Position -- where the ScreenGui puts the window
-
-	local function drawerShiftPx()
-		local scale = (menuScale and menuScale.Scale > 0) and menuScale.Scale or 1
-		return (menuFrame.AbsoluteSize.X / scale) * DRAWER_FRAC * 0.5
-	end
-
-	local function setDrawerOpen(open, instant)
-		if open == drawerOpen and not instant then return end
-		drawerOpen = open
-
-		local panelPos = open and OPEN_POS or CLOSED_POS
-		local menuPos = open and (menuCenter + UDim2.fromOffset(-drawerShiftPx(), 0)) or menuCenter
-
-		if instant then
-			drawer.Position = panelPos
-			menuFrame.Position = menuPos
-			return
-		end
-
-		TweenService:Create(drawer,
-			TweenInfo.new(open and 0.42 or 0.28, open and Enum.EasingStyle.Back or Enum.EasingStyle.Quad,
-				open and Enum.EasingDirection.Out or Enum.EasingDirection.In),
-			{ Position = panelPos }):Play()
-		TweenService:Create(menuFrame,
-			TweenInfo.new(0.38, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
-			{ Position = menuPos }):Play()
-	end
-
-	-- always start closed, and snap shut whenever the menu opens or closes
-	menuFrame:GetPropertyChangedSignal("Visible"):Connect(function()
-		setDrawerOpen(false, true)
-	end)
-
-	drawerClose.Activated:Connect(function() setDrawerOpen(false) end)
-
-	------------------------------------------------------------------
-	-- MODAL POP-UPS  (feed picker, slot picker, sell dialog, expand)
-	------------------------------------------------------------------
-	local modalDim     = UI.get("ModalDim", content)
-	local slotPicker   = UI.get("SlotPicker", content)
-	local sellDialog   = UI.get("SellDialog", content)
-	local expandDialog = UI.get("ExpandDialog", content)
-
-	local function refreshModalDim()
-		modalDim.Visible = slotPicker.Visible or sellDialog.Visible or expandDialog.Visible
-	end
-
-	-- SLOT PICKER
-	local slotTarget = UI.get("Target", slotPicker)
-	local cancelSlot = UI.get("Cancel", slotPicker)
-	local slotList   = UI.get("List", slotPicker)
-
-	-- SELL CONFIRMATION
-	local sellNameLabel  = UI.get("ItemName", sellDialog)
-	local sellPriceLabel = UI.get("Price", sellDialog)
-	local sellCancel     = UI.get("Cancel", sellDialog)
-	local sellConfirm    = UI.get("Confirm", sellDialog)
-
-	local pendingSellUnit = nil
-
-	local function closeSellDialog()
-		pendingSellUnit = nil
-		sellDialog.Visible = false
-		refreshModalDim()
-	end
-
-	sellCancel.Activated:Connect(closeSellDialog)
-
-	sellConfirm.Activated:Connect(function()
-		if not pendingSellUnit then return end
-		local unit = pendingSellUnit
-		closeSellDialog()
-
-		ctx.fireRemote("SellUnit", unit:getId())
-		ctx.notify("Selling " .. unit:getName() .. " for " ..
-			ctx.commas(unit:getSellPrice()) .. " Coins...")
-	end)
-
-	------------------------------------------------------------------
-	-- CLASS DISPATCH
-	------------------------------------------------------------------
-	local CLASS_TO_TAB = {
-		Unit     = "Units",
-		Item     = "Items",
-		Cosmetic = "Cosmetics",
-	}
-	local CLASS_TAG_COLOR = {
-		Unit     = C.Pink,
-		Item     = C.Green,
-		Cosmetic = C.Cyan,
-	}
-	ctx.classTagColor = function(cls)
-		return CLASS_TAG_COLOR[cls] or C.SubText
-	end
-
+	-- how many of something the player has (kind "Unit" or "Item"), for evolution costs
 	ctx.getClientInventoryCount = function(kind, name, excludeId)
 		local total = 0
-		for _, list in pairs(data) do
-			for _, obj in ipairs(list) do
-				if type(obj.getClass) == "function" and obj:getClass() == kind then
-					if obj:getName() == name and obj:getId() ~= excludeId then
-						if kind == "Item" then
-							total += (obj.Amount or 1)
-						else
-							total += 1
-						end
-					end
-				end
+		for _, item in ipairs(ctx.getItems(kind .. "s")) do
+			if item:getName() == name and item:getId() ~= excludeId then
+				total += kind == "Item" and (item.Amount or 1) or 1
 			end
 		end
 		return total
 	end
 
-	local selectedItem = nil
-	local cardsById = {}   -- [itemId] = { card, index }  (rebuilt by renderGrid)
-	local updateDetails
-	local updateFavoriteButton
-	local refreshCapacity
+	------------------------------------------------------------------
+	-- DETAILS
+	------------------------------------------------------------------
+	local side        = UI.get("Side", menuFrame)
+	local cardHolder  = UI.get("Card", side)
+	local favoriteBtn = UI.get("Favorite", side)
+	local element     = UI.get("Element", side)
+	local xpBar       = UI.get("XPBar", side)
+	local description = UI.get("Description", side)
+	local feedBtn     = UI.get("FeedBtn", side)
+	local equipBtn    = UI.get("EquipBtn", side)
+	local inspectBtn  = UI.get("InspectBtn", side)
+	local sellBtn     = UI.get("SellBtn", side)
+	local actionBtn   = UI.get("ActionBtn", side)
 
-	local function itemBelongsToTab(item, tabName)
-		local cls = item:getClass()
-		local target = CLASS_TO_TAB[cls]
-		return (not target) or (target == tabName)
+	local refs = { name = UI.get("ItemName", side), stats = {} }
+	for i = 1, 4 do
+		local row = UI.get("Stat" .. i, side)
+		refs.stats[i] = { row = row, key = UI.get("Key", row), value = UI.get("Value", row) }
 	end
 
-	------------------------------------------------------------------
-	-- FAVORITE STAR
-	------------------------------------------------------------------
-	updateFavoriteButton = function()
+	local function updateDetails()
 		local item = selectedItem
-		if not item or item:getClass() ~= "Unit" then
-			favoriteBtn.Visible = false
-			return
+		side.Visible = item ~= nil
+		if not item then return end
+
+		-- the picture is a card without its texts
+		UI.clearList(cardHolder)
+		local card = item:renderCard(ctx, cardHolder, 1, false)
+		card.Size = UDim2.fromScale(1, 1)
+		for _, name in ipairs({ "ItemName", "RarityText", "Level", "Equipped" }) do card[name].Visible = false end
+		for _, name in ipairs({ "Glow", "Icon", "Initial" }) do
+			card[name].Position = UDim2.new()
+			card[name].Size = UDim2.fromScale(1, 1)
 		end
 
-		favoriteBtn.Visible = true
-		local isFav = (item.Favorite == true)
-		UI.setText(favoriteBtn, isFav and "★" or "☆")
-		UI.setLook(favoriteBtn, isFav and "On" or nil)
-		UI.setTextColor(favoriteBtn, isFav and Color3.fromRGB(58, 26, 0) or C.SubText)
+		item:renderDetails(ctx, refs)
+
+		local isUnit = item:getClass() == "Unit"
+		for _, piece in ipairs({ favoriteBtn, element, xpBar, feedBtn, equipBtn, inspectBtn, sellBtn }) do
+			piece.Visible = isUnit
+		end
+		description.Visible = not isUnit
+		actionBtn.Visible = item:getClass() == "Cosmetic"
+
+		if isUnit then
+			local favorite = item.Favorite == true
+			UI.setText(favoriteBtn, favorite and "★" or "☆")
+			UI.setLook(favoriteBtn, favorite and "On" or nil)
+			UI.setText(element, item:getElement())
+			UI.get("Fill", xpBar).Size = UDim2.fromScale(math.clamp(item:getXP() / item:getXPToNext(), 0, 1), 1)
+			UI.setText(xpBar, string.format("XP: %s / %s", ctx.commas(item:getXP()), ctx.commas(item:getXPToNext())))
+			local equipped = item.EquippedSlot ~= nil
+			UI.setText(equipBtn, equipped and "UNEQUIP" or "EQUIP")
+			UI.setLook(equipBtn, equipped and "Unequip" or nil)
+		else
+			description.Text = tostring(item.Description or "")
+			UI.setText(actionBtn, item.Equipped and "TAKE OFF" or "WEAR")
+		end
 	end
 
 	favoriteBtn.Activated:Connect(function()
-		if not selectedItem or selectedItem:getClass() ~= "Unit" then
-			return
-		end
-
-		selectedItem.Favorite = not (selectedItem.Favorite == true)
-		updateFavoriteButton()
-
-		ctx.fireRemote("ToggleFavorite", selectedItem:getId())
+		local unit = selectedItem
+		unit.Favorite = not (unit.Favorite == true)
+		ctx.fireRemote("ToggleFavorite", unit:getId())
 		renderGrid()
-
-		if selectedItem.Favorite then
-			ctx.notify("★ " .. selectedItem:getName() .. " favorited")
-		else
-			ctx.notify("☆ " .. selectedItem:getName() .. " unfavorited")
-		end
+		ctx.notify(unit:getName() .. (unit.Favorite and " is now a favorite" or " is no longer a favorite"))
 	end)
 
-	------------------------------------------------------------------
-	-- COMPARATORS
-	------------------------------------------------------------------
-	local mainComparator = makeComparator(mainSort.state)
-
-	local function gridComparator(a, b)
-		local aFav = (a.Favorite == true)
-		local bFav = (b.Favorite == true)
-		if aFav ~= bFav then
-			return aFav
-		end
-		return mainComparator(a, b)
-	end
-
-	local function getSorted()
-		local items = data[activeIndex] or {}
-		local activeTab = tabsCfg[activeIndex]
-		local activeTabName = activeTab and activeTab.Name or ""
-		local q = search.Text:lower()
-
-		local out = {}
-		for _, item in ipairs(items) do
-			local iname = item:getName()
-			local matchesSearch = (q == "") or iname:lower():find(q, 1, true)
-			local matchesTab = itemBelongsToTab(item, activeTabName)
-			if matchesSearch and matchesTab then
-				table.insert(out, item)
-			end
-		end
-
-		table.sort(out, gridComparator)
-		return out
-	end
-
-	------------------------------------------------------------------
-	-- DETAILS / ACTIONS
-	------------------------------------------------------------------
-	local function clearDetails()
-		refs.dClass.Text = ""
-		refs.dName.Text = "No item selected"
-		refs.dRarity.Text = ""
-		refs.dRarityChip.Visible = false
-		UI.clearAnimated(refs.dRarity)
-		refs.dDesc.Text = ""
-		for _, s in ipairs(refs.stats) do
-			s.row.Visible = false
-		end
-		setXp(0, 1)
-		favoriteBtn.Visible = false
-
-		feedBtn.Visible = false
-		equipBtn.Visible = false
-		inspectBtn.Visible = false
-		sellBtn.Visible = false
-		actionBtn.Visible = false
-
-		setDrawerOpen(false)
-	end
-
-	updateDetails = function()
-		if not selectedItem then
-			clearDetails()
-			return
-		end
-
-		refs.dRarityChip.Visible = true
-		selectedItem:renderDetails(ctx, refs)
-
-		local curXp = 0
-		local nextXp = 1
-		if type(selectedItem.getXP) == "function" then
-			local ok, res = pcall(selectedItem.getXP, selectedItem)
-			if ok and type(res) == "number" then curXp = res end
-		end
-		if type(selectedItem.getXPToNext) == "function" then
-			local ok, res = pcall(selectedItem.getXPToNext, selectedItem)
-			if ok and type(res) == "number" and res > 0 then nextXp = res end
-		end
-		setXp(curXp, nextXp)
-
-		local cls = selectedItem:getClass()
-		local isUnit = (cls == "Unit")
-
-		feedBtn.Visible    = isUnit
-		equipBtn.Visible   = isUnit
-		inspectBtn.Visible = isUnit
-		sellBtn.Visible    = isUnit
-
-		if isUnit then
-			actionBtn.Visible = false
-			if type(selectedItem.EquippedSlot) == "number" then
-				UI.setText(equipBtn, "UNEQUIP")
-				UI.setLook(equipBtn, "Unequip")
-			else
-				UI.setText(equipBtn, "EQUIP")
-				UI.setLook(equipBtn, nil)
-			end
-		else
-			if selectedItem.Action then
-				UI.setText(actionBtn, string.upper(tostring(selectedItem.Action)))
-				actionBtn.Visible = true
-			else
-				actionBtn.Visible = false
-			end
-		end
-
-		-- art box takes the rarity colour
-		local rc = ctx.rarityColor(selectedItem:getRarity()) or C.Cyan
-		if artGlow then artGlow.BackgroundColor3 = rc end
-		if artLine then artLine.BackgroundColor3 = rc end
-
-		updateFavoriteButton()
-	end
-
-	------------------------------------------------------------------
-	-- SLOT PICKER LOGIC
-	------------------------------------------------------------------
-	local slotTargetItem = nil
-
-	local function closeSlotPicker()
-		slotTargetItem = nil
-		slotPicker.Visible = false
-		refreshModalDim()
-	end
-	cancelSlot.Activated:Connect(closeSlotPicker)
-
-	local function renderSlotList()
-		UI.clearList(slotList)
-		if not slotTargetItem then return end
-
-		local numSlots = ctx.unitSlots.getNumSlots()
-		for i = 1, numSlots do
-			local occupant = ctx.unitSlots.get(i)
-			local label = "SLOT " .. i
-			if occupant then
-				label = label .. "  (" .. occupant:getName() .. ")"
-			else
-				label = label .. "  (empty)"
-			end
-
-			local b = UI.clone("ListButton", slotList, { LayoutOrder = i })
-			UI.setText(b, label)
-			UI.setSelected(b, occupant == slotTargetItem)
-
-			b.Activated:Connect(function()
-				local wasEquippedHere = (slotTargetItem.EquippedSlot == i)
-				if wasEquippedHere then
-					slotTargetItem.EquippedSlot = nil
-					ctx.fireRemote("UnequipUnit", i)
-					ctx.notify(slotTargetItem:getName() .. " unequipped")
-				else
-					slotTargetItem.EquippedSlot = i
-					ctx.fireRemote("EquipUnitToSlot", i, slotTargetItem:getId())
-					ctx.notify(slotTargetItem:getName() .. " → Slot " .. i)
-				end
-				closeSlotPicker()
-				updateDetails()
-				renderGrid()
-			end)
-		end
-	end
-
-	local function openSlotPicker(unit)
-		slotTargetItem = unit
-		sellDialog.Visible = false
-		slotPicker.Visible = true
-		refreshModalDim()
-		slotTarget.Text = "Target:  " .. unit:getName()
-		renderSlotList()
-	end
-
-	------------------------------------------------------------------
-	-- BUTTON HANDLERS
-	------------------------------------------------------------------
-	feedBtn.Activated:Connect(function()
-		if not selectedItem then return end
-		if selectedItem:getClass() ~= "Unit" then
-			ctx.notify("Only units can be fed")
-			return
-		end
-		ctx.openUpgrade(selectedItem)
-	end)
-
-	equipBtn.Activated:Connect(function()
-		if not selectedItem then return end
-		if selectedItem:getClass() ~= "Unit" then return end
-		if type(selectedItem.EquippedSlot) == "number" then
-			local oldSlot = selectedItem.EquippedSlot
-			selectedItem.EquippedSlot = nil
-			ctx.fireRemote("UnequipUnit", oldSlot)
-			ctx.notify(selectedItem:getName() .. " unequipped")
-			updateDetails()
-			renderGrid()
-		else
-			openSlotPicker(selectedItem)
-		end
-	end)
-
-	inspectBtn.Activated:Connect(function()
-		if not selectedItem then return end
-		if selectedItem:getClass() ~= "Unit" then return end
-		ctx.inspectUnit(selectedItem)
-	end)
+	feedBtn.Activated:Connect(function() ctx.openUpgrade(selectedItem) end)
+	inspectBtn.Activated:Connect(function() ctx.inspectUnit(selectedItem) end)
 
 	sellBtn.Activated:Connect(function()
-		if not selectedItem then return end
-		if selectedItem:getClass() ~= "Unit" then return end
-
-		if selectedItem.Favorite == true then
-			ctx.notify("★ Favorited units cannot be sold.")
+		local unit = selectedItem
+		if unit.Favorite == true then
+			ctx.notify("Favorites can't be sold")
 			return
 		end
-
-		pendingSellUnit = selectedItem
-		sellNameLabel.Text = selectedItem:getName()
-		sellPriceLabel.Text = "Sell for " ..
-			ctx.commas(selectedItem:getSellPrice()) .. " Coins"
-		slotPicker.Visible = false
-		sellDialog.Visible = true
-		refreshModalDim()
+		ctx.confirm(string.format("Sell %s (level %d) for %s Coins? You can't get it back.",
+			unit:getName(), unit:getLevel(), ctx.commas(unit:getSellPrice())), "SELL", function()
+			ctx.fireRemote("SellUnit", unit:getId())
+		end, true)
 	end)
 
 	actionBtn.Activated:Connect(function()
-		if not selectedItem then return end
-		local tab = tabsCfg[activeIndex]
-		ctx.fireRemote("InventoryAction",
-			tab and tab.Name or "",
-			selectedItem:getId(),
-			string.lower(tostring(selectedItem.Action or "use")))
+		ctx.fireRemote("InventoryAction", tabsCfg[activeIndex].Name, selectedItem:getId(),
+			selectedItem.Equipped and "unequip" or "equip")
 	end)
 
 	------------------------------------------------------------------
-	-- GRID RENDER
+	-- EQUIP
 	------------------------------------------------------------------
+	local modalDim   = UI.get("ModalDim", content)
+	local slotPicker = UI.get("SlotPicker", content)
+
+	local function closeSlotPicker()
+		slotPicker.Visible = false
+		modalDim.Visible = false
+	end
+	UI.get("Cancel", slotPicker).Activated:Connect(closeSlotPicker)
+	menuFrame:GetPropertyChangedSignal("Visible"):Connect(closeSlotPicker)
+
+	equipBtn.Activated:Connect(function()
+		local unit = selectedItem
+		if unit.EquippedSlot then
+			ctx.fireRemote("UnequipUnit", unit.EquippedSlot)
+			unit.EquippedSlot = nil
+			renderGrid()
+			return
+		end
+		for i = 1, ctx.unitSlots.getNumSlots() do
+			local occupant = ctx.unitSlots.get(i)
+			UI.setText(UI.get("Slot" .. i, slotPicker),
+				string.format("SLOT %d: %s", i, occupant and occupant:getName() or "empty"))
+		end
+		slotPicker.Visible = true
+		modalDim.Visible = true
+	end)
+
+	for i = 1, ctx.unitSlots.getNumSlots() do
+		UI.get("Slot" .. i, slotPicker).Activated:Connect(function()
+			closeSlotPicker()
+			if not selectedItem then return end
+			selectedItem.EquippedSlot = i
+			ctx.fireRemote("EquipUnitToSlot", i, selectedItem:getId())
+			renderGrid()
+		end)
+	end
+
+	------------------------------------------------------------------
+	-- GRID
+	------------------------------------------------------------------
+	local sort = bindSortControl(UI, UI.get("Sort", content), UI.get("SortOptions", content), function() renderGrid() end)
+	local compare = makeComparator(sort.state)
+
 	renderGrid = function()
+		local query = search.Text:lower()
+		local items = {}
+		for _, item in ipairs(data[activeIndex]) do
+			if item:getName():lower():find(query, 1, true) then table.insert(items, item) end
+		end
+		table.sort(items, function(a, b)
+			local favA, favB = a.Favorite == true, b.Favorite == true
+			if favA ~= favB then return favA end
+			return compare(a, b)
+		end)
+
+		if not table.find(items, selectedItem) then selectedItem = items[1] end
+
 		UI.clearList(grid)
 		cardsById = {}
-
-		local items = getSorted()
-		local shown = 0
-		local selectedVisible = false
-
 		for i, item in ipairs(items) do
-			shown += 1
-			if item == selectedItem then selectedVisible = true end
-
 			local card = item:renderCard(ctx, grid, i, item == selectedItem)
 			cardsById[item:getId()] = { card = card, index = i }
 			card.Activated:Connect(function()
+				local old = selectedItem and cardsById[selectedItem:getId()]
+				if old then old.card.SelectedRing.Visible = false end
 				selectedItem = item
-				renderGrid()
-				setDrawerOpen(true) -- slide the details out
+				card.SelectedRing.Visible = true
+				updateDetails()
 			end)
 		end
-
-		if not selectedVisible then selectedItem = nil end
-
-		if shown == 0 then
-			emptyLabel.Text = "No items"
-			emptyLabel.Visible = true
-		else
-			emptyLabel.Visible = false
-		end
-
+		emptyLabel.Visible = #items == 0
+		emptyLabel.Text = query ~= "" and "Nothing found" or "Nothing here yet"
 		updateDetails()
-
-		local image = nil
-		if selectedItem then
-			image = validImage(selectedItem.Preview) or validImage(selectedItem.Icon)
-		end
-		if image then
-			characterImage.Image = image
-			characterImage.Visible = true
-			imagePlaceholder.Visible = false
-		else
-			characterImage.Visible = false
-			imagePlaceholder.Visible = true
-			imagePlaceholder.Text = selectedItem and string.sub(selectedItem:getName(), 1, 1) or "?"
-		end
 	end
-
-	local function setTab(index)
-		activeIndex = index
-		selectedItem = nil
-		for i, b in pairs(tabButtons) do
-			UI.setSelected(b, i == index)
-		end
-		renderGrid()
-		refreshCapacity()
-	end
-
-	for i, b in ipairs(tabButtons) do
-		b.Activated:Connect(function() setTab(i) end)
-	end
-
-	search:GetPropertyChangedSignal("Text"):Connect(renderGrid)
+	search:GetPropertyChangedSignal("Text"):Connect(function() renderGrid() end)
 
 	------------------------------------------------------------------
-	-- STORAGE  (counter + expand pop-up for the open tab)
+	-- STORAGE  (counter and + for the open tab)
 	------------------------------------------------------------------
-	local currency = InventoryConfig.Currency
-
-	local function tabIndex(name)
-		for i, tab in ipairs(tabsCfg) do
-			if tab.Name == name then return i end
-		end
-		return 1
-	end
-
-	-- the open tab's storage ("Units" / "Items" / "Cosmetics"); any other tab shows units
-	local function activeKind()
-		local name = tabsCfg[activeIndex] and tabsCfg[activeIndex].Name
-		return InventoryConfig.Storage[name] and name or "Units"
-	end
+	local currency  = InventoryConfig.Currency
+	local capacity  = UI.get("Capacity", content)
+	local expandBtn = UI.get("Expand", content)
 
 	local function storageNumbers(kind)
 		local prefix = InventoryConfig.Storage[kind].Prefix
 		local upgrades = player:GetAttribute(prefix .. "CapacityUpgrades") or 0
-		local count = player:GetAttribute(prefix .. "Count")
-		if type(count) ~= "number" then count = #(data[tabIndex(kind)] or {}) end
-		local cap = player:GetAttribute(prefix .. "Capacity")
-		if type(cap) ~= "number" then cap = InventoryConfig.getCapacity(upgrades, kind) end
+		local count = player:GetAttribute(prefix .. "Count") or #ctx.getItems(kind)
+		local cap = player:GetAttribute(prefix .. "Capacity") or InventoryConfig.getCapacity(upgrades, kind)
 		return count, cap, upgrades
 	end
 
-	local expandInfo    = UI.get("Info", expandDialog)
-	local expandCost    = UI.get("Cost", expandDialog)
-	local expandCancel  = UI.get("Cancel", expandDialog)
-	local expandConfirm = UI.get("Confirm", expandDialog)
-	local expandKind    = "Units" -- the tab the open pop-up expands
-
-	local function closeExpand()
-		expandDialog.Visible = false
-		refreshModalDim()
-	end
-	expandCancel.Activated:Connect(closeExpand)
-
-	refreshCapacity = function()
-		local kind = activeKind()
+	local function refreshCapacity()
+		local kind = tabsCfg[activeIndex].Name
 		local count, cap, upgrades = storageNumbers(kind)
-		local full = count >= cap
-		capacityLabel.Text = string.format('%s <font color="#%s">%d</font> / %d',
-			kind:upper(), (full and C.Red or C.Cyan):ToHex(), count, cap)
-
-		local cost = InventoryConfig.getUpgradeCost(upgrades, kind)
-		if cost then
-			UI.setText(expandBtn, "EXPAND")
-			UI.setLook(expandBtn, nil)
-		else
-			UI.setText(expandBtn, "MAXED")
-			UI.setLook(expandBtn, "Maxed")
-		end
+		UI.setText(capacity, string.format("%s %d / %d", kind, count, cap))
+		UI.setTextColor(capacity, count >= cap and C.Red or C.Text)
+		UI.setLook(expandBtn, InventoryConfig.getUpgradeCost(upgrades, kind) == nil and "Maxed" or nil)
 	end
 
 	expandBtn.Activated:Connect(function()
-		local kind = activeKind()
-		local noun = kind:sub(1, -2):lower() -- "unit" / "item" / "cosmetic"
+		local kind = tabsCfg[activeIndex].Name
 		local _, cap, upgrades = storageNumbers(kind)
 		local cost = InventoryConfig.getUpgradeCost(upgrades, kind)
 		if not cost then
-			ctx.notify(kind:sub(1, -2) .. " storage is already at the maximum (" .. cap .. ").")
+			ctx.notify("You already have the most room there is (" .. cap .. ")")
 			return
 		end
 		local add = InventoryConfig.Storage[kind].Upgrade
-		expandKind = kind
-		expandInfo.Text = string.format("+%d %s slots   (%d  →  %d)", add, noun, cap, cap + add)
-		expandCost.Text = ctx.commas(cost) .. " " .. string.upper(currency)
-		slotPicker.Visible = false
-		sellDialog.Visible = false
-		expandDialog.Visible = true
-		refreshModalDim()
-	end)
-
-	expandConfirm.Activated:Connect(function()
-		local _, _, upgrades = storageNumbers(expandKind)
-		local cost = InventoryConfig.getUpgradeCost(upgrades, expandKind)
-		closeExpand()
-		if not cost then return end
-		local have = player:GetAttribute(currency) or 0
-		if have < cost then
-			ctx.notify("Not enough " .. currency .. " (need " .. ctx.commas(cost) .. ")")
-			return
-		end
-		ctx.fireRemote("UpgradeUnitCapacity", expandKind)
+		ctx.confirm(string.format("Get room for %d more %s (%d → %d) for %s %s?",
+			add, kind:lower(), cap, cap + add, ctx.commas(cost), currency), "BUY", function()
+			if (player:GetAttribute(currency) or 0) < cost then
+				ctx.notify("Not enough " .. currency .. " (need " .. ctx.commas(cost) .. ")")
+				return
+			end
+			ctx.fireRemote("UpgradeUnitCapacity", kind)
+		end)
 	end)
 
 	local lastCap = {}
@@ -815,7 +390,7 @@ function InventoryMenu.build(ctx)
 		local function onCapacityAttr()
 			local _, cap = storageNumbers(kind)
 			if lastCap[kind] and cap > lastCap[kind] then
-				ctx.notify(kind:sub(1, -2) .. " storage expanded to " .. cap .. "!")
+				ctx.notify("You now have room for " .. cap .. " " .. kind:lower())
 			end
 			lastCap[kind] = cap
 			refreshCapacity()
@@ -827,129 +402,75 @@ function InventoryMenu.build(ctx)
 	end
 
 	------------------------------------------------------------------
+	-- TABS
+	------------------------------------------------------------------
+	local function setTab(index)
+		activeIndex = index
+		selectedItem = nil
+		for i, tab in ipairs(tabsCfg) do UI.setSelected(UI.get(tab.Name, content), i == index) end
+		renderGrid()
+		refreshCapacity()
+	end
+	for i, tab in ipairs(tabsCfg) do
+		UI.get(tab.Name, content).Activated:Connect(function() setTab(i) end)
+	end
+
+	------------------------------------------------------------------
 	-- FOCUS A UNIT  (HUD unit slots call this)
 	------------------------------------------------------------------
 	local function scrollToSelected()
 		local entry = selectedItem and cardsById[selectedItem:getId()]
 		if not entry then return end
 
-		local cols = math.max(gridLayout.AbsoluteCellCount.X, 1)
-		local row = math.floor((entry.index - 1) / cols)
-		local cellH = gridLayout.CellSize.Y.Offset
-		local scale = (menuScale and menuScale.Scale > 0) and menuScale.Scale or 1
-		local view = grid.AbsoluteWindowSize.Y / scale
-		local y = 10 + row * (cellH + CELL_GAP)
-		local target = math.max(0, y - (view - cellH) / 2)
-
+		local layout = grid:FindFirstChildOfClass("UIGridLayout")
+		local row = math.floor((entry.index - 1) / math.max(layout.AbsoluteCellCount.X, 1))
+		local cellH = layout.CellSize.Y.Offset
+		local y = 10 + row * (cellH + layout.CellPadding.Y.Offset)
 		TweenService:Create(grid, TweenInfo.new(0.45, Enum.EasingStyle.Quint, Enum.EasingDirection.Out),
-			{ CanvasPosition = Vector2.new(0, target) }):Play()
+			{ CanvasPosition = Vector2.new(0, math.max(0, y - (grid.AbsoluteWindowSize.Y - cellH) / 2)) }):Play()
 
-		-- locator pulse: the card's selection ring flashes yellow a few times
-		local ring = entry.card:FindFirstChild("SelectedRing")
-		local stroke = ring and ring:FindFirstChildOfClass("UIStroke")
-		if stroke then
-			ring.Visible = true
-			local oldColor, oldThickness = stroke.Color, stroke.Thickness
-			stroke.Color = C.Hot
-			stroke.Thickness = 7
-			local tw = TweenService:Create(stroke,
-				TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 3, true),
-				{ Thickness = 2, Transparency = 0.7 })
-			tw.Completed:Connect(function()
-				stroke.Color = oldColor
-				stroke.Thickness = oldThickness
-				stroke.Transparency = 0.2
-			end)
-			tw:Play()
-		end
+		-- the card's ring pulses a few times
+		local stroke = entry.card.SelectedRing:FindFirstChildOfClass("UIStroke")
+		TweenService:Create(stroke, TweenInfo.new(0.35, Enum.EasingStyle.Quad, Enum.EasingDirection.Out, 3, true),
+			{ Thickness = 8 }):Play()
 	end
 
 	ctx.inventoryFocusUnit = function(unitId)
-		local idx = tabIndex("Units")
 		manager.open("Inventory")
-		if search.Text ~= "" then search.Text = "" end
-		if activeIndex ~= idx then setTab(idx) end
-
-		selectedItem = nil
-		if unitId then
-			for _, obj in ipairs(data[idx] or {}) do
-				if obj:getId() == unitId then
-					selectedItem = obj
-					break
-				end
-			end
-		end
+		search.Text = ""
+		setTab(tabIndex("Units"))
+		local unit = unitId and ctx.findItem(unitId)
+		if not unit then return end
+		selectedItem = unit
 		renderGrid()
-
-		if selectedItem then
-			-- wait for the menu to finish opening and the grid to lay out
-			task.delay(0.4, function()
-				if not menuFrame.Visible or not selectedItem then return end
-				setDrawerOpen(true)
-				scrollToSelected()
-			end)
-		end
+		-- wait for the menu to finish opening and the grid to lay out
+		task.delay(0.4, function()
+			if menuFrame.Visible then scrollToSelected() end
+		end)
 	end
 
 	------------------------------------------------------------------
 	-- SERVER PUSH
 	------------------------------------------------------------------
-	ctx.hookRemote("InventoryUpdate", function(tabRef, items)
-		local idx
-		if type(tabRef) == "number" then
-			idx = tabRef
-		else
-			for i, tab in ipairs(tabsCfg) do
-				if tab.Name == tabRef then
-					idx = i
-					break
-				end
-			end
-		end
-		if not idx then return end
+	ctx.hookRemote("InventoryUpdate", function(tabName, items)
+		local index = tabIndex(tabName)
+		if not index then return end
 
 		local built = {}
 		for _, raw in ipairs(ctx.asTable(items)) do
 			local wrapped = ItemRegistry.wrap(raw)
-			if wrapped then
-				table.insert(built, wrapped)
-			end
+			if wrapped then table.insert(built, wrapped) end
 		end
-		data[idx] = built
+		data[index] = built
 
-		-- Re-point the currently selected item at the fresh instance.
-		-- This is what makes evolution (and any other in-place change
-		-- that keeps the same Id) reflect instantly. Only the shown tab's push
-		-- can hold it; the other tabs' pushes would wrongly clear it.
-		if selectedItem and idx == activeIndex then
-			local prevId = selectedItem:getId()
-			local replacement = nil
-			for _, obj in ipairs(built) do
-				if obj:getId() == prevId then
-					replacement = obj
-					break
-				end
-			end
-			selectedItem = replacement
-		end
-
-		updateDetails()
-
-		-- If the Inspect overlay is currently showing the selected
-		-- unit, ask it to refresh too.
-		if selectedItem and type(ctx.refreshInspectIfOpen) == "function" then
-			ctx.refreshInspectIfOpen(selectedItem)
-		end
-
-		if idx == activeIndex then
+		if index == activeIndex then
+			-- keep the same thing picked: the push holds a fresh copy of it (e.g. evolved)
+			selectedItem = selectedItem and ctx.findItem(selectedItem:getId())
 			renderGrid()
 		end
+		if selectedItem and ctx.refreshInspectIfOpen then ctx.refreshInspectIfOpen(selectedItem) end
 		for _, fn in ipairs(inventoryListeners) do fn() end
 	end)
-
-	ctx.inventoryRefresh = function()
-		renderGrid()
-	end
 
 	setTab(1)
 end

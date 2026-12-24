@@ -1,5 +1,6 @@
--- INVENTORY: tabs, unit counter, EXPAND, sort, card grid, details drawer,
--- equip / sell / expand dialogs.
+-- INVENTORY: tabs, unit counter with + (more room), sort and search over the card grid,
+-- and the picked thing's details in their own panel to the right of the window (Side).
+-- SlotPicker: which team slot to equip to.
 local Common = require(script.Parent.Common)
 
 local Inventory = {}
@@ -7,283 +8,80 @@ local Inventory = {}
 function Inventory.build(S, screen, templates, env)
 	local C, Seq = S.C, S.Seq
 	Common.templates(S, templates)
-
-	local frame, content, header = S.menu(screen, "Inventory", "INVENTORY")
-
-	-- search box in the header, between the title ribbon and the close button, in
-	-- the part of the header that lies inside the window (the top part hangs above it)
-	S.textBox(header, "Search", "Search...", {
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.fromScale(0.88, 0.7),
-		Size = UDim2.fromScale(0.3, 0.46),
-		ZIndex = 14,
+	local frame, content = S.menu(screen, "Inventory", "INVENTORY", {
+		box = { 90, 110, 1290, 900 }, phone = { 528, 326 }, phoneX = 306,
 	})
 
-	------------------------------------------------------------------
-	-- TAB ROW
-	------------------------------------------------------------------
-	local bar = S.frame(content, "TabRow", { Size = UDim2.fromScale(1, 0.095), ZIndex = 13 })
-	S.tabBar(bar, "Tabs", { Size = UDim2.fromScale(0.5, 1), ZIndex = 13 })
-
-	local store = S.frame(bar, "Capacity", {
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.fromScale(0.655, 0.5),
-		Size = UDim2.fromScale(0.15, 0.8),
-		BackgroundTransparency = 0,
-		BackgroundColor3 = C.Store,
-		ZIndex = 13,
-	})
-	S.new("UIStroke", { Name = "Border", Color = C.Cyan, Thickness = 2, Transparency = 0.6,
-		ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, store)
-	S.text(store, "Label", 'UNITS <font color="#39F3FF">15</font> / 50', {
-		RichText = true, ZIndex = 14, TextColor3 = C.Lavender,
-	}, "value", 17)
-	S.pad(store:FindFirstChild("Label"), 6, 2)
-
-	S.button(bar, "Expand", "EXPAND", {
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.fromScale(0.785, 0.5),
-		Size = UDim2.fromScale(0.12, 0.8),
-		ZIndex = 13,
-	}, S.btnOpts("go", { cut = 10, maxSize = 24, looks = { Maxed = Seq.Dark } }))
-
-	Common.sortControl(S, bar, "Sort", {
-		AnchorPoint = Vector2.new(1, 0.5),
-		Position = UDim2.fromScale(1, 0.5),
-		Size = UDim2.fromScale(0.2, 0.8),
-		ZIndex = 13,
-	}, {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.new(1, 0, 1, 6),
-		Size = UDim2.new(0.2, 0, 0, 4 * 34 + 12),
-		ZIndex = 100,
-	})
-
-	------------------------------------------------------------------
-	-- CARD GRID
-	------------------------------------------------------------------
-	S.scroller(content, "Grid", {
-		Position = UDim2.fromScale(0, 0.12),
-		Size = UDim2.fromScale(1, 0.88),
-		ZIndex = 12,
-	}, "grid", { CellSize = UDim2.fromOffset(150, 190), CellPadding = UDim2.fromOffset(14, 14) })
-	S.text(content, "Empty", "No items", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.55),
-		Size = UDim2.fromScale(0.6, 0.07),
-		Visible = false,
-		ZIndex = 13,
-	}, "small", 20)
-
-	------------------------------------------------------------------
-	-- DETAILS DRAWER  (slides out of the menu's right edge)
-	------------------------------------------------------------------
-	local clip = S.frame(frame, "DrawerClip", {
-		ClipsDescendants = true,
-		Position = UDim2.new(1, 0, 0.04, 0),
-		Size = UDim2.new(0.42, 0, 0.92, 0),
-		ZIndex = 5,
-	})
-	local drawer = S.panel(clip, "Drawer", {
-		Position = UDim2.new(0, 6, 0, 6),
-		Size = UDim2.new(1, -12, 1, -12),
-		ZIndex = 5,
-	}, { cut = 16, thickness = 3, border = S.seq(C.Cyan, C.Violet, C.Pink) })
-
-	S.button(drawer, "Close", "◀", {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(0.95, 0.015),
-		Size = UDim2.fromScale(0.13, 0.05),
-		ZIndex = 9,
-	}, S.btnOpts("dark", { cut = 6, maxSize = 18 }))
-
-	-- art box: rarity glow behind the picture, rarity line along the bottom
-	local art = S.frame(drawer, "Art", {
-		Position = UDim2.fromScale(0.06, 0.075),
-		Size = UDim2.fromScale(0.88, 0.27),
-		BackgroundTransparency = 0,
-		BackgroundColor3 = C.Deep,
-		ClipsDescendants = true,
-		ZIndex = 6,
-	})
-	S.corner(art, 6)
-	local glow = S.frame(art, "Glow", {
-		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.5),
-		Size = UDim2.fromScale(1, 1),
-		BackgroundTransparency = 0,
-		BackgroundColor3 = C.Amber,
-		ZIndex = 6,
-	})
-	S.new("UIGradient", { Name = "Shape", Rotation = 90, Transparency = NumberSequence.new({
-		NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.5, 0.45), NumberSequenceKeypoint.new(1, 0.7),
-	}) }, glow)
-	S.frame(art, "RarityLine", {
-		AnchorPoint = Vector2.new(0, 1), Position = UDim2.fromScale(0, 1),
-		Size = UDim2.new(1, 0, 0, 3), BackgroundTransparency = 0, BackgroundColor3 = C.Amber, ZIndex = 8,
-	})
-	S.new("ImageLabel", {
-		Name = "Preview", BackgroundTransparency = 1, Image = "", ScaleType = Enum.ScaleType.Fit,
-		Position = UDim2.fromScale(0.06, 0.06), Size = UDim2.fromScale(0.88, 0.88),
-		Visible = false, ZIndex = 7,
-	}, art)
-	S.text(art, "Placeholder", "?", {
-		Position = UDim2.fromScale(0.1, 0.08), Size = UDim2.fromScale(0.8, 0.84), ZIndex = 7,
-	}, "glow", 96)
-	S.button(art, "Favorite", "☆", {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(0.97, 0.04),
-		Size = UDim2.fromScale(0.14, 0.22),
-		Visible = false,
-		ZIndex = 9,
-	}, S.btnOpts("dark", { cut = 0, corner = 6, maxSize = 26, font = "Black",
-		looks = { On = Seq.Quest }, textColor = C.Lavender }))
-
-	S.text(drawer, "Class", "UNIT", {
-		Position = UDim2.fromScale(0.06, 0.352), Size = UDim2.fromScale(0.88, 0.028),
-		TextXAlignment = Enum.TextXAlignment.Center, TextColor3 = C.Lavender, ZIndex = 6,
-	}, "label", 14)
-	S.text(drawer, "ItemName", "No item selected", {
-		Position = UDim2.fromScale(0.06, 0.38), Size = UDim2.fromScale(0.88, 0.06),
-		TextWrapped = true, ZIndex = 6,
-	}, "title", 38)
-
-	-- rarity chip (gold gradient, dark text)
-	local chip = S.frame(drawer, "Rarity", {
-		AnchorPoint = Vector2.new(0.5, 0),
-		Position = UDim2.fromScale(0.5, 0.445),
-		Size = UDim2.fromScale(0.46, 0.034),
-		BackgroundTransparency = 0, BackgroundColor3 = S.White, ZIndex = 6,
-	})
-	S.cutGradient(chip, 6, Seq.Quest).Name = "Colors"
-	S.text(chip, "Label", "LEGENDARY", { TextColor3 = C.Plum, ZIndex = 7 }, "label", 16)
-
-	S.box(drawer, { 0, 0, 100, 100 }, { 100, 100 })
-	Common.xpBar(S, drawer, "XPBar", { 6, 49.5, 88, 3.4 }, { 6, 49.5, 88, 3.4 })
-
-	-- stat rows: KEY ............ VALUE
-	local stats = S.frame(drawer, "Stats", {
-		Position = UDim2.fromScale(0.06, 0.54),
-		Size = UDim2.fromScale(0.88, 0.205),
-		ZIndex = 6,
-	})
-	S.list(stats, UDim.new(0, 4))
-	for i = 1, 6 do
-		local row = S.frame(stats, "Stat" .. i, {
-			Size = UDim2.fromScale(1, 0.15),
-			BackgroundTransparency = 0,
-			BackgroundColor3 = C.Store,
-			LayoutOrder = i,
-			Visible = i <= 3,
-			ZIndex = 6,
-		})
-		S.new("UIStroke", { Color = C.Violet, Thickness = 1, Transparency = 0.6,
-			ApplyStrokeMode = Enum.ApplyStrokeMode.Border }, row)
-		S.text(row, "Key", "POWER", {
-			Position = UDim2.fromScale(0.04, 0), Size = UDim2.fromScale(0.5, 1),
-			TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 7,
-		}, "label", 16)
-		S.text(row, "Value", "3,560", {
-			Position = UDim2.fromScale(0.46, 0), Size = UDim2.fromScale(0.5, 1),
-			TextXAlignment = Enum.TextXAlignment.Right, ZIndex = 7,
-		}, "value", 15)
+	-- on phones the tabs sit in the title bar
+	local x = 117
+	for _, tab in ipairs({ { "Units", 146, 174, 84 }, { "Items", 146, 262, 84 }, { "Cosmetics", 206, 350, 130 } }) do
+		S.put(Common.tab(S, content, tab[1], string.upper(tab[1]), { ZIndex = 20 }),
+			{ x, 217, tab[2], 56 }, { tab[3], -45, tab[4], 44 })
+		x += tab[2] + 14
 	end
+	Common.chip(S, content, "Capacity", "Units 15 / 200", { 679, 217, 226, 56 }, { 166, 6, 130, 44 })
+	S.put(S.button(content, "Expand", "+", { ZIndex = 13 }, { fill = Seq.Go, looks = { Maxed = Seq.Dark }, maxSize = 44 }),
+		{ 919, 217, 56, 56 }, { 302, 6, 44, 44 })
+	Common.sortControl(S, content, "Sort", { 997, 217, 356, 56 }, { 352, 6, 168, 44 })
 
-	S.text(drawer, "Description", "", {
-		Position = UDim2.fromScale(0.06, 0.755), Size = UDim2.fromScale(0.88, 0.06),
-		TextXAlignment = Enum.TextXAlignment.Left, TextYAlignment = Enum.TextYAlignment.Top,
-		TextWrapped = true, ZIndex = 6,
-	}, "small", 13)
-
-	-- actions: FEED | EQUIP / INSPECT | SELL  (or USE for items)
-	local actions = S.frame(drawer, "Actions", {
-		Position = UDim2.fromScale(0.06, 0.825),
-		Size = UDim2.fromScale(0.88, 0.16),
-		ZIndex = 6,
-	})
-	S.new("UIGridLayout", {
-		CellSize = UDim2.fromScale(0.485, 0.46),
-		CellPadding = UDim2.fromScale(0.03, 0.08),
-		SortOrder = Enum.SortOrder.LayoutOrder,
-		HorizontalAlignment = Enum.HorizontalAlignment.Center,
-	}, actions)
-	local acts = {
-		{ "FeedBtn", "FEED", S.btnOpts("go", {}) },
-		{ "EquipBtn", "EQUIP", { fill = Seq.Cool, looks = { Unequip = Seq.Hot } } },
-		{ "InspectBtn", "INSPECT", S.btnOpts("purple", {}) },
-		{ "SellBtn", "SELL", S.btnOpts("stop", {}) },
-		{ "ActionBtn", "USE", S.btnOpts("primary", {}) },
-	}
-	for i, a in ipairs(acts) do
-		local o = a[3]
-		o.cut = 10
-		o.maxSize = 28
-		S.button(actions, a[1], a[2], { LayoutOrder = i, Visible = i <= 4, ZIndex = 7 }, o)
-	end
+	S.put(S.panel(content, "GridPanel", { ZIndex = 11 }), { 117, 293, 1236, 690 }, false)
+	S.put(S.textBox(content, "Search", "Search...", { ZIndex = 14 }), { 134, 308, 376, 44 }, { 8, 6, 152, 44 })
+	S.put(S.scroller(content, "Grid", { BackgroundTransparency = 1, ZIndex = 12 }, "grid"),
+		{ 121, 360, 1230, 620 }, { 8, 56, 512, 220 }).Border:Destroy()
+	S.put(S.text(content, "Empty", "Nothing here yet", { Visible = false, ZIndex = 13 }, "name", 28),
+		{ 317, 600, 836, 50 }, { 60, 140, 400, 30 })
 
 	------------------------------------------------------------------
-	-- POP-UPS (centred over a dimmed menu)
+	-- DETAILS
+	------------------------------------------------------------------
+	local side = S.put(S.panel(frame, "Side", { ZIndex = 12, Active = true }, { thickness = 4 }),
+		{ 1396, 198, 440, 760 }, { 534, 0, 226, 326 })
+	S.put(S.frame(side, "Card", { ZIndex = 13 }), { 1423, 225, 210, 210 }, { 8, 8, 88, 88 })
+	S.put(S.button(side, "Favorite", "☆", { ZIndex = 16 }, {
+		fill = Seq.Dark, looks = { On = Seq.Quest }, maxSize = 34, studs = false, padX = 0, padY = 0,
+	}), { 1583, 231, 44, 44 }, { 52, 8, 44, 44 })
+	S.put(S.text(side, "ItemName", "Flame Ronin", { TextWrapped = true, ZIndex = 13 }, "name", 30),
+		{ 1650, 226, 172, 80 }, { 102, 8, 120, 42 })
+	local element = S.put(S.panel(side, "Element", { ZIndex = 13 }, { fill = Seq.Gold }),
+		{ 1690, 316, 92, 92 }, { 110, 56, 104, 36 })
+	element:FindFirstChildOfClass("UICorner").CornerRadius = UDim.new(1, 0)
+	S.put(S.text(element, "Label", "Fire", { ZIndex = 14 }, "value", 22), { 1696, 346, 80, 32 }, { 4, 8, 96, 20 })
+	for i = 1, 4 do
+		Common.statRow(S, side, "Stat" .. i, "Rarity", { 1421, 461 + (i - 1) * 49, 390, 38 }, { 8, 102 + (i - 1) * 25, 210, 22 })
+	end
+	Common.xpBar(S, side, "XPBar", { 1421, 671, 390, 34 }, { 8, 203, 210, 20 })
+	S.put(S.text(side, "Description", "", {
+		TextWrapped = true, TextYAlignment = Enum.TextYAlignment.Top, Visible = false, ZIndex = 13,
+	}, "body", 22), { 1421, 671, 390, 160 }, { 8, 203, 210, 66 })
+	for i, a in ipairs({
+		{ "FeedBtn", "FEED", { fill = S.seq(Color3.fromRGB(255, 170, 60), Color3.fromRGB(245, 115, 30)) } },
+		{ "EquipBtn", "EQUIP", { fill = Seq.Go, looks = { Unequip = Seq.Dark } } },
+		{ "InspectBtn", "INSPECT", { fill = Seq.Cool } },
+		{ "SellBtn", "SELL", { fill = Seq.Stop } },
+	}) do
+		local col, row = (i - 1) % 2, (i - 1) // 2
+		a[3].maxSize = 32
+		S.put(S.button(side, a[1], a[2], { ZIndex = 13 }, a[3]),
+			{ 1423 + col * 204, 729 + row * 106, 182, 84 }, { 8 + col * 107, 229 + row * 48, 103, 44 })
+	end
+	S.put(S.button(side, "ActionBtn", "WEAR", { Visible = false, ZIndex = 13 }, { fill = Seq.Go, maxSize = 32 }),
+		{ 1423, 835, 386, 84 }, { 8, 277, 210, 44 })
+
+	------------------------------------------------------------------
+	-- EQUIP: PICK A SLOT
 	------------------------------------------------------------------
 	S.frame(content, "ModalDim", {
-		BackgroundTransparency = 0.35,
-		BackgroundColor3 = C.Black,
-		Active = true,
-		Visible = false,
-		ZIndex = 30,
+		BackgroundTransparency = 0.35, BackgroundColor3 = C.Black, Active = true, Visible = false, ZIndex = 30,
 	})
-
-	-- SLOT PICKER (equip)
-	local slotPicker = Common.dialog(S, content, "SlotPicker", "EQUIP  —  PICK A SLOT", UDim2.fromScale(0.5, 0.7), 31)
-	S.text(slotPicker, "Target", "Target:", {
-		Position = UDim2.fromScale(0.06, 0.17), Size = UDim2.fromScale(0.88, 0.06),
-		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 32,
-	}, "body", 15)
-	S.button(slotPicker, "Cancel", "✕", {
-		AnchorPoint = Vector2.new(1, 0),
-		Position = UDim2.fromScale(0.96, 0.035), Size = UDim2.fromScale(0.11, 0.1), ZIndex = 33,
-	}, S.btnOpts("stop", { cut = 6, maxSize = 22, font = "Black" }))
-	S.scroller(slotPicker, "List", {
-		Position = UDim2.fromScale(0.05, 0.26), Size = UDim2.fromScale(0.9, 0.7), ZIndex = 32,
-	})
-
-	-- SELL CONFIRMATION
-	local sell = Common.dialog(S, content, "SellDialog", "SELL UNIT", UDim2.fromScale(0.44, 0.52), 31)
-	S.text(sell, "ItemName", "", {
-		Position = UDim2.fromScale(0.06, 0.22), Size = UDim2.fromScale(0.88, 0.1),
-		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 32,
-	}, "name", 22)
-	S.text(sell, "Price", "Sell for 0 Coins", {
-		Position = UDim2.fromScale(0.06, 0.35), Size = UDim2.fromScale(0.88, 0.17),
-		TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.Yellow, ZIndex = 32,
-	}, "head", 30)
-	S.text(sell, "Warning", "This action cannot be undone.", {
-		Position = UDim2.fromScale(0.06, 0.56), Size = UDim2.fromScale(0.88, 0.09),
-		TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.Red, ZIndex = 32,
-	}, "body", 15)
-	S.button(sell, "Cancel", "CANCEL", {
-		Position = UDim2.fromScale(0.06, 0.76), Size = UDim2.fromScale(0.42, 0.16), ZIndex = 32,
-	}, S.btnOpts("dark", { maxSize = 24 }))
-	S.button(sell, "Confirm", "SELL", {
-		Position = UDim2.fromScale(0.52, 0.76), Size = UDim2.fromScale(0.42, 0.16), ZIndex = 32,
-	}, S.btnOpts("stop", { maxSize = 24 }))
-
-	-- EXPAND STORAGE
-	local expand = Common.dialog(S, content, "ExpandDialog", "EXPAND STORAGE", UDim2.fromScale(0.44, 0.5), 31)
-	S.text(expand, "Info", "+10 unit slots", {
-		Position = UDim2.fromScale(0.06, 0.24), Size = UDim2.fromScale(0.88, 0.14),
-		TextXAlignment = Enum.TextXAlignment.Left, ZIndex = 32,
-	}, "body", 20)
-	S.text(expand, "Cost", "0 GEMS", {
-		Position = UDim2.fromScale(0.06, 0.42), Size = UDim2.fromScale(0.88, 0.16),
-		TextXAlignment = Enum.TextXAlignment.Left, TextColor3 = C.Cyan, ZIndex = 32,
-	}, "head", 30)
-	S.button(expand, "Cancel", "CANCEL", {
-		Position = UDim2.fromScale(0.06, 0.74), Size = UDim2.fromScale(0.42, 0.18), ZIndex = 32,
-	}, S.btnOpts("dark", { maxSize = 24 }))
-	S.button(expand, "Confirm", "EXPAND", {
-		Position = UDim2.fromScale(0.52, 0.74), Size = UDim2.fromScale(0.42, 0.18), ZIndex = 32,
-	}, S.btnOpts("go", { maxSize = 24 }))
-
+	local picker = S.put(S.panel(content, "SlotPicker", { Visible = false, Active = true, ZIndex = 31 }, { thickness = 4 }),
+		{ 435, 340, 600, 480 }, { 84, 24, 360, 232 })
+	S.put(S.text(picker, "Title", "PICK A SLOT", { ZIndex = 32 }, "title", 42), { 465, 360, 470, 60 }, { 12, 10, 290, 32 })
+	S.put(S.button(picker, "Cancel", "X", { ZIndex = 32 }, { fill = Seq.Stop, maxSize = 36, studs = false }),
+		{ 955, 362, 56, 56 }, { 308, 6, 44, 44 })
+	for i = 1, 3 do
+		S.put(S.button(picker, "Slot" .. i, "SLOT " .. i, { ZIndex = 32 }, { fill = Seq.Dark, selected = Seq.Go, maxSize = 28 }),
+			{ 465, 445 + (i - 1) * 118, 540, 98 }, { 12, 58 + (i - 1) * 56, 336, 48 })
+	end
 end
 
 return Inventory

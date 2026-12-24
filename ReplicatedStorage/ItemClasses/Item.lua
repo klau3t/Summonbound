@@ -29,11 +29,8 @@ end
 function Item:renderStats(ctx, setStat)
 	local C = ctx.ui.Colors
 	if self.Amount then setStat("Owned", ctx.commas(self.Amount), C.Gold) end
-	setStat("Uses", self.Uses, C.SubText)
+	if self:getXpValue() > 0 then setStat("Feed XP", "+" .. ctx.commas(self:getXpValue()), C.Green) end
 	if self.Effect then setStat("Effect", self.Effect, C.Cyan) end
-	setStat("Type",
-		self.Consumable and "Consumable" or "Permanent",
-		self.Consumable and C.Orange or C.SubText)
 end
 
 return Item

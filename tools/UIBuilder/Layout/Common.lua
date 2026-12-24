@@ -112,26 +112,16 @@ function Common.chip(S, parent, name, text, pc, phone)
 end
 
 -- SORT control: a button plus a dropdown with one option per sort key.
---   <name>          button   (Label shows "SORT: RARITY ▼")
+--   <name>          button   (Label shows "Sort: Rarity  ▼")
 --   <name>Options   frame    Opt_Name / Opt_Rarity / Opt_Level / Opt_Power
-function Common.sortControl(S, parent, name, buttonProps, dropProps)
-	local C, Seq = S.C, S.Seq
-	local btn = S.button(parent, name, "SORT: RARITY ▼", buttonProps,
-		S.btnOpts("dark", { cut = 10, maxSize = 20, font = "Bangers" }))
-	local drop = S.panel(parent, name .. "Options", dropProps, { fill = Seq.Row, cut = 8, thickness = 2 })
-	drop.Visible = false
-	S.list(drop, UDim.new(0, 4))
-	S.pad(drop, 6)
+function Common.sortControl(S, parent, name, pc, phone)
+	local btn = S.put(S.button(parent, name, "Sort: Rarity  ▼", { ZIndex = 13 }, { fill = S.Seq.Row, maxSize = 24, studs = false }), pc, phone)
+	local drop = S.put(S.panel(parent, name .. "Options", { Visible = false, Active = true, ZIndex = 100 }, { fill = S.Seq.Row }),
+		{ pc[1], pc[2] + pc[4] + 8, pc[3], 4 * 58 + 12 }, { phone[1], phone[2] + phone[4] + 4, phone[3], 4 * 47 + 6 })
 	for i, key in ipairs({ "Name", "Rarity", "Level", "Power" }) do
-		S.button(drop, "Opt_" .. key, "     " .. key, {
-			Size = UDim2.new(1, 0, 0, 30),
-			LayoutOrder = i,
-			ZIndex = drop.ZIndex + 1,
-		}, {
-			fill = Seq.Dark, selected = Seq.Cool, cut = 0, corner = 4, maxSize = 16,
-			align = Enum.TextXAlignment.Left, font = "Bold", textStroke = false,
-			textColor = C.Pale, textOn = S.White, textOff = C.Pale,
-		})
+		S.put(S.button(drop, "Opt_" .. key, key, { ZIndex = 101 }, {
+			fill = S.Seq.Dark, selected = S.Seq.Cool, maxSize = 24, studs = false,
+		}), { pc[1] + 8, pc[2] + pc[4] + 16 + (i - 1) * 58, pc[3] - 16, 52 }, { 4, 4 + (i - 1) * 47, phone[3] - 8, 44 })
 	end
 	return btn, drop
 end

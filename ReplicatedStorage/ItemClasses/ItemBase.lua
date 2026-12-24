@@ -163,51 +163,26 @@ end
 
 ------------------------------------------------------------------
 -- DETAILS PANEL
---   refs come from InventoryMenu: dClass, dName, dRarity (chip label),
---   dDesc, stats = { {row, key, value}, ... }, actionBtn
+--   refs come from InventoryMenu: name (label), stats = { {row, key, value}, ... }
+--   The first row is always the rarity; renderStats fills the rest.
 ------------------------------------------------------------------
 function ItemBase:renderDetails(ctx, refs)
-	local UI = ctx.ui
-	local C = UI.Colors
-	local cls = self:getClass()
-
-	refs.dClass.Text = string.upper(cls)
-	refs.dClass.TextColor3 = ctx.classTagColor and ctx.classTagColor(cls) or C.SubText
-	refs.dName.Text = self:getName()
-
-	local rv = ctx.rarityValue(self.Rarity)
-	refs.dRarity.Text = self.Rarity and string.upper(tostring(self.Rarity)) or ""
-	-- the chip takes the rarity colour (animated rarities cycle it)
-	local chip = refs.dRarityChip
-	local chipColors = chip and chip:FindFirstChild("Colors")
-	if chip then
-		UI.clearAnimated(chip)
-		chip.BackgroundColor3 = Color3.new(1, 1, 1)
-		if chipColors then chipColors.Enabled = false end
-		if type(rv) == "function" then
-			UI.registerAnimated(chip, rv, false)
-		else
-			chip.BackgroundColor3 = ctx.rarityColor(self.Rarity) or C.SubText
-		end
-	end
-
-	for _, s in ipairs(refs.stats) do
-		s.row.Visible = false
-	end
+	local C = ctx.ui.Colors
+	refs.name.Text = self:getName()
 
 	local i = 0
 	local function setStat(name, value, color)
 		i += 1
 		local s = refs.stats[i]
 		if not s then return end
-		s.key.Text = string.upper(tostring(name))
+		s.key.Text = tostring(name)
 		s.value.Text = tostring(value)
 		s.value.TextColor3 = color or C.Text
 		s.row.Visible = true
 	end
+	for _, s in ipairs(refs.stats) do s.row.Visible = false end
+	setStat("Rarity", self.Rarity or "?", ctx.rarityColor(self.Rarity))
 	self:renderStats(ctx, setStat)
-
-	refs.dDesc.Text = tostring(self.Description or "")
 end
 
 return ItemBase

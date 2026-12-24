@@ -599,6 +599,7 @@ end
 ------------------------------------------------------------------
 -- opts.name, opts.visible; opts.box = { x, y, w, h } of the window in the picture
 -- and opts.phone = { w, h } of the window on a phone, when not the usual size.
+-- opts.phoneX = middle of the window on a phone, in px.
 function S.menu(screen, key, title, opts)
 	opts = opts or {}
 	local box = opts.box or WINDOW
@@ -608,13 +609,14 @@ function S.menu(screen, key, title, opts)
 	local frame = new("Frame", {
 		Name = opts.name or (key .. "Menu"),
 		AnchorPoint = Vector2.new(0.5, 0.5),
-		Position = UDim2.fromScale(0.5, 0.52),
+		Position = UDim2.fromScale((box[1] + box[3] / 2) / 1920, 0.52),
 		Size = UDim2.fromScale(0.9 * box[3] / WINDOW[3], 0.84 * box[4] / WINDOW[4]),
 		Visible = opts.visible == true,
 		ZIndex = 10,
 	}, screen)
-	frame:SetAttribute("Phone_Position", UDim2.new(0.5, 0, 1, -4 - ph / 2))
+	frame:SetAttribute("Phone_Position", UDim2.new((opts.phoneX or 422) / 844, 0, 1, -4 - ph / 2))
 	frame:SetAttribute("Phone_Size", UDim2.new(pw / 844, 0, ph / 390, 0))
+	S.box(frame, box, { pw, ph })
 	new("UISizeConstraint", { MaxSize = Vector2.new(box[3], box[4]), MinSize = Vector2.new(300, 200) }, frame)
 	new("UIScale", { Name = "OpenScale", Scale = 1 }, frame)
 	S.dress(frame, { thickness = 4 })

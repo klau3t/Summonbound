@@ -696,6 +696,8 @@ def check(dump):
     for i, (ka, pa, a) in enumerate(items):
         for kb, pb, b in items[i + 1:]:
             if min(a[2], b[2]) - max(a[0], b[0]) > 2 and min(a[3], b[3]) - max(a[1], b[1]) > 2:
+                if any(n["n"].endswith("Options") for n in pa + pb):
+                    continue  # an open dropdown covers what is under it
                 nested = any(n is pa[-1] for n in pb) or any(n is pb[-1] for n in pa)
                 if not nested:
                     bad.append("overlap  %s  +  %s" % ("/".join(n["n"] for n in pa), "/".join(n["n"] for n in pb)))

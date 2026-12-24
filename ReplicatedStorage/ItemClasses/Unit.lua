@@ -444,27 +444,15 @@ Unit.feedValue = Unit.getXpValue
 ------------------------------------------------------------------
 function Unit:renderStats(ctx, setStat)
 	local C = ctx.ui.Colors
-	setStat("Level", self.Level .. " / " .. self.MaxLevel, C.Hot)
+	setStat("Level", self.Level .. " / " .. self.MaxLevel)
 	setStat("Power", ctx.commas(self:getPower()), C.Gold)
-	setStat("Element", tostring(self.Element), C.Cyan)
 
-	-- Traits = built-in combat traits + rolled trait slots that hold something
-	local count = self:getPassiveCount()
-	for i = 1, PassiveStats.getSlotCount(self) do
-		if PassiveStats.resolve(self.RolledPassives and self.RolledPassives[i]) then
-			count += 1
-		end
+	-- Traits = rolled trait slots that hold something
+	local slots, filled = PassiveStats.getSlotCount(self), 0
+	for i = 1, slots do
+		if PassiveStats.resolve(self.RolledPassives and self.RolledPassives[i]) then filled += 1 end
 	end
-	local label = count > 0
-		and (count .. " trait" .. (count == 1 and "" or "s"))
-		or "none"
-	setStat("Traits", label, C.SubText)
-
-	if self.EquippedSlot then
-		setStat("Status", "Slot " .. self.EquippedSlot, C.Green)
-	else
-		setStat("Status", "In Reserve", C.SubText)
-	end
+	setStat("Traits", slots > 0 and filled .. " / " .. slots or "None", C.SubText)
 end
 
 return Unit

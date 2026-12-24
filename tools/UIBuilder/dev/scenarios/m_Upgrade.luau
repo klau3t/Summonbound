@@ -22,7 +22,7 @@ for _, c in ipairs(gui.InventoryMenu.Content.Grid:GetChildren()) do
 end
 CLICK(target)
 FRAMES(40)
-CLICK(gui.InventoryMenu.DrawerClip.Drawer.Actions.FeedBtn)
+CLICK(gui.InventoryMenu.Side.FeedBtn)
 FRAMES(60)
 
 local menu = gui.UpgradeMenu
