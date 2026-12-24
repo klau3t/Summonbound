@@ -77,7 +77,7 @@ ReplicatedStorage** (do this before the files that use it, or they will report i
   in them. Saved units refresh their icon from it too (`ServerStorage/ItemSchemas`).
 - Upload the art in `Assets/` (coin, gem, ticket), then paste each id into `Currencies`.
 
-## UI (Sketch A "Neon Shonen" ScreenGui)
+## UI (the GameMenus ScreenGui)
 
 Every menu, button, card and colour is a real ScreenGui you can edit in Studio:
 **StarterGui > GameMenus**. The scripts in `GameMenus/Menus/*` only find the pieces by
@@ -92,11 +92,13 @@ name, fill in data and make them work; they don't draw anything except short eff
 Rojo does not manage StarterGui, so your edits in Studio stay; re-importing the file
 would replace them.
 
-**Studs theme**: the live GUI is restyled by `tools/anime-theme.lua` (see-through dark
-panels, a bright header colour per menu, vivid buttons with the Lego stud texture from
-`AssetIds.Theme` / `Assets/UI/Studs`, near-square corners, Fredoka One). Paste it into the
-Command Bar after re-importing the rbxmx, or after changing its colours (it resets
-from `ServerStorage.GameMenus_NeonBackup` first, so Studio edits to the themed GUI are lost).
+**Stud texture**: after importing the rbxmx, paste `tools/anime-theme.lua` into the Command
+Bar once. It lays the Lego stud texture (`AssetIds.Theme` / `Assets/UI/Studs`) over every
+piece that has a `Studs` attribute. Colours, fonts and layout come with the file itself.
+
+**Phones**: pieces carry `Phone_<Property>` attributes (`Phone_Size`, `Phone_Position`...).
+`UI.fitScreen` uses those values on screens lower than 500 px and the normal ones on
+everything else, so edit both when you move something.
 
 **Editing it in Studio**
 - Move, resize, recolour, change fonts or text freely: the scripts don't reset the look.

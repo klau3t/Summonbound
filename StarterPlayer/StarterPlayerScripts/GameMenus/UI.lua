@@ -211,6 +211,15 @@ function UI.setPrice(label, amount, currency, image)
 	icon.Visible = image ~= nil
 end
 
+-- Fills a reward box (Icon, Glyph, Amount, Kind) from the UI builder. image: currency or
+-- item picture; without one a short text (glyph) is shown instead.
+function UI.setReward(box, amount, kind, image, glyph)
+	UI.get("Icon", box).Image = image or ""
+	UI.get("Glyph", box).Text = image and "" or (glyph or kind:sub(1, 1))
+	UI.get("Amount", box).Text = amount
+	UI.get("Kind", box).Text = kind
+end
+
 function UI.setTextColor(obj, color)
 	local l = labelOf(obj)
 	if l then l.TextColor3 = color end

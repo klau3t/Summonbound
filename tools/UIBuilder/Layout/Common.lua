@@ -84,6 +84,25 @@ function Common.dialog(S, parent, name, title, size, zIndex)
 	return d
 end
 
+-- One reward: picture (Icon, or the text Glyph when there is none), Amount, Kind.
+-- UI.setReward fills it in.
+function Common.rewardBox(S, parent, name, pc, phone)
+	local z = parent.ZIndex + 1
+	local x, y, w, h = table.unpack(pc)
+	local pw, ph = phone[3], phone[4]
+	local box = S.put(S.panel(parent, name, { ZIndex = z }, { fill = S.Seq.Row }), pc, phone)
+	S.put(S.new("ImageLabel", {
+		Name = "Icon", BackgroundTransparency = 1, Image = "", ScaleType = Enum.ScaleType.Fit, ZIndex = z + 1,
+	}, box), { x + 8, y + 0.09 * h, w - 16, 0.48 * h }, { 4, 3, pw - 8, ph - 40 })
+	S.put(S.text(box, "Glyph", "XP", { TextColor3 = S.C.Cyan, ZIndex = z + 1 }, "head", 44),
+		{ x + 8, y + 0.12 * h, w - 16, 0.42 * h }, { 4, 3, pw - 8, ph - 40 })
+	S.put(S.text(box, "Amount", "500", { ZIndex = z + 1 }, "value", 26),
+		{ x + 6, y + 0.6 * h, w - 12, 0.18 * h }, { 2, ph - 37, pw - 4, 18 })
+	S.put(S.text(box, "Kind", "Coins", { ZIndex = z + 1 }, "small", 18),
+		{ x + 6, y + 0.79 * h, w - 12, 0.15 * h }, { 2, ph - 19, pw - 4, 16 })
+	return box
+end
+
 -- XP bar: Fill (scaled by the game) + Label
 function Common.xpBar(S, parent, name, props)
 	local C = S.C

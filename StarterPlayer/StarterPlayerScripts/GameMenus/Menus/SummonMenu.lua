@@ -126,19 +126,9 @@ function SummonMenu.build(ctx)
 		end
 	end
 
-	-- currency picture from MenuConfig.Currencies (AssetIds), nil when unset
-	local function currencyIcon(name)
-		for _, cur in ipairs(ctx.asTable(ctx.config.Currencies)) do
-			if cur.Name == name and cur.Icon and cur.Icon ~= "" then
-				return cur.Icon
-			end
-		end
-		return nil
-	end
-
 	local function refreshCurrency()
 		local currency = summonConfig.Tabs[activeTabKey].Options[1].Cost.Currency
-		UI.setPrice(currencyLabel, ctx.commas(player:GetAttribute(currency) or 0), currency, currencyIcon(currency))
+		UI.setPrice(currencyLabel, ctx.commas(player:GetAttribute(currency) or 0), currency, ctx.currencyIcon(currency))
 	end
 	for _, currency in ipairs({ "Gems", "Coins" }) do
 		player:GetAttributeChangedSignal(currency):Connect(refreshCurrency)
@@ -152,7 +142,7 @@ function SummonMenu.build(ctx)
 			if option then
 				UI.setText(b, "SUMMON " .. option.Label)
 				UI.setPrice(UI.get("Cost", b), ctx.commas(option.Cost.Amount), option.Cost.Currency,
-					currencyIcon(option.Cost.Currency))
+					ctx.currencyIcon(option.Cost.Currency))
 			end
 		end
 	end

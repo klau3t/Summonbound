@@ -2,57 +2,127 @@
 	PlayMenu  -  ModuleScript  (GameMenus/Menus)
 
 	Makes StarterGui > GameMenus > PlayMenu work (the look lives there).
-	  Content/Tabs       one copy of Templates/Tab per MenuConfig.Play tab (world)
-	  Content/Stages     one copy of Templates/ListButton per stage
-	  Content/Details    StageName, Difficulty, Description, Begin
-	  Content/Rewards    List (one line per reward)
+	  Content/Worlds, Raids, Events   tabs
+	  Content/Left        Worlds (one Templates/WorldRow per world), Level1..8
+	  Content/Preview     Band/WorldName, Info
+	  Content/Rewards     Coins, Gems, Tickets, UnitXP
+	  Content/Begin       PLAY
+	  Content/Empty       shown for a tab without worlds
 ]]
+
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local StageConfig = require(ReplicatedStorage:WaitForChild("StageConfig"))
 
 local PlayMenu = {}
 
+local LEVEL_BUTTONS = 8
+
 function PlayMenu.build(ctx)
 	local UI = ctx.ui
-	local C = UI.Colors
 	local content = ctx.manager.bind(UI, "Play")
 
-	local tabsCfg = ctx.asTable(ctx.asTable(ctx.config.Play).Tabs)
-	local tabButtons = {}
-	local activeIndex = 1
+	local activeTab = nil     -- entry of StageConfig.Tabs
+	local activeWorld = nil
 	local selectedLevel = nil
 
-	local tabBar     = UI.get("Tabs", content)
-	local levelList  = UI.get("Stages", content)
-	local display    = UI.get("Details", content)
-	local dTitle     = UI.get("StageName", display)
-	local dDiff      = UI.get("Difficulty", display)
-	local dDesc      = UI.get("Description", display)
-	local playBtn    = UI.get("Begin", display)
-	local rewardText = UI.get("Rewards/List", content)
+	local worldList = UI.get("Left/Worlds", content)
+	local levelsTitle = UI.get("Left/LevelsTitle", content)
+	local preview   = UI.get("Preview", content)
+	local worldName = UI.get("Band/WorldName", preview)
+	local info      = UI.get("Band/Info", preview)
+	local rewards   = UI.get("Rewards", content)
+	local playBtn   = UI.get("Begin", content)
+	local empty     = UI.get("Empty", content)
 
-	local function clearDisplay()
-		selectedLevel = nil
-		UI.setText(dTitle, "No stage selected")
-		dDiff.Text = ""
-		dDesc.Text = ""
-		rewardText.Text = ""
+	local levelButtons = {}
+	for n = 1, LEVEL_BUTTONS do
+		levelButtons[n] = UI.get("Left/Level" .. n, content)
 	end
 
 	local function selectLevel(level)
 		selectedLevel = level
-		UI.setText(dTitle, string.upper(tostring(level.Name or "Unnamed")))
-		if level.Difficulty then
-			dDiff.Text = "⚡ " .. string.upper(tostring(level.Difficulty))
-			dDiff.TextColor3 = ctx.difficultyColors[level.Difficulty] or C.SubText
-		else
-			dDiff.Text = ""
+		for n, b in ipairs(levelButtons) do
+			UI.setSelected(b, level ~= nil and activeWorld.Levels[n] == level)
 		end
-		dDesc.Text = string.format("%d waves  •  %s", level.Waves, level.Boss and "Boss" or "No boss")
-		local lines = {}
-		for _, kind in ipairs({ "Coins", "Gems", "Tickets", "UnitXP" }) do
+		preview.Visible = level ~= nil
+		rewards.Visible = level ~= nil
+		playBtn.Visible = level ~= nil
+		if not level then return end
+
+		worldName.Text = activeWorld.Name
+		info.Text = string.format("%s · %d waves · %s", level.Name, level.Waves, level.Boss and "Boss" or "No boss")
+		for kind, label in pairs({ Coins = "Coins", Gems = "Gems", Tickets = "Tickets", UnitXP = "Unit XP" }) do
 			local amount = level.Rewards[kind]
-			if amount then table.insert(lines, "◆  " .. ctx.commas(amount) .. " " .. (kind == "UnitXP" and "Unit XP" or kind)) end
+			local box = UI.get(kind, rewards)
+			box.Visible = amount ~= nil
+			if amount then
+				if kind == "Tickets" and amount == 1 then label = "Ticket" end
+				UI.setReward(box, ctx.commas(amount), label, ctx.currencyIcon(kind), "XP")
+			end
 		end
-		rewardText.Text = table.concat(lines, "\n")
+	end
+
+	-- the first open level that isn't beaten yet, or the last open one
+	local function nextLevel(world)
+		local open
+		for _, level in ipairs(world.Levels) do
+			if StageConfig.isUnlocked(ctx.player, level) then
+				open = level
+				if not StageConfig.isBeaten(ctx.player, level) then break end
+			end
+		end
+		return open
+	end
+
+	local function selectWorld(world)
+		activeWorld = world
+		for n, b in ipairs(levelButtons) do
+			local level = world and world.Levels[n]
+			b.Visible = level ~= nil
+			if level then
+				local open = StageConfig.isUnlocked(ctx.player, level)
+				UI.setText(b, open and tostring(n) or "LOCKED")
+				UI.setLook(b, StageConfig.isBeaten(ctx.player, level) and "Beaten" or open and "Open" or nil)
+			end
+		end
+		levelsTitle.Visible = world ~= nil
+		selectLevel(world and nextLevel(world))
+	end
+
+	local function renderWorlds()
+		UI.clearList(worldList)
+		for i, world in ipairs(activeTab.Worlds) do
+			local beaten = 0
+			for _, level in ipairs(world.Levels) do
+				if StageConfig.isBeaten(ctx.player, level) then beaten += 1 end
+			end
+			local open = nextLevel(world) ~= nil
+			local row = UI.clone("WorldRow", worldList, { LayoutOrder = i })
+			UI.setText(row, world.Name)
+			UI.get("Sub", row).Text = string.format("%d / %d levels beaten", beaten, #world.Levels)
+			UI.setSelected(row, world == activeWorld)
+			UI.setText(UI.get("State", row), world == activeWorld and "SELECTED" or open and "SELECT" or "LOCKED")
+			row.Activated:Connect(function()
+				if not open then
+					ctx.notify("Beat the world before this one first")
+					return
+				end
+				selectWorld(world)
+				renderWorlds()
+			end)
+		end
+	end
+
+	for n, b in ipairs(levelButtons) do
+		b.Activated:Connect(function()
+			local level = activeWorld and activeWorld.Levels[n]
+			if not level then return end
+			if StageConfig.isUnlocked(ctx.player, level) then
+				selectLevel(level)
+			else
+				ctx.notify("Beat level " .. (n - 1) .. " first")
+			end
+		end)
 	end
 
 	playBtn.Activated:Connect(function()
@@ -76,55 +146,26 @@ function PlayMenu.build(ctx)
 			end
 		end
 
-		local tab = tabsCfg[activeIndex]
-		ctx.fireRemote("PlayLevel", tab and tab.Name or "", selectedLevel.Id)
+		ctx.fireRemote("PlayLevel", activeTab.Name, selectedLevel.Id)
 		ctx.manager.close()
 	end)
 
-	local function populate(index)
-		activeIndex = index
-		for i, b in pairs(tabButtons) do
-			UI.setSelected(b, i == index)
+	local function setTab(tab)
+		activeTab = tab
+		for _, other in ipairs(StageConfig.Tabs) do
+			UI.setSelected(UI.get(other.Name, content), other == tab)
 		end
-		UI.clearList(levelList)
-		clearDisplay()
-
-		local tab = tabsCfg[index]
-		local levels = {}
-		for _, world in ipairs(tab and tab.Worlds or {}) do
-			for _, level in ipairs(world.Levels) do table.insert(levels, level) end
-		end
-		local buttons = {}
-		for i, level in ipairs(levels) do
-			local b = UI.clone("ListButton", levelList, { LayoutOrder = i })
-			UI.setText(b, tostring(level.Name or "Unnamed"))
-			buttons[i] = b
-			b.Activated:Connect(function()
-				for _, other in ipairs(buttons) do
-					UI.setSelected(other, other == b)
-				end
-				selectLevel(level)
-			end)
-		end
-		if #levels == 0 then
-			local e = UI.clone("EmptyText", levelList, { LayoutOrder = 1 })
-			e.Text = "No stages configured yet"
-		else
-			UI.setSelected(buttons[1], true)
-			selectLevel(levels[1])
-		end
+		selectWorld(tab.Worlds[1])
+		renderWorlds()
+		empty.Visible = #tab.Worlds == 0
+	end
+	for _, tab in ipairs(StageConfig.Tabs) do
+		UI.get(tab.Name, content).Activated:Connect(function() setTab(tab) end)
 	end
 
-	UI.clearList(tabBar)
-	for i, tab in ipairs(tabsCfg) do
-		local b = UI.clone("Tab", tabBar, { LayoutOrder = i })
-		b.Size = UDim2.new(math.min(0.31, 1 / math.max(#tabsCfg, 1)), -10, 1, 0)
-		UI.setText(b, string.upper(tostring(tab.Name or "TAB")))
-		tabButtons[i] = b
-		b.Activated:Connect(function() populate(i) end)
-	end
-
-	populate(1)
+	setTab(StageConfig.Tabs[1])
+	-- levels may have been beaten since the menu was last open
+	ctx.manager.setOpenCallback("Play", function() setTab(activeTab) end)
 end
 
 return PlayMenu

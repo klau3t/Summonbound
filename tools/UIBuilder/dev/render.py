@@ -45,7 +45,7 @@ def use_repo_art():
     ids = open(os.path.join(REPO, "ReplicatedStorage", "AssetIds.lua"), encoding="utf-8").read()
     for key, path in {"Studs": "UI/Studs/studs.png", "Coins": "UI/Icons/coin.png", "Gems": "UI/Icons/gem.png",
                       "Tickets": "UI/Icons/ticket.png"}.items():
-        m = re.search(key + r'\s*=\s*"?(?:rbxassetid://)?(\d+)', ids)
+        m = re.search(r'^\t' + key + r'\s*=\s*"?(?:rbxassetid://)?(\d+)', ids, re.M)
         full = os.path.join(REPO, "Assets", path)
         if m and os.path.exists(full):
             ASSETS["rbxassetid://" + m.group(1)] = full.replace(os.sep, "/")

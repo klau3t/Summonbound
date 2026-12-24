@@ -314,6 +314,14 @@ ctx.formatTime        = formatTime
 ctx.maxPartySize      = Config.MaxPartySize or 4
 ctx.numUnitSlots      = 3
 
+-- currency picture from MenuConfig.Currencies (AssetIds), nil when unset
+ctx.currencyIcon = function(name)
+	for _, cur in ipairs(asTable(Config.Currencies)) do
+		if cur.Name == name and cur.Icon and cur.Icon ~= "" then return cur.Icon end
+	end
+	return nil
+end
+
 -- These closures reference ctx itself, so they must be defined AFTER
 -- the local ctx variable exists.
 ctx.inspectUnit = function(unit)

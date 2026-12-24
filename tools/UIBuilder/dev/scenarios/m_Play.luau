@@ -1,13 +1,22 @@
+-- World 1 with level 1 beaten: 1 is beaten, 2 is open and picked, 3 to 8 are locked.
 BOOT()
-local eg = MOCK.playerGui:FindFirstChild("GameMenusErrors"); if eg then eg.Enabled = false end
-local mm = MODULE("MenuManager")
-mm.open("Play")
+MOCK.player:SetAttribute("Beaten_w1_1", true)
+MODULE("MenuManager").open("Play")
 FRAMES(40)
-local eg2 = MOCK.playerGui:FindFirstChild("GameMenusErrors"); if eg2 then eg2:Destroy() end
-local shown = 0
-for _, b in ipairs(FIND(MOCK.playerGui, "GameMenus/PlayMenu/Content/Stages"):GetChildren()) do
-	if b:IsA("TextButton") then shown += 1 end
-end
-CHECK(shown == 8, "8 levels are shown, got " .. shown)
+local content = MOCK.playerGui.GameMenus.PlayMenu.Content
+local left = content.Left
+local function picked(n) return left["Level" .. n]:FindFirstChild("Selected").Visible end
+CHECK(left.Level1.Label.Text == "1" and left.Level1.Look_Beaten.Visible, "level 1 is beaten")
+CHECK(left.Level2.Label.Text == "2" and picked(2), "level 2 is picked")
+for n = 3, 8 do CHECK(left["Level" .. n].Label.Text == "LOCKED", "level " .. n .. " is locked") end
 DUMP("m_Play", MOCK.playerGui)
+
+CLICK(left.Level3) -- locked: nothing changes
+CHECK(picked(2) and not picked(3), "a locked level can't be picked")
+CLICK(content.Raids)
+CHECK(content.Empty.Visible and not content.Begin.Visible, "a tab without worlds has no PLAY button")
+CLICK(content.Worlds)
+CLICK(content.Begin)
+local last = MOCK.remoteLog[#MOCK.remoteLog]
+CHECK(last[1] == "PlayLevel" and last[2] == "Worlds" and last[3] == "w1_2", "PLAY asks for level 2")
 REPORT()

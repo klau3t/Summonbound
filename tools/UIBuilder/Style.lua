@@ -458,6 +458,14 @@ function S.button(parent, name, text, props, opts)
 	return b, label
 end
 
+-- "Selected" outline around a button or card (UI.setSelected shows it).
+function S.ring(b, color)
+	local ring = S.frame(b, "Selected", { ZIndex = b.ZIndex + 1, Visible = false })
+	S.corner(ring, 8)
+	ink(ring, 5).Color = color
+	return ring
+end
+
 -- White overlay the game fades in on hover / flashes on press.
 function S.hover(b, radius, z)
 	local h = new("Frame", {
