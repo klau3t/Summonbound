@@ -4,6 +4,9 @@
 
 	Change: summons are refused when they would put the player over their
 	unit storage cap (ReplicatedStorage/InventoryConfig). Nothing is charged.
+	The same goes for players who may not buy random rolls (ServerStorage/RollPolicy).
+
+	Server -> client:  SummonResult(templates)  or  SummonResult(nil, reason)
 ]]
 
 local Players           = game:GetService("Players")
@@ -22,6 +25,7 @@ local PlayerDataStore = require(ServerStorage:WaitForChild("PlayerDataStore"))
 local RateLimiter     = require(ServerStorage:WaitForChild("RateLimiter"))
 local ItemSchemas     = require(ServerStorage:WaitForChild("ItemSchemas"))
 local DataPusher      = require(ServerStorage:WaitForChild("DataPusher"))
+local RollPolicy      = require(ServerStorage:WaitForChild("RollPolicy"))
 local QuestService = (function()
 	local mod = ServerStorage:WaitForChild("QuestService", 5)
 	local ok, res = false, nil
@@ -84,6 +88,12 @@ summonUnit.OnServerEvent:Connect(function(player, tabKey, rolls)
 	if type(rolls) ~= "number" then return end
 	rolls = math.floor(rolls)
 	if rolls ~= 1 and rolls ~= 10 and rolls ~= 50 then return end
+
+	local allowed, reason = RollPolicy.check(player) -- yields: keep it before the money
+	if not allowed then
+		summonResult:FireClient(player, nil, reason)
+		return
+	end
 
 	local data = PlayerDataStore.get(player)
 	if not data then return end

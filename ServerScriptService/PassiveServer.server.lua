@@ -18,7 +18,7 @@
 	The "are you sure?" popup for safeguarded rarities is a client-side
 	convenience only. The server just does what a valid request asks.
 
-	Failure reasons: cooldown, not_found, too_far, no_slots, all_locked,
+	Failure reasons: restricted and policy_error (see ServerStorage/RollPolicy), cooldown, not_found, too_far, no_slots, all_locked,
 	gems (detail = cost), lock_coins (detail = coin cost of keeping the locked traits). Success: reason "ok", detail = list of
 	{ Slot = n, Id = "...", Grade = "S" } for every slot that was rolled.
 ]]
@@ -38,6 +38,7 @@ local PlayerDataStore = require(ServerStorage:WaitForChild("PlayerDataStore"))
 local RateLimiter     = require(ServerStorage:WaitForChild("RateLimiter"))
 local DataPusher      = require(ServerStorage:WaitForChild("DataPusher"))
 local UnitMorphServer = require(ServerStorage:WaitForChild("UnitMorphServer"))
+local RollPolicy      = require(ServerStorage:WaitForChild("RollPolicy"))
 local QuestService = (function()
 	local mod = ServerStorage:WaitForChild("QuestService", 5)
 	local ok, res = false, nil
@@ -116,6 +117,11 @@ rollRemote.OnServerEvent:Connect(function(player, unitId, lockedList)
 	end
 	if type(unitId) ~= "string" then
 		return fail("not_found")
+	end
+
+	local allowed, policyReason = RollPolicy.check(player) -- yields: keep it before the money
+	if not allowed then
+		return fail(policyReason)
 	end
 
 	local data = PlayerDataStore.get(player)

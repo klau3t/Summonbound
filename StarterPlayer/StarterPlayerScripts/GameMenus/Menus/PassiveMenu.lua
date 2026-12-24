@@ -43,6 +43,8 @@ local PassiveMenu = {}
 
 local FAIL_MESSAGES = {
 	cooldown   = "Slow down!",
+	restricted = "Trait rolls aren't available for your account. Nothing was spent.",
+	policy_error = "We couldn't check if you can roll. Nothing was spent. Try again soon.",
 	not_found  = "Unit not found.",
 	too_far    = "Move closer to the altar.",
 	no_slots   = "This unit has no trait slots.",

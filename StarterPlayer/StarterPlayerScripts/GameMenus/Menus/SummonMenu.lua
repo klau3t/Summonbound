@@ -14,6 +14,11 @@
 
 local SummonMenu = {}
 
+local FAIL_MESSAGES = {
+	restricted = "Summons aren't available for your account. Nothing was spent.",
+	policy_error = "We couldn't check if you can summon. Nothing was spent. Try again soon.",
+}
+
 function SummonMenu.build(ctx)
 	local UI = ctx.ui
 	local player = ctx.player
@@ -253,7 +258,11 @@ function SummonMenu.build(ctx)
 	------------------------------------------------------------------
 	-- SERVER RESPONSE  (real flow): show what the player got
 	------------------------------------------------------------------
-	ctx.hookRemote("SummonResult", function(templates)
+	ctx.hookRemote("SummonResult", function(templates, reason)
+		if FAIL_MESSAGES[reason] then
+			ctx.notify(FAIL_MESSAGES[reason])
+			return
+		end
 		if type(templates) ~= "table" or #templates == 0 then return end
 		ctx._lastSummonTab = activeTabKey
 		ctx.summonReveal.play(ctx, templates, function()
